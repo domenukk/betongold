@@ -125,6 +125,12 @@ fn build_mitte_spitze() -> CityGrid {
         (BuildingKind::Altbau, 6, 14, 1, false),
         (BuildingKind::Altbau, 7, 14, 2, true),
         (BuildingKind::Altbau, 13, 14, 0, false),
+        (BuildingKind::Altbau, 16, 6, 1, true),
+        (BuildingKind::Altbau, 18, 6, 2, true),
+        (BuildingKind::MatchaBistro, 16, 5, 0, false),
+        (BuildingKind::Altbau, 18, 12, 0, true),
+        (BuildingKind::Altbau, 16, 14, 1, false),
+        (BuildingKind::Altbau, 18, 17, 2, true),
     ];
     for (kind, x, z, variant, luxury) in neutrals {
         place_neutral(&mut grid, kind, x, z, variant, luxury);
@@ -165,6 +171,13 @@ fn build_ost_platte() -> CityGrid {
         (BuildingKind::Plattenbau, 6, 14, 2),
         (BuildingKind::Plattenbau, 7, 14, 0),
         (BuildingKind::Plattenbau, 13, 14, 1),
+        (BuildingKind::Plattenbau, 16, 6, 2),
+        (BuildingKind::Plattenbau, 18, 6, 0),
+        (BuildingKind::Plattenbau, 18, 5, 1),
+        (BuildingKind::Plattenbau, 16, 12, 0),
+        (BuildingKind::Plattenbau, 18, 14, 2),
+        (BuildingKind::Plattenbau, 1, 17, 1),
+        (BuildingKind::Plattenbau, 18, 17, 0),
     ];
     for (kind, x, z, variant) in neutrals {
         place_neutral(&mut grid, kind, x, z, variant, false);

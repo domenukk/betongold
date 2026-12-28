@@ -305,22 +305,17 @@ function main(): void {
     }
 
     // 5. Copy CSS files and version-stamped index.html
-    for (const cssFile of readdirSync(WEB_DIR).filter((name) => name.endsWith(".css"))) {
+    const cssFiles = readdirSync(WEB_DIR).filter((name) => name.endsWith(".css"));
+    for (const cssFile of cssFiles) {
       copyFileSync(join(WEB_DIR, cssFile), join(DIST_STAGING, cssFile));
     }
-    const indexRaw = readFileSync(join(WEB_DIR, "index.html"), "utf8");
-    const indexStamped = indexRaw
+    let indexStamped = readFileSync(join(WEB_DIR, "index.html"), "utf8")
       .replaceAll('data-build-version="dev"', `data-build-version="${versionHash}"`)
       .replaceAll('name="bg-build-version" content="dev"', `name="bg-build-version" content="${versionHash}"`)
-      .replaceAll("./styles.css?v=dev", `./styles.css?v=${versionHash}`)
-      .replaceAll("./styles_overlays.css?v=dev", `./styles_overlays.css?v=${versionHash}`)
-      .replaceAll("./styles_v2.css?v=dev", `./styles_v2.css?v=${versionHash}`)
-      .replaceAll("./styles_v3.css?v=dev", `./styles_v3.css?v=${versionHash}`)
-      .replaceAll("./styles_v4.css?v=dev", `./styles_v4.css?v=${versionHash}`)
-      .replaceAll("./styles_v5.css?v=dev", `./styles_v5.css?v=${versionHash}`)
-      .replaceAll("./styles_v6.css?v=dev", `./styles_v6.css?v=${versionHash}`)
-      .replaceAll("./art/portrait_hebel.webp?v=dev", `./art/portrait_hebel.webp?v=${versionHash}`)
       .replaceAll("./main.js?v=dev", `./main.js?v=${versionHash}`);
+    for (const cssFile of cssFiles) {
+      indexStamped = indexStamped.replaceAll(`./${cssFile}?v=dev`, `./${cssFile}?v=${versionHash}`);
+    }
     writeFileSync(join(DIST_STAGING, "index.html"), indexStamped);
 
     // 5b. Copy web/art/ portraits if present

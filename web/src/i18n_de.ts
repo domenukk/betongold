@@ -356,6 +356,7 @@ export const DE: CopyBundle = {
     nothing_to_demolish: "Nichts abzureißen",
     cannot_demolish: "Kann nicht abgerissen werden",
     cannot_demolish_landmark: "Das Rote Rathaus bleibt stehen",
+    protected_reserve: "Geschützt — im Senat umwidmen (≥70 % Senat)",
     needs_road: "Braucht Straße",
     invalid_tool: "Werkzeug hier nicht anwendbar",
     tenant_group_requires_stage_2: "Ab Stufe 2 frei",

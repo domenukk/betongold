@@ -143,6 +143,16 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
     ? parsed["achievements_mask"] >>> 0
     : 0;
   parsed["run_stats"] = parseRunStatsSnapshot(parsed["run_stats"]);
+  if (isRecord(parsed["reserve"])) {
+    const r = parsed["reserve"];
+    parsed["reserve"] = {
+      annexed: r["annexed"] === true,
+      cost_eur: isFiniteNumber(r["cost_eur"]) ? Math.round(r["cost_eur"]) : 18_000,
+      min_senate_pct: isFiniteNumber(r["min_senate_pct"]) ? r["min_senate_pct"] : 70,
+    };
+  } else {
+    parsed["reserve"] = { annexed: false, cost_eur: 18_000, min_senate_pct: 70 };
+  }
 
   if (isRecord(parsed["selected"])) {
     const sel = parsed["selected"];

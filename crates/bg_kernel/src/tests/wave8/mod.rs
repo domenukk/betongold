@@ -127,6 +127,24 @@ fn wave8_civic_neutral_upkeep_and_buy_sell() {
         .unwrap();
     assert_eq!(state.unlock_stage, 2);
 
+    // Selling and road-laying are blocked at Stage 2, unlocked at Stage 3.
+    assert!(
+        state
+            .apply_command(SimCommand::SetTool {
+                tool: ToolMode::BuildRoad,
+            })
+            .is_err()
+    );
+    assert!(
+        state
+            .apply_command(SimCommand::SellBuilding { id: starter.id.0 })
+            .is_err()
+    );
+    state.unlock_stage = 3;
+    assert_stage3_road_and_sell(&mut state, neutral_id);
+}
+
+fn assert_stage3_road_and_sell(state: &mut SimState, neutral_id: u32) {
     // Build a player road and verify it increases player upkeep (unlike civic roads).
     let upkeep_before_road = state.economy.monthly_upkeep_eur;
     state
@@ -141,14 +159,6 @@ fn wave8_civic_neutral_upkeep_and_buy_sell() {
     assert_eq!(built_road.owner, BuildingOwner::Player);
     assert!(state.economy.monthly_upkeep_eur > upkeep_before_road);
     assert_eq!(state.grid.building_at(0, 3).unwrap().monthly_upkeep_eur, 0);
-
-    // Selling is blocked at Stage 2, unlocked at Stage 3.
-    assert!(
-        state
-            .apply_command(SimCommand::SellBuilding { id: starter.id.0 })
-            .is_err()
-    );
-    state.unlock_stage = 3;
     let cash_pre_sell = state.cash_eur;
     state
         .apply_command(SimCommand::BuyNeutral { id: neutral_id })
@@ -208,7 +218,6 @@ fn wave8_stage_progression_1_to_6() {
             ToolMode::Inspect,
             ToolMode::BuildNeubau,
             ToolMode::BuildCityPark,
-            ToolMode::BuildRoad
         ]
     );
     assert_eq!(s2.beacon_building_id, Some(n76_id));

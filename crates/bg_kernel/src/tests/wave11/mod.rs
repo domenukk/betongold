@@ -526,7 +526,8 @@ fn wave11_barge_obb_never_clips_canal_walls() {
         for s in pool.samples() {
             match s.kind {
                 AgentKind::Barge => {
-                    let c_tx = crate::numeric::f32_to_u8_clamp((s.x / TILE_SIZE_M).floor()).min(15);
+                    let c_tx = crate::numeric::f32_to_u8_clamp((s.x / TILE_SIZE_M).floor())
+                        .min(crate::GRID_SIZE_U8 - 1);
                     let c_north = f32::from(spree_north_row(c_tx)) * TILE_SIZE_M;
                     let c_south = c_north + TILE_SIZE_M * 2.0;
                     assert!(
@@ -546,8 +547,10 @@ fn wave11_barge_obb_never_clips_canal_walls() {
                     }
                 }
                 AgentKind::Commuter | AgentKind::TrafficCar | AgentKind::Tram => {
-                    let tx = crate::numeric::f32_to_u8_clamp((s.x / TILE_SIZE_M).floor()).min(15);
-                    let tz = crate::numeric::f32_to_u8_clamp((s.z / TILE_SIZE_M).floor()).min(15);
+                    let tx = crate::numeric::f32_to_u8_clamp((s.x / TILE_SIZE_M).floor())
+                        .min(crate::GRID_SIZE_U8 - 1);
+                    let tz = crate::numeric::f32_to_u8_clamp((s.z / TILE_SIZE_M).floor())
+                        .min(crate::GRID_SIZE_U8 - 1);
                     let terrain = grid.tile(tx, tz).unwrap().terrain;
                     assert_ne!(
                         terrain,
@@ -566,11 +569,11 @@ fn wave11_barge_obb_never_clips_canal_walls() {
 
 fn assert_barge_point_clear(tick: u32, sx: f32, sz: f32, yaw: f32, px: f32, pz: f32) {
     assert!(
-        (-140.0..=205.0).contains(&px),
+        (-140.0..=225.0).contains(&px),
         "tick {tick}: barge pt ({px:.2}, {pz:.2}) out of horizon Spree X corridor"
     );
     let col = (px / TILE_SIZE_M).floor();
-    let tx = crate::numeric::f32_to_u8_clamp(col).min(15);
+    let tx = crate::numeric::f32_to_u8_clamp(col).min(crate::GRID_SIZE_U8 - 1);
     let north_z = f32::from(spree_north_row(tx)) * TILE_SIZE_M;
     let south_z = north_z + TILE_SIZE_M * 2.0;
     assert!(

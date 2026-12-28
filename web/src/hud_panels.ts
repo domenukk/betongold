@@ -46,6 +46,13 @@ import {
   svgTrophy,
 } from "./icons_v3.js";
 import {
+  defaultPersona,
+  normalizePersona,
+  renderPersonaSvg,
+  renderTitlePersonaStudioHtml,
+  renderTitleSavedGamesHtml,
+} from "./personas.js";
+import {
   ARCHETYPE_ORDER,
   DIFFICULTY_ORDER,
   HEATMAP_ORDER,
@@ -60,6 +67,7 @@ import {
   type HudSnapshot,
   type LightingMood,
   type Locale,
+  type PlayerPersona,
   type SaveSlotMeta,
   type ScenarioId,
   type SenateTabId,
@@ -83,7 +91,16 @@ export interface MenuRenderState {
   readonly edgeScrollEnabled: boolean;
   readonly isTouchDevice: boolean;
   readonly saveSlots: readonly (SaveSlotMeta | null)[];
+  readonly activeSlot?: 1 | 2 | 3 | null;
   readonly trophyCount?: number;
+}
+
+export interface TitleStudioState {
+  readonly persona: PlayerPersona;
+  readonly personaEditorOpen: boolean;
+  readonly saveSlots: readonly (SaveSlotMeta | null)[];
+  readonly activeSlot: 1 | 2 | 3 | null;
+  readonly titleSavesOpen: boolean;
 }
 
 interface TitlePersonaMeta {
@@ -135,11 +152,17 @@ export function renderTitleHtml(
   hasSave: boolean,
   autosaveMeta: SaveSlotMeta | null = null,
   trophyCount = 0,
+  studio?: TitleStudioState,
 ): string {
   const c = getCopy(locale);
   const sat = getSatire(locale);
   const de = locale === "de";
   const trophyAria = `${de ? "Erfolge" : "Achievements"}: ${trophyCount}/16`;
+  const persona = studio?.persona ?? defaultPersona();
+  const personaEditorOpen = studio?.personaEditorOpen === true;
+  const saveSlots = studio?.saveSlots ?? [null, null, null];
+  const activeSlot = studio?.activeSlot ?? null;
+  const titleSavesOpen = studio?.titleSavesOpen === true;
 
   const personaChips = ARCHETYPE_ORDER.map((id) => {
     const p = TITLE_PERSONAS[id];
@@ -151,7 +174,7 @@ export function renderTitleHtml(
     </button>`;
   }).join("");
   const activePersona = TITLE_PERSONAS[selectedArchetype];
-  const personaHeading = de ? "Wähl deinen Hai" : "Choose your bad guy";
+  const personaHeading = de ? "Spielstil & Bonus" : "Playstyle & Perk";
   const personaPerk = de ? activePersona.perkDe : activePersona.perkEn;
 
   const optionsDrawer = optionsOpen
@@ -188,7 +211,7 @@ export function renderTitleHtml(
       </div>
 
       <div class="title-hero">
-        ${renderPortraitHtml("hebel", locale, "lg")}
+        ${renderPersonaSvg(persona, "lg")}
         <div>
           <h1 class="title-masthead">BETONGOLD</h1>
           <p class="title-tagline">${escapeHtml(c.tagline)}</p>
@@ -201,6 +224,8 @@ export function renderTitleHtml(
           </div>
         </div>
       </div>
+
+      ${renderTitlePersonaStudioHtml(persona, personaEditorOpen, locale)}
 
       <div class="title-persona-box">
         <div class="title-persona-kicker">${escapeHtml(personaHeading)}</div>
@@ -230,6 +255,8 @@ export function renderTitleHtml(
             : ""
         }
       </div>
+
+      ${renderTitleSavedGamesHtml(hasSave, autosaveMeta, saveSlots, activeSlot, titleSavesOpen, locale)}
 
       <div class="title-options-bar">
         <button type="button" class="btn-options-link" data-action="toggle-title-options" aria-expanded="${optionsOpen}">
@@ -451,6 +478,7 @@ export function renderSenateModalHtml(
       .join("");
     body = `<div class="policy-list">${items}</div>`;
   } else if (tab === "decrees") {
+    const reserveCard = renderLandmarkReserveRowHtml(snap, locale);
     const items = snap.decrees
       .map((d) => {
         const info = sat.extraDecrees[d.id] ?? lookupPolicy(c.decrees, d.id);
@@ -487,7 +515,7 @@ export function renderSenateModalHtml(
           </div>`;
       })
       .join("");
-    body = `<div class="policy-list">${items}</div>`;
+    body = `<div class="policy-list">${reserveCard}${items}</div>`;
   } else {
     // Cabinet tab: Upkeep stance, active demand, 4 Tropico Faction Cards with gouache portraits + 1-click lobbying, Rival, Zürich Vault, sparkline
     const avg = Math.round((snap.budget_heating + snap.budget_transit + snap.budget_waste) / 3);
@@ -782,7 +810,14 @@ export function renderMenuModalHtml(state: MenuRenderState): string {
             ${([1, 2, 3] as const)
               .map((slot) => {
                 const meta = state.saveSlots[slot - 1] ?? null;
+                const isTarget = state.activeSlot === slot;
                 const ym = meta !== null ? (de ? `J${meta.year} M${meta.month}` : `Y${meta.year} M${meta.month}`) : "";
+                const slotPersona = meta?.persona !== undefined ? normalizePersona(meta.persona) : null;
+                const avatarHtml = slotPersona !== null ? renderPersonaSvg(slotPersona, "xs") : "";
+                const namePrefix =
+                  slotPersona !== null
+                    ? `<span class="save-slot-persona-name">${escapeHtml(slotPersona.name)}</span> · `
+                    : "";
                 const info =
                   meta !== null
                     ? `${meta.houses} ${de ? (meta.houses === 1 ? "Haus" : "Häuser") : meta.houses === 1 ? "House" : "Houses"} · ${formatCompactEur(meta.cashEur, state.locale)} · ${ym} · ${scenarioDisplayName(meta.scenario)}`
@@ -790,9 +825,10 @@ export function renderMenuModalHtml(state: MenuRenderState): string {
                       ? "Leer"
                       : "Empty";
                 return `
-                  <div class="save-slot-row">
+                  <div class="save-slot-row${isTarget ? " is-target" : ""}">
                     <span class="save-slot-num tabular">S${slot}</span>
-                    <span class="save-slot-meta tabular${meta === null ? " is-empty" : ""}">${escapeHtml(info)}</span>
+                    ${avatarHtml}
+                    <span class="save-slot-meta tabular${meta === null ? " is-empty" : ""}">${namePrefix}${escapeHtml(info)}</span>
                     <button type="button" class="btn-secondary btn-slot" data-action="save-slot" data-slot="${slot}">${svgSave()}<span>${escapeHtml(de ? "Speichern" : "Save")}</span></button>
                     <button type="button" class="btn-secondary btn-slot" data-action="load-slot" data-slot="${slot}" ${meta === null ? "disabled" : ""}>${svgLoad()}<span>${escapeHtml(de ? "Laden" : "Load")}</span></button>
                   </div>`;
@@ -828,6 +864,65 @@ export function renderMenuModalHtml(state: MenuRenderState): string {
             .join("")}
         </div>
       </div>
+    </div>`;
+}
+
+interface ReserveCopy {
+  readonly titleEn: string;
+  readonly titleDe: string;
+  readonly bodyEn: string;
+  readonly bodyDe: string;
+}
+
+const RESERVE_COPY: Readonly<Record<ScenarioId, ReserveCopy>> = {
+  kreuz_kiez: {
+    titleEn: "Rezone Tempelhofer Feld",
+    titleDe: "Tempelhofer Feld umwidmen",
+    bodyEn: "Pave the beloved runway into 56 prime unroaded lots. Bring your own asphalt.",
+    bodyDe: "Widme die beliebte Landebahn in 56 Bauplätze ohne Straßen um. Asphalt mitbringen.",
+  },
+  mitte_spitze: {
+    titleEn: "Rezone Großer Tiergarten-Süd",
+    titleDe: "Großer Tiergarten-Süd umwidmen",
+    bodyEn: "Carve 56 embassy-grade lots out of the southern park. Lay your own streets.",
+    bodyDe: "Schneide 56 Botschafts-Grundstücke aus dem Südpark. Straßen selbst bauen.",
+  },
+  ost_platte: {
+    titleEn: "Rezone Altes Gleisdreieck",
+    titleDe: "Altes Gleisdreieck umwidmen",
+    bodyEn: "Clear the historic railyard for 56 blank-slate lots. Connect them with roads.",
+    bodyDe: "Räume den alten Güterbahnhof für 56 freie Parzellen. Erst Straßen verlegen.",
+  },
+};
+
+function renderLandmarkReserveRowHtml(snap: HudSnapshot, locale: Locale): string {
+  const res = snap.reserve;
+  if (res === undefined) return "";
+  const de = locale === "de";
+  const copy = RESERVE_COPY[snap.scenario] ?? RESERVE_COPY.kreuz_kiez;
+  const senatePct = snap.factions.find((f) => f.id === "senate")?.approval_pct ?? 0;
+  const needsSenate = senatePct + 0.01 < res.min_senate_pct;
+  const disabled = res.annexed || needsSenate || snap.cash_eur < res.cost_eur;
+  const btnLabel = res.annexed
+    ? de ? "Umgewidmet" : "Rezoned"
+    : needsSenate
+      ? de ? `Senat ${res.min_senate_pct} %` : `Senate ${res.min_senate_pct}%`
+      : de ? "Umwidmen" : "Rezone";
+  const chips = res.annexed
+    ? `<span class="chip-num is-good">${escapeHtml(de ? "56 Bauplätze frei · Straßen bauen" : "56 lots open · lay roads")}</span>`
+    : `<span class="chip-num chip-ico">${svgCoin()}<span>${escapeHtml(formatCompactEur(res.cost_eur, locale))}</span></span>
+       <span class="chip-num chip-ico is-good">${svgSparkle()}<span>${escapeHtml(de ? "+56 Plätze" : "+56 lots")}</span></span>
+       <span class="chip-num chip-ico${needsSenate ? " is-warn" : ""}">${svgSenate()}<span>${escapeHtml(de ? `≥${res.min_senate_pct} %` : `≥${res.min_senate_pct}%`)}</span></span>
+       <span class="chip-num chip-ico is-danger">${svgFlame()}<span>+12% ${escapeHtml(de ? "Votum" : "Vote")}</span></span>`;
+  return `
+    <div class="policy-row is-landmark-reserve${res.annexed ? " is-annexed" : disabled ? " is-dim" : ""}">
+      <span class="policy-ico-badge" aria-hidden="true">${svgCrown()}</span>
+      <div class="policy-info">
+        <div class="policy-title">${escapeHtml(de ? copy.titleDe : copy.titleEn)}</div>
+        <div class="policy-flavor">${escapeHtml(de ? copy.bodyDe : copy.bodyEn)}</div>
+        <div class="policy-chips tabular">${chips}</div>
+      </div>
+      <button type="button" class="${res.annexed ? "btn-secondary" : "btn-primary"} btn-policy" data-action="annex-reserve" ${disabled ? "disabled" : ""}>${escapeHtml(btnLabel)}</button>
     </div>`;
 }
 

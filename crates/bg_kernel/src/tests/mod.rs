@@ -578,7 +578,7 @@ fn wave2_roads_edge_to_edge_facing_yaw_and_visible_trams() {
         .filter(|b| b.kind != BuildingKind::Road)
         .count();
     assert!(
-        (20..=28).contains(&non_road),
+        (20..=34).contains(&non_road),
         "unexpected starter count: {non_road}"
     );
     let mut starter_snap_state = starter.clone();
@@ -608,9 +608,9 @@ fn wave2_roads_edge_to_edge_facing_yaw_and_visible_trams() {
             );
         }
     }
-    // Edge-to-edge bridge avenues x = 5, 12.
+    // Edge-to-edge bridge avenues x = 5, 12 across the core 16-row district (south rows 16..19 are Tempelhofer Feld reserve).
     for x in [HERO_BRIDGE_X, TRAM_BRIDGE_X] {
-        for z in 0..GRID_SIZE_U8 {
+        for z in 0..16_u8 {
             let is_br = starter.grid.tile(x, z).unwrap().terrain == TerrainKind::Bridge;
             let is_rd = starter.grid.building_at(x, z).map(|b| b.kind) == Some(BuildingKind::Road);
             assert!(is_br || is_rd, "gap on bridge avenue at ({x}, {z})");
@@ -864,8 +864,8 @@ fn wave5_v2_paint_undo_snapshot_and_new_endings() {
     assert_eq!(state.tutorial_step, 3);
 
     let snap = state.build_hud_snapshot(ViewSnapshotMeta::default());
-    assert_eq!(snap.minimap_codes.len(), 256);
-    assert_eq!(snap.minimap_heat.len(), 256);
+    assert_eq!(snap.minimap_codes.len(), crate::TILE_COUNT);
+    assert_eq!(snap.minimap_heat.len(), crate::TILE_COUNT);
     assert_eq!(snap.kieze.len(), 6);
     assert_eq!(snap.subsidies.len(), 8);
     assert_eq!(snap.decrees.len(), 10);

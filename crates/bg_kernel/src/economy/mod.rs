@@ -346,7 +346,9 @@ fn apply_terrain_hype(grid: &CityGrid, hype_buf: &mut [f32; TILE_COUNT]) {
             };
             match cell.terrain {
                 TerrainKind::Water => max_radial(&mut water_bonus, x, z, 2, 12.0, 5.0),
-                TerrainKind::Park => max_radial(&mut park_bonus, x, z, 2, 10.0, 4.0),
+                TerrainKind::Park | TerrainKind::Reserve => {
+                    max_radial(&mut park_bonus, x, z, 2, 10.0, 4.0);
+                }
                 _ => {}
             }
         }

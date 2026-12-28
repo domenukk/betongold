@@ -90,12 +90,21 @@ async function main(): Promise<void> {
         if (typeof n === "number" && n > 0) foundTextClose.push(`${label}:${n}`);
       };
 
-      // 0. Title screen (wait for preloaded portrait_hebel.webp decode & verify 4 persona chips + zero duplicate archetype grid in Options)
+      // 0. Title screen (verify SVG persona hero, preset switching, editor input, 4 playstyle chips & zero duplicate archetype grid)
       await waitForCondition(
         cdp,
-        `(() => { const img = document.querySelector(".title-overlay .portrait-img"); return img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0; })()`,
+        `document.querySelector(".title-overlay .title-hero .persona-svg") instanceof SVGSVGElement`,
         6_000,
       );
+      await clickSelector(cdp, '[data-action="select-persona-preset"][data-preset="mila"]');
+      await sleep(60);
+      const personaAfterClick = await cdp.evalValue(`document.querySelector(".title-character-name")?.textContent?.trim() ?? ""`);
+      await clickSelector(cdp, '[data-action="toggle-persona-editor"]');
+      await sleep(60);
+      const hasPersonaInput = await cdp.evalValue(`document.getElementById("persona-name-input") instanceof HTMLInputElement`);
+      await clickSelector(cdp, '[data-action="toggle-persona-editor"]');
+      await clickSelector(cdp, '[data-action="select-persona-preset"][data-preset="justus"]');
+      await sleep(60);
       await clickSelector(cdp, '[data-action="toggle-title-options"]');
       await sleep(80);
       const dupArchInOptions = (await cdp.evalValue(
@@ -105,36 +114,28 @@ async function main(): Promise<void> {
       await sleep(80);
       const titleSum = await getSummary(cdp);
       const titleAccents = (await cdp.evalValue(`(() => {
-        const img = document.querySelector(".title-overlay .portrait-img");
+        const svg = document.querySelector(".title-overlay .title-hero .persona-svg");
         return {
           hasLoopStrip: document.querySelector(".title-loop-strip") !== null,
           hasTrophyBtn: document.querySelector(".title-trophy-btn") !== null,
           personaCount: document.querySelectorAll(".title-persona-strip .title-persona-chip").length,
+          presetPillCount: document.querySelectorAll(".persona-preset-pill").length,
           hasPersonaPerk: ((document.querySelector(".title-persona-perk")?.textContent ?? "").trim().length > 0),
-          portraitLoaded: img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0,
+          portraitLoaded: svg instanceof SVGSVGElement,
         };
       })()`)) as {
-        readonly hasLoopStrip: boolean;
-        readonly hasTrophyBtn: boolean;
-        readonly personaCount: number;
-        readonly hasPersonaPerk: boolean;
-        readonly portraitLoaded: boolean;
+        readonly hasLoopStrip: boolean; readonly hasTrophyBtn: boolean; readonly personaCount: number;
+        readonly presetPillCount: number; readonly hasPersonaPerk: boolean; readonly portraitLoaded: boolean;
       };
       await checkNoTextClose("title");
       record(
         "title_clean",
-        titleSum !== null &&
-          titleSum.phase === "title" &&
-          titleSum.unlabeledButtons.length === 0 &&
-          titleSum.maxDilemmaWords <= 16 &&
-          !titleSum.tickerVisible &&
-          titleAccents.hasLoopStrip &&
-          titleAccents.hasTrophyBtn &&
-          titleAccents.personaCount === 4 &&
-          titleAccents.hasPersonaPerk &&
-          dupArchInOptions === 0 &&
-          titleAccents.portraitLoaded,
-        JSON.stringify({ ...titleSum, ...titleAccents, dupArchInOptions }),
+        titleSum !== null && titleSum.phase === "title" && titleSum.unlabeledButtons.length === 0 &&
+          titleSum.maxDilemmaWords <= 16 && !titleSum.tickerVisible && titleAccents.hasLoopStrip &&
+          titleAccents.hasTrophyBtn && titleAccents.personaCount === 4 && titleAccents.presetPillCount === 6 &&
+          titleAccents.hasPersonaPerk && dupArchInOptions === 0 && titleAccents.portraitLoaded &&
+          personaAfterClick === "DJ Kaution" && hasPersonaInput === true,
+        JSON.stringify({ ...titleSum, ...titleAccents, dupArchInOptions, personaAfterClick, hasPersonaInput }),
       );
       await snapShot("01_title.png");
 
@@ -486,8 +487,9 @@ async function main(): Promise<void> {
         const buildTrayCheck = (await cdp.evalValue(`(() => ({
           hasNeubau: document.querySelector('[data-action="tool"][data-tool="build_neubau"]') !== null,
           hasAltbau: document.querySelector('[data-action="tool"][data-tool="build_altbau"]') !== null,
+          hasRoad: document.querySelector('[data-action="tool"][data-tool="build_road"]') !== null,
           hasPark: document.querySelector('[data-action="tool"][data-tool="build_city_park"]') !== null,
-        }))()`)) as { readonly hasNeubau: boolean; readonly hasAltbau: boolean; readonly hasPark: boolean };
+        }))()`)) as { readonly hasNeubau: boolean; readonly hasAltbau: boolean; readonly hasRoad: boolean; readonly hasPark: boolean };
         const s2Sum = await getSummary(cdp);
         record(
           "stage2_build_unlocked",
@@ -498,6 +500,7 @@ async function main(): Promise<void> {
             !s2Sum.minimapVisible &&
             buildTrayCheck.hasNeubau &&
             !buildTrayCheck.hasAltbau &&
+            !buildTrayCheck.hasRoad &&
             buildTrayCheck.hasPark,
           JSON.stringify({ ...s2Sum, buildTrayCheck }),
         );

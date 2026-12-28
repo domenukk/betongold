@@ -41,7 +41,9 @@ import { escapeHtml, formatBuildingAddress, getCopy } from "./i18n.js";
 import { collectUiSummary, WorldOverlayLayer } from "./hud_overlays.js";
 import { ICONS } from "./icons.js";
 import { MinimapController } from "./minimap.js";
+import { applyPersonaNameToDom, cyclePersonaTrait, getPresetPersona, personaRenderKey, rollRandomPersona } from "./personas.js";
 import {
+  GRID_SIZE,
   isBuildTool,
   TILE_SIZE_M,
   type Archetype,
@@ -55,6 +57,7 @@ import {
   type MarketPhase,
   type ModalId,
   type OverlayFramePayload,
+  type PlayerPersona,
   type SaveSlotMeta,
   type ScenarioId,
   type SenateTabId,
@@ -68,12 +71,9 @@ const STAGE_BANNER_DURATION_MS = 2_500;
 
 export interface HudCallbacks {
   onCommand(cmd: SimCommand): void;
-  onStartGame(
-    archetype: Archetype,
-    difficulty: Difficulty,
-    sandbox: boolean,
-    scenario: ScenarioId,
-  ): void;
+  onStartGame(archetype: Archetype, difficulty: Difficulty, sandbox: boolean, scenario: ScenarioId): void;
+  onStartInSlot(slot: 1 | 2 | 3, archetype: Archetype, difficulty: Difficulty, sandbox: boolean, scenario: ScenarioId): void;
+  onPersonaChanged(persona: PlayerPersona): void;
   onContinueGame(): void;
   onCycleHeatmap(): void;
   onSetMood(mood: LightingMood): void;
@@ -102,6 +102,7 @@ export interface HudCallbacks {
 export interface HudInitOptions {
   readonly locale: Locale; readonly cleanHud: boolean; readonly hasSave: boolean;
   readonly autosaveMeta: SaveSlotMeta | null; readonly saveSlots: readonly (SaveSlotMeta | null)[];
+  readonly activeSlot: 1 | 2 | 3 | null; readonly persona: PlayerPersona;
   readonly persistentStorage: boolean; readonly volumes: AudioVolumes; readonly muted: boolean;
   readonly edgeScrollEnabled: boolean; readonly isTouchDevice: boolean;
   readonly seenIntro: boolean; readonly tutorialDismissed: boolean; readonly lifetimeMask: number;
@@ -141,7 +142,9 @@ export class HudController {
   private edgeScrollEnabled: boolean; private isTouchDevice: boolean; private settingsStatus = "";
   private selectedArchetype: Archetype = "rent_shark"; private selectedDifficulty: Difficulty = "standard";
   private selectedScenario: ScenarioId = "kreuz_kiez"; private selectedSandbox = false;
-  private titleOptionsOpen = false; private menuNewGameOpen = false;
+  private titleOptionsOpen = false; private titleSavesOpen = false; private menuNewGameOpen = false;
+  private persona: PlayerPersona; private personaEditorOpen = false; private personaRollSeq = 1;
+  private activeSlot: 1 | 2 | 3 | null;
   private activeModal: ModalId | null = null; private senateTab: SenateTabId = "grants";
   private buildTrayOpen = false; private curtainActive = true;
   private readonly suppressed: SuppressedModalState = { courtId: null, dilemmaId: null, auctionId: null };
@@ -171,10 +174,9 @@ export class HudController {
     this.locale = opts.locale;
     this.cleanHud = opts.cleanHud;
     this.hasSave = opts.hasSave;
-    this.autosaveMeta = opts.autosaveMeta;
-    this.saveSlots = [...opts.saveSlots];
-    this.persistentStorage = opts.persistentStorage;
-    this.volumes = { ...opts.volumes };
+    this.autosaveMeta = opts.autosaveMeta; this.saveSlots = [...opts.saveSlots];
+    this.activeSlot = opts.activeSlot; this.persona = opts.persona;
+    this.persistentStorage = opts.persistentStorage; this.volumes = { ...opts.volumes };
     this.muted = opts.muted;
     this.edgeScrollEnabled = opts.edgeScrollEnabled;
     this.isTouchDevice = opts.isTouchDevice;
@@ -263,20 +265,14 @@ export class HudController {
     }
   }
 
-  public setSaveState(
-    hasSave: boolean,
-    autosaveMeta: SaveSlotMeta | null,
-    saveSlots: readonly (SaveSlotMeta | null)[],
-  ): void {
-    this.hasSave = hasSave;
-    this.autosaveMeta = autosaveMeta;
-    this.saveSlots = [...saveSlots];
-    this.lastTitleKey = "";
-    this.renderTitle();
-    if (this.activeModal === "menu") {
-      this.lastModalKey = "";
-      this.renderModal();
-    }
+  public setSaveState(hasSave: boolean, autosaveMeta: SaveSlotMeta | null, saveSlots: readonly (SaveSlotMeta | null)[], activeSlot: 1 | 2 | 3 | null): void {
+    this.hasSave = hasSave; this.autosaveMeta = autosaveMeta; this.saveSlots = [...saveSlots]; this.activeSlot = activeSlot;
+    this.lastTitleKey = ""; this.renderTitle();
+    if (this.activeModal === "menu") { this.lastModalKey = ""; this.renderModal(); }
+  }
+
+  public setPersona(persona: PlayerPersona): void {
+    this.persona = persona; this.lastTitleKey = ""; this.renderTitle();
   }
 
   public setLocale(locale: Locale): void {
@@ -793,7 +789,7 @@ export class HudController {
         );
       }
 
-      const showMap = stage >= 4 && snap.minimap_codes.length === 256;
+      const showMap = stage >= 4 && snap.minimap_codes.length === GRID_SIZE * GRID_SIZE;
       this.minimapWrapEl.classList.toggle("is-hidden", !showMap);
       this.toastStackEl.classList.toggle("has-minimap", showMap);
       if (showMap) {
@@ -816,19 +812,23 @@ export class HudController {
     this.renderNewspaper(snap);
   }
 
+  private computeTitleKey(): string {
+    const metaKey = this.autosaveMeta !== null ? `${this.autosaveMeta.houses}:${this.autosaveMeta.cashEur}:${this.autosaveMeta.persona?.name ?? ""}` : "";
+    const slotsKey = this.saveSlots.map((m) => (m !== null ? `${m.houses}:${m.cashEur}:${m.persona?.name ?? ""}` : "")).join(",");
+    return `${this.locale}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedSandbox ? 1 : 0}|${this.titleOptionsOpen ? 1 : 0}|${this.titleSavesOpen ? 1 : 0}|${this.personaEditorOpen ? 1 : 0}|${this.activeSlot ?? 0}|${personaRenderKey(this.persona)}|${this.hasSave ? 1 : 0}|${metaKey}|${slotsKey}|${this.onboarding.getUnlockedCount()}`;
+  }
+
   private renderTitle(): void {
-    const visible =
-      !this.curtainActive && (this.lastSnapshot === null || this.lastSnapshot.phase === "title");
+    const visible = !this.curtainActive && (this.lastSnapshot === null || this.lastSnapshot.phase === "title");
     this.titleEl.classList.toggle("is-hidden", !visible);
     if (!visible) return;
-    const metaKey = this.autosaveMeta !== null ? `${this.autosaveMeta.houses}:${this.autosaveMeta.cashEur}` : "";
-    const trophies = this.onboarding.getUnlockedCount();
-    const key = `${this.locale}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedSandbox ? 1 : 0}|${this.titleOptionsOpen ? 1 : 0}|${this.hasSave ? 1 : 0}|${metaKey}|${trophies}`;
+    const key = this.computeTitleKey();
     if (key === this.lastTitleKey) return;
     this.lastTitleKey = key;
     this.titleEl.innerHTML = renderTitleHtml(
       this.locale, this.selectedArchetype, this.selectedDifficulty, this.selectedScenario,
-      this.selectedSandbox, this.titleOptionsOpen, this.hasSave, this.autosaveMeta, trophies,
+      this.selectedSandbox, this.titleOptionsOpen, this.hasSave, this.autosaveMeta, this.onboarding.getUnlockedCount(),
+      { persona: this.persona, personaEditorOpen: this.personaEditorOpen, saveSlots: this.saveSlots, activeSlot: this.activeSlot, titleSavesOpen: this.titleSavesOpen },
     );
   }
 
@@ -1036,9 +1036,9 @@ export class HudController {
       const camera = snap?.camera_mode ?? "tactical";
       const heatmap = snap?.heatmap ?? "none";
       const isFs = document.fullscreenElement !== null;
-      const slotsKey = this.saveSlots.map((m) => (m !== null ? `${m.houses}:${m.cashEur}:${m.savedAtMs}` : "")).join(",");
+      const slotsKey = this.saveSlots.map((m) => (m !== null ? `${m.houses}:${m.cashEur}:${m.savedAtMs}:${m.persona?.name ?? ""}` : "")).join(",");
       const trophies = this.onboarding.getUnlockedCount();
-      const key = `menu|${this.locale}|${stage}|${mood}|${camera}|${heatmap}|${this.persistentStorage ? 1 : 0}|${this.settingsStatus}|${this.menuNewGameOpen ? 1 : 0}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedSandbox ? 1 : 0}|${isFs ? 1 : 0}|${this.edgeScrollEnabled ? 1 : 0}|${this.isTouchDevice ? 1 : 0}|${slotsKey}|${trophies}`;
+      const key = `menu|${this.locale}|${stage}|${mood}|${camera}|${heatmap}|${this.persistentStorage ? 1 : 0}|${this.settingsStatus}|${this.menuNewGameOpen ? 1 : 0}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedSandbox ? 1 : 0}|${isFs ? 1 : 0}|${this.edgeScrollEnabled ? 1 : 0}|${this.isTouchDevice ? 1 : 0}|${this.activeSlot ?? 0}|${slotsKey}|${trophies}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
       this.modalHostEl.innerHTML = renderMenuModalHtml({
@@ -1048,7 +1048,7 @@ export class HudController {
         selectedDifficulty: this.selectedDifficulty, selectedScenario: this.selectedScenario,
         sandbox: this.selectedSandbox, isFullscreen: isFs,
         edgeScrollEnabled: this.edgeScrollEnabled, isTouchDevice: this.isTouchDevice,
-        saveSlots: this.saveSlots, trophyCount: trophies,
+        saveSlots: this.saveSlots, activeSlot: this.activeSlot, trophyCount: trophies,
       });
     }
   }
@@ -1092,6 +1092,11 @@ export class HudController {
       onCloseLegend: () => this.onboarding.closeLegend(),
       isLegendOpen: () => this.onboarding.isLegendOpen(),
       onAction: (btn) => this.handleAction(btn),
+      onPersonaNameInput: (val) => {
+        this.persona = applyPersonaNameToDom(this.titleEl, val, this.persona);
+        this.lastTitleKey = this.computeTitleKey();
+        this.cb.onPersonaChanged(this.persona);
+      },
       onVolumeInput: (ch, val) => {
         this.volumes = { ...this.volumes, [ch]: val };
         this.cb.onVolumeChange(ch, val);
@@ -1148,6 +1153,11 @@ export class HudController {
       toggleSandbox: () => { this.selectedSandbox = !this.selectedSandbox; refreshSelectionViews(); },
       getSandbox: () => this.selectedSandbox,
       toggleTitleOptions: () => { this.titleOptionsOpen = !this.titleOptionsOpen; this.lastTitleKey = ""; this.renderTitle(); },
+      toggleTitleSaves: () => { this.titleSavesOpen = !this.titleSavesOpen; this.lastTitleKey = ""; this.renderTitle(); },
+      togglePersonaEditor: () => { this.personaEditorOpen = !this.personaEditorOpen; this.lastTitleKey = ""; this.renderTitle(); },
+      selectPersonaPreset: (id) => { this.persona = { ...getPresetPersona(id).persona }; this.cb.onPersonaChanged(this.persona); this.lastTitleKey = ""; this.renderTitle(); },
+      cyclePersonaTrait: (t) => { this.persona = cyclePersonaTrait(this.persona, t); this.cb.onPersonaChanged(this.persona); this.lastTitleKey = ""; this.renderTitle(); },
+      rollPersona: () => { this.personaRollSeq += 1; this.persona = rollRandomPersona(Date.now() ^ (this.personaRollSeq * 997)); this.cb.onPersonaChanged(this.persona); this.lastTitleKey = ""; this.renderTitle(); },
       toggleMenuNewGame: () => { this.menuNewGameOpen = !this.menuNewGameOpen; this.lastModalKey = ""; this.renderModal(); },
       focusGoal: () => this.focusGoal(),
       openModal: (m) => this.openModal(m),

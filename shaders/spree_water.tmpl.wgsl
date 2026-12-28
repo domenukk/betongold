@@ -103,7 +103,7 @@ fn spree_rain_ring_grad(xz: vec2<f32>, time_s: f32) -> vec2<f32> {
 // Crisp shimmering liquid water reflection bands under the twin-tower bridge (x=22),
 // tram bridge (x=50), and waterfront lamps at night/rain (neither blurry blobs nor spiky combs!).
 fn spree_eval_lamp_ribbons(world_xz: vec2<f32>, shore_depth: f32, gx: f32, time_s: f32) -> f32 {
-    let in_playable = smoothstep(-8.0, 4.0, world_xz.x) * (1.0 - smoothstep(60.0, 72.0, world_xz.x));
+    let in_playable = smoothstep(-8.0, 4.0, world_xz.x) * (1.0 - smoothstep(76.0, 88.0, world_xz.x));
     let n_soft = spree_noise2d(vec2<f32>(world_xz.x * 0.72, world_xz.y * 2.35 - time_s * 0.95));
     let n_fine = spree_noise2d(vec2<f32>(world_xz.x * 2.15 + 7.2, world_xz.y * 5.8 - time_s * 1.85));
     let wobble = gx * 7.8 + (n_soft - 0.5) * 0.85 + (n_fine - 0.5) * 0.32;

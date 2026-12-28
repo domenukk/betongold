@@ -341,7 +341,7 @@ impl BerlinGroundUniforms {
         };
         Self {
             weather_params: Vec4::new(0.0, 0.0, kind.as_flag(), 0.0),
-            detail_params: Vec4::new(micro, curb, 4.0, 64.0),
+            detail_params: Vec4::new(micro, curb, bg_kernel::TILE_SIZE_M, bg_kernel::WORLD_SIZE_M),
             heatmap_tint: Vec4::ZERO,
             puddle_sky_color: Vec4::new(0.28, 0.36, 0.48, 0.0),
             fog_fade_color: Vec4::new(0.56, 0.65, 0.72, 108.0),

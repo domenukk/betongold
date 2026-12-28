@@ -1,0 +1,106 @@
+/* Wave 20: Layered SVG Landlord Persona Studio, Title Multi-Slot Saves, and Landmark Rezoning Card */
+
+.persona-avatar {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+}
+.persona-svg { width: 100%; height: 100%; display: block; }
+.persona-xs { width: 28px; height: 28px; }
+.persona-sm { width: 38px; height: 38px; }
+.persona-md { width: 52px; height: 52px; }
+.persona-lg { width: 66px; height: 66px; }
+
+.title-character-card {
+  margin-top: 10px; padding: 9px 11px; border-radius: 10px;
+  background: rgba(29, 31, 33, 0.045); display: flex; flex-direction: column; gap: 6px;
+}
+.title-character-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+}
+.persona-preset-row {
+  display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
+}
+.persona-preset-pill {
+  width: 30px; height: 30px; padding: 1px; border-radius: 50%; border: none;
+  background: transparent; cursor: pointer; opacity: 0.72; transition: transform 0.14s ease, opacity 0.14s ease;
+}
+.persona-preset-pill:hover,
+.persona-preset-pill.is-selected {
+  opacity: 1; transform: scale(1.08); background: rgba(234, 185, 28, 0.28);
+}
+.persona-tool-btn {
+  width: 28px; height: 28px; border-radius: 7px; border: none;
+  background: rgba(29, 31, 33, 0.07); color: var(--ink);
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.persona-tool-btn .ico { width: 14px; height: 14px; }
+.persona-tool-btn:hover,
+.persona-tool-btn.is-active { background: var(--yellow); color: var(--ink); }
+
+.title-character-bio { display: flex; flex-direction: column; gap: 2px; }
+.title-character-name { font-size: 13px; font-weight: 800; color: var(--ink); }
+.title-character-story {
+  margin: 0; font-size: 11.5px; line-height: 1.3; font-style: italic; color: var(--ink-soft, #4b5563);
+}
+
+.persona-editor-drawer {
+  margin-top: 4px; padding-top: 7px; display: flex; flex-direction: column; gap: 6px;
+}
+.persona-name-row { display: flex; gap: 6px; align-items: center; }
+.persona-name-input {
+  flex: 1; min-width: 0; height: 30px; padding: 0 9px; border-radius: 7px; border: none;
+  background: rgba(255, 255, 255, 0.82); color: var(--ink); font-size: 12px; font-weight: 700;
+}
+.persona-mini-btn {
+  height: 30px; padding: 0 9px; border-radius: 7px; border: none;
+  background: rgba(29, 31, 33, 0.08); color: var(--ink); font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+}
+.persona-mini-btn .ico { width: 13px; height: 13px; }
+.persona-mini-btn:hover { background: var(--yellow); }
+
+.persona-trait-strip { display: flex; flex-wrap: wrap; gap: 4px; }
+.persona-trait-btn {
+  height: 26px; padding: 0 8px; border-radius: 6px; border: none;
+  background: rgba(29, 31, 33, 0.07); color: var(--ink); font-size: 10.5px; font-weight: 700;
+  cursor: pointer;
+}
+.persona-trait-btn:hover { background: var(--yellow); }
+
+.title-saves-wrap { margin-top: 6px; display: flex; flex-direction: column; gap: 6px; }
+.title-saves-toggle { align-self: center; }
+.title-saves-drawer {
+  display: flex; flex-direction: column; gap: 5px; padding: 8px; border-radius: 10px;
+  background: rgba(29, 31, 33, 0.045);
+}
+.title-slot-row {
+  display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px;
+  background: rgba(255, 255, 255, 0.66);
+}
+.title-panel {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.title-slot-row.is-target,
+.save-slot-row.is-target { background: rgba(234, 185, 28, 0.20); }
+.save-slot-row .persona-xs { width: 24px; height: 24px; }
+.save-slot-persona-name { font-weight: 800; color: var(--ink); }
+.title-slot-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.title-slot-name { font-size: 12px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.title-slot-sub,
+.title-slot-empty { font-size: 11px; color: var(--ink-soft, #57534e); flex: 1; min-width: 0; }
+
+.policy-row.is-landmark-reserve {
+  background: rgba(234, 185, 28, 0.14);
+}
+.policy-row.is-landmark-reserve.is-annexed {
+  background: rgba(77, 124, 93, 0.14);
+}
+
+@media (max-width: 560px) {
+  .persona-lg { width: 54px; height: 54px; }
+  .title-character-card { margin-top: 7px; padding: 7px 9px; gap: 4px; }
+  .persona-preset-pill { width: 26px; height: 26px; }
+  .persona-preset-pill .persona-xs { width: 24px; height: 24px; }
+  .title-character-story { font-size: 10.5px; }
+}

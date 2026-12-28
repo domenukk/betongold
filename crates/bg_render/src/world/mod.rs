@@ -7,6 +7,7 @@ pub mod horizon;
 pub mod markers;
 pub mod mesh_util;
 pub mod props;
+pub mod reserve;
 pub mod terrain;
 
 use bevy::prelude::*;
@@ -64,12 +65,21 @@ pub fn sync_world_scene(
         state.static_env_spawned = true;
     }
 
-    let fp = compute_terrain_fingerprint(&sim.grid);
+    let fp =
+        compute_terrain_fingerprint(&sim.grid) ^ ((sim.scenario as u64).wrapping_mul(0x9e37_79b9));
     if state.terrain_fingerprint != Some(fp) {
         for entity in terrain_entities {
             commands.entity(entity).despawn();
         }
         rebuild_terrain(commands, &sim.grid, meshes, palette, catalog);
+        reserve::spawn_landmark_reserve(
+            commands,
+            &sim.grid,
+            sim.scenario,
+            meshes,
+            palette,
+            catalog,
+        );
         spawn_street_props_and_lamps(commands, &sim.grid, config, palette, catalog);
         props::spawn_residential_firewalls(commands, &sim.grid, meshes, palette);
         state.terrain_fingerprint = Some(fp);

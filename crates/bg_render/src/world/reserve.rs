@@ -1,0 +1,402 @@
+//! Map-specific 3D protected landmark reserves (`TerrainKind::Reserve`, `x = 3..=16, z = 16..=19`):
+//! - `KreuzKiez`: *Tempelhofer Feld* historic concrete airfield runway with piano-key threshold
+//!   stripes, perimeter cycle track, picnic benches, and boundary linden trees.
+//! - `MitteSpitze`: *Großer Tiergarten-Süd* wooded diplomatic park with cross-axial gravel
+//!   promenades, central circular fountain plaza, benches, and cast-iron bollards.
+//! - `OstPlatte`: *Altes Gleisdreieck & Spreepark-Brache* overgrown railyard meadow with twin
+//!   abandoned steel rail lines, timber sleepers, brick buffer platforms, and tree clusters.
+
+use bevy::{light::NotShadowCaster, prelude::*};
+use bg_forge::AssetMeshId;
+use bg_kernel::{
+    CityGrid, GRID_SIZE_U8, GROUND_Y_M, SIDEWALK_CURB_M, ScenarioId, TILE_SIZE_M, TerrainKind,
+    tile_index,
+};
+
+use crate::{
+    materials::{
+        BerlinMaterialPalette, ForgeMeshCatalog, SpawnMeshStyle, spawn_contact_ao_quad,
+        spawn_forge_mesh_children,
+    },
+    world::{
+        mesh_util::{BoxSpec, MeshBatch},
+        terrain::TerrainScopedEntity,
+    },
+};
+
+struct ReserveBatches {
+    turf: MeshBatch,
+    curb: MeshBatch,
+    gravel: MeshBatch,
+    asphalt: MeshBatch,
+    marking: MeshBatch,
+    rail: MeshBatch,
+    wood: MeshBatch,
+    brick: MeshBatch,
+}
+
+impl ReserveBatches {
+    fn new() -> Self {
+        Self {
+            turf: MeshBatch::with_capacity(512, 768),
+            curb: MeshBatch::with_capacity(512, 768),
+            gravel: MeshBatch::with_capacity(256, 384),
+            asphalt: MeshBatch::with_capacity(128, 192),
+            marking: MeshBatch::with_capacity(256, 384),
+            rail: MeshBatch::with_capacity(256, 384),
+            wood: MeshBatch::with_capacity(256, 384),
+            brick: MeshBatch::with_capacity(128, 192),
+        }
+    }
+}
+
+fn is_reserve_at(grid: &CityGrid, x: i16, z: i16) -> bool {
+    let (Ok(ux), Ok(uz)) = (u8::try_from(x), u8::try_from(z)) else {
+        return false;
+    };
+    tile_index(ux, uz)
+        .and_then(|idx| grid.tiles.get(idx))
+        .is_some_and(|c| c.terrain == TerrainKind::Reserve)
+}
+
+/// Spawns the map-specific 3D protected landmark reserve across all remaining `TerrainKind::Reserve` tiles.
+pub fn spawn_landmark_reserve(
+    commands: &mut Commands<'_, '_>,
+    grid: &CityGrid,
+    scenario: ScenarioId,
+    meshes: &mut Assets<Mesh>,
+    palette: &BerlinMaterialPalette,
+    catalog: &ForgeMeshCatalog,
+) {
+    let mut b = ReserveBatches::new();
+    let mut any_reserve = false;
+    let turf_top = SIDEWALK_CURB_M * 1.05;
+    let curb_top = SIDEWALK_CURB_M * 0.85;
+
+    for tz in 0..GRID_SIZE_U8 {
+        for tx in 0..GRID_SIZE_U8 {
+            if !is_reserve_at(grid, i16::from(tx), i16::from(tz)) {
+                continue;
+            }
+            any_reserve = true;
+            let x0 = f32::from(tx) * TILE_SIZE_M;
+            let z0 = f32::from(tz) * TILE_SIZE_M;
+            let x1 = x0 + TILE_SIZE_M;
+            let z1 = z0 + TILE_SIZE_M;
+            let ix = i16::from(tx);
+            let iz = i16::from(tz);
+            let cw = 0.20_f32;
+            let gx0 = if is_reserve_at(grid, ix - 1, iz) {
+                x0
+            } else {
+                x0 + cw
+            };
+            let gx1 = if is_reserve_at(grid, ix + 1, iz) {
+                x1
+            } else {
+                x1 - cw
+            };
+            let gz0 = if is_reserve_at(grid, ix, iz - 1) {
+                z0
+            } else {
+                z0 + cw
+            };
+            let gz1 = if is_reserve_at(grid, ix, iz + 1) {
+                z1
+            } else {
+                z1 - cw
+            };
+
+            b.turf.push_box_no_bottom(BoxSpec {
+                min: Vec3::new(gx0, SIDEWALK_CURB_M * 0.45, gz0),
+                max: Vec3::new(gx1, turf_top, gz1),
+                uv_scale: 4.0,
+            });
+            if !is_reserve_at(grid, ix - 1, iz) {
+                b.curb.push_box_no_bottom(BoxSpec {
+                    min: Vec3::new(x0, GROUND_Y_M - 0.12, z0),
+                    max: Vec3::new(x0 + cw, curb_top, z1),
+                    uv_scale: 4.0,
+                });
+            }
+            if !is_reserve_at(grid, ix + 1, iz) {
+                b.curb.push_box_no_bottom(BoxSpec {
+                    min: Vec3::new(x1 - cw, GROUND_Y_M - 0.12, z0),
+                    max: Vec3::new(x1, curb_top, z1),
+                    uv_scale: 4.0,
+                });
+            }
+            if !is_reserve_at(grid, ix, iz - 1) {
+                b.curb.push_box_no_bottom(BoxSpec {
+                    min: Vec3::new(x0, GROUND_Y_M - 0.12, z0),
+                    max: Vec3::new(x1, curb_top, z0 + cw),
+                    uv_scale: 4.0,
+                });
+            }
+            if !is_reserve_at(grid, ix, iz + 1) {
+                b.curb.push_box_no_bottom(BoxSpec {
+                    min: Vec3::new(x0, GROUND_Y_M - 0.12, z1 - cw),
+                    max: Vec3::new(x1, curb_top, z1),
+                    uv_scale: 4.0,
+                });
+            }
+        }
+    }
+
+    if !any_reserve {
+        return;
+    }
+
+    match scenario {
+        ScenarioId::KreuzKiez => {
+            build_tempelhofer_feld(&mut b, commands, palette, catalog, turf_top);
+        }
+        ScenarioId::MitteSpitze => {
+            build_tiergarten_sued(&mut b, commands, palette, catalog, turf_top);
+        }
+        ScenarioId::OstPlatte => {
+            build_gleisdreieck_brache(&mut b, commands, palette, catalog, turf_top);
+        }
+    }
+
+    flush_reserve_batches(commands, meshes, palette, b);
+}
+
+fn build_tempelhofer_feld(
+    b: &mut ReserveBatches,
+    commands: &mut Commands<'_, '_>,
+    palette: &BerlinMaterialPalette,
+    catalog: &ForgeMeshCatalog,
+    y: f32,
+) {
+    // Historic east-west concrete/asphalt airfield runway across x = 14..66 m, z = 69.2..74.8 m.
+    let rx0 = 14.0_f32;
+    let rx1 = 66.0_f32;
+    let rz0 = 69.2_f32;
+    let rz1 = 74.8_f32;
+    let r_mid = f32::midpoint(rz0, rz1);
+    let ry = y + 0.014;
+    b.gravel
+        .push_top_quad(12.6, 67.4, 65.0, 66.1, y + 0.008, 3.0);
+    b.gravel
+        .push_top_quad(12.6, 67.4, 77.9, 79.0, y + 0.008, 3.0);
+    b.asphalt.push_top_quad(rx0, rx1, rz0, rz1, ry, 2.4);
+
+    // Crisp white piano-key runway threshold bars at both ends + dashed centerline.
+    for end_x in [rx0 + 0.9, rx1 - 2.7] {
+        for stripe in 0..5_u8 {
+            let sz = rz0 + 0.65 + f32::from(stripe) * 0.98;
+            b.marking
+                .push_top_quad(end_x, end_x + 1.8, sz, sz + 0.42, ry + 0.008, 1.0);
+        }
+    }
+    let mut cx = rx0 + 4.2;
+    while cx + 2.2 < rx1 - 4.0 {
+        b.marking
+            .push_top_quad(cx, cx + 2.2, r_mid - 0.08, r_mid + 0.08, ry + 0.008, 1.0);
+        cx += 4.2;
+    }
+    for bx in [18.0_f32, 30.0, 42.0, 54.0] {
+        append_bench(b, bx, 66.5, y);
+        append_bench(b, bx + 4.0, 77.3, y);
+    }
+    spawn_reserve_trees(
+        commands,
+        palette,
+        catalog,
+        &[
+            (13.8, 65.5, 0.86),
+            (25.5, 65.4, 0.92),
+            (38.5, 65.5, 0.84),
+            (51.5, 65.4, 0.90),
+            (65.8, 65.6, 0.88),
+            (14.2, 78.4, 0.90),
+            (34.0, 78.5, 0.85),
+            (58.0, 78.4, 0.92),
+        ],
+        y,
+    );
+}
+
+fn build_tiergarten_sued(
+    b: &mut ReserveBatches,
+    commands: &mut Commands<'_, '_>,
+    palette: &BerlinMaterialPalette,
+    catalog: &ForgeMeshCatalog,
+    y: f32,
+) {
+    // Grand cross-axial cream gravel promenades + central fountain circle at (40, 72).
+    b.gravel
+        .push_top_quad(12.6, 67.4, 71.1, 72.9, y + 0.012, 3.0);
+    b.gravel
+        .push_top_quad(38.4, 41.6, 64.6, 79.4, y + 0.012, 3.0);
+    b.gravel
+        .push_top_quad(36.2, 43.8, 68.8, 75.2, y + 0.014, 3.0);
+    if let Some(fountain) = catalog.get(AssetMeshId::ParkFountain) {
+        commands
+            .spawn((
+                TerrainScopedEntity,
+                Transform::from_xyz(40.0, y + 0.02, 72.0),
+                Visibility::default(),
+            ))
+            .with_children(|parent| {
+                spawn_forge_mesh_children(parent, fountain, palette, SpawnMeshStyle::default());
+                spawn_contact_ao_quad(parent, palette, 3.2, 3.2, 0.02);
+            });
+    }
+    for bx in [20.0_f32, 30.0, 50.0, 60.0] {
+        append_bench(b, bx, 70.6, y);
+        append_bench(b, bx, 73.4, y);
+    }
+    let mut trees = Vec::with_capacity(20);
+    for gx in [15.5_f32, 21.5, 27.5, 33.5, 46.5, 52.5, 58.5, 64.5] {
+        trees.push((gx, 67.2, 0.96));
+        trees.push((gx + 1.1, 76.8, 0.92));
+    }
+    spawn_reserve_trees(commands, palette, catalog, &trees, y);
+}
+
+fn build_gleisdreieck_brache(
+    b: &mut ReserveBatches,
+    commands: &mut Commands<'_, '_>,
+    palette: &BerlinMaterialPalette,
+    catalog: &ForgeMeshCatalog,
+    y: f32,
+) {
+    // Twin abandoned railway gravel beds with timber sleepers, steel rails, and brick platforms.
+    for track_z in [68.4_f32, 74.6] {
+        b.gravel
+            .push_top_quad(13.2, 66.8, track_z - 0.95, track_z + 0.95, y + 0.010, 3.5);
+        let mut sx = 14.0_f32;
+        while sx < 66.0 {
+            b.wood.push_box_no_bottom(BoxSpec {
+                min: Vec3::new(sx, y + 0.010, track_z - 0.62),
+                max: Vec3::new(sx + 0.22, y + 0.036, track_z + 0.62),
+                uv_scale: 1.0,
+            });
+            sx += 0.95;
+        }
+        for ro in [-0.38_f32, 0.38] {
+            b.rail.push_box_no_bottom(BoxSpec {
+                min: Vec3::new(13.6, y + 0.036, track_z + ro - 0.035),
+                max: Vec3::new(66.4, y + 0.072, track_z + ro + 0.035),
+                uv_scale: 1.0,
+            });
+        }
+    }
+    for px in [24.0_f32, 50.0] {
+        b.brick.push_box_no_bottom(BoxSpec {
+            min: Vec3::new(px, y, 70.3),
+            max: Vec3::new(px + 6.5, y + 0.32, 72.7),
+            uv_scale: 2.0,
+        });
+    }
+    spawn_reserve_trees(
+        commands,
+        palette,
+        catalog,
+        &[
+            (16.0, 71.5, 0.88),
+            (19.5, 77.5, 0.94),
+            (34.5, 71.4, 0.92),
+            (41.0, 66.2, 0.84),
+            (45.0, 77.4, 0.90),
+            (61.5, 71.6, 0.95),
+        ],
+        y,
+    );
+}
+
+fn append_bench(b: &mut ReserveBatches, cx: f32, cz: f32, y: f32) {
+    b.wood.push_box_no_bottom(BoxSpec {
+        min: Vec3::new(cx - 0.38, y + 0.16, cz - 0.12),
+        max: Vec3::new(cx + 0.38, y + 0.22, cz + 0.12),
+        uv_scale: 1.0,
+    });
+    for lx in [cx - 0.30, cx + 0.25] {
+        b.rail.push_box_no_bottom(BoxSpec {
+            min: Vec3::new(lx, y, cz - 0.10),
+            max: Vec3::new(lx + 0.05, y + 0.22, cz + 0.10),
+            uv_scale: 1.0,
+        });
+    }
+}
+
+fn spawn_reserve_trees(
+    commands: &mut Commands<'_, '_>,
+    palette: &BerlinMaterialPalette,
+    catalog: &ForgeMeshCatalog,
+    spots: &[(f32, f32, f32)],
+    y: f32,
+) {
+    let Some(tree) = catalog.get(AssetMeshId::LindenTree) else {
+        return;
+    };
+    for (idx, &(wx, wz, scale)) in spots.iter().enumerate() {
+        let yaw = crate::config::usize_to_f32_clamped(idx) * 1.37;
+        commands
+            .spawn((
+                TerrainScopedEntity,
+                Transform::from_xyz(wx, y, wz)
+                    .with_rotation(Quat::from_rotation_y(yaw))
+                    .with_scale(Vec3::splat(scale)),
+                Visibility::default(),
+            ))
+            .with_children(|parent| {
+                spawn_forge_mesh_children(
+                    parent,
+                    tree,
+                    palette,
+                    SpawnMeshStyle {
+                        foliage_variant: Some(idx % 4),
+                        ..SpawnMeshStyle::default()
+                    },
+                );
+                spawn_contact_ao_quad(parent, palette, 2.5, 2.5, 0.02);
+            });
+    }
+}
+
+fn flush_reserve_batches(
+    commands: &mut Commands<'_, '_>,
+    meshes: &mut Assets<Mesh>,
+    palette: &BerlinMaterialPalette,
+    b: ReserveBatches,
+) {
+    if !b.turf.is_empty() {
+        commands.spawn((
+            TerrainScopedEntity,
+            Mesh3d(meshes.add(b.turf.into_mesh(true))),
+            MeshMaterial3d(palette.ground_park.clone()),
+            Transform::IDENTITY,
+            NotShadowCaster,
+        ));
+    }
+    if !b.asphalt.is_empty() {
+        commands.spawn((
+            TerrainScopedEntity,
+            Mesh3d(meshes.add(b.asphalt.into_mesh(true))),
+            MeshMaterial3d(palette.ground_asphalt.clone()),
+            Transform::IDENTITY,
+            NotShadowCaster,
+        ));
+    }
+    for (batch, mat) in [
+        (b.curb, palette.courtyard_curb.clone()),
+        (b.gravel, palette.park_gravel.clone()),
+        (b.marking, palette.road_marking.clone()),
+        (b.rail, palette.railing_iron.clone()),
+        (b.wood, palette.bench_wood.clone()),
+        (b.brick, palette.bridge_stone.clone()),
+    ] {
+        if !batch.is_empty() {
+            commands.spawn((
+                TerrainScopedEntity,
+                Mesh3d(meshes.add(batch.into_mesh(false))),
+                MeshMaterial3d(mat),
+                Transform::IDENTITY,
+                NotShadowCaster,
+            ));
+        }
+    }
+}

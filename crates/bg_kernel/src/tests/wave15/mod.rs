@@ -610,3 +610,68 @@ fn wave19_street_gentrification_flip_converts_spaeti_to_matcha() {
             .any(|p| p.text == "OAT-MILK FLIP!")
     );
 }
+
+#[test]
+fn wave20_tempelhof_reserve_blocks_build_until_senate_rezoning_then_allows_roads() {
+    let mut state = SimState::new_sandbox(Archetype::RentShark, 2027);
+    assert_eq!(state.grid.tiles.len(), crate::TILE_COUNT);
+    assert_eq!(
+        state.grid.tile(8, 17).unwrap().terrain,
+        crate::TerrainKind::Reserve
+    );
+    // Building directly on Tempelhofer Feld before Senate rezoning fails.
+    state
+        .apply_command(SimCommand::SetTool {
+            tool: ToolMode::BuildNeubau,
+        })
+        .unwrap();
+    assert!(
+        state
+            .apply_command(SimCommand::TileAction { x: 8, z: 17 })
+            .is_err()
+    );
+
+    // Below 70% Senate approval, AnnexReserve is rejected.
+    state.politics.factions[FactionId::Senate.index()].approval_pct = 62.0;
+    assert!(matches!(
+        state.apply_command(SimCommand::AnnexReserve),
+        Err(SimError::InvalidCommand("reserve_requires_senate_70"))
+    ));
+
+    // Lobby Senate past 70% -> AnnexReserve unlocks all 56 tiles for road + building expansion!
+    state
+        .apply_command(SimCommand::LobbyFaction {
+            faction: FactionId::Senate,
+        })
+        .unwrap();
+    assert!(state.politics.approval(FactionId::Senate) >= 70.0);
+    state.apply_command(SimCommand::AnnexReserve).unwrap();
+    assert!(state.reserve_annexed);
+    assert_eq!(
+        state.grid.tile(8, 17).unwrap().terrain,
+        crate::TerrainKind::Land
+    );
+    // Now we can lay a new street and build a Neubau right on the former airfield!
+    state
+        .apply_command(SimCommand::SetTool {
+            tool: ToolMode::BuildRoad,
+        })
+        .unwrap();
+    state
+        .apply_command(SimCommand::TileAction { x: 5, z: 16 })
+        .unwrap();
+    state
+        .apply_command(SimCommand::SetTool {
+            tool: ToolMode::BuildNeubau,
+        })
+        .unwrap();
+    state
+        .apply_command(SimCommand::TileAction { x: 6, z: 16 })
+        .unwrap();
+    let placed = state.grid.building_at(6, 16).unwrap();
+    assert_eq!(placed.kind, crate::BuildingKind::Neubau);
+    assert!(
+        placed.connected,
+        "new road must connect annexed Tempelhof lot"
+    );
+}

@@ -1,6 +1,6 @@
 // Strict TypeScript contracts matching `docs/CONTRACTS.md` 1:1.
 
-export const GRID_SIZE = 16;
+export const GRID_SIZE = 20;
 export const TILE_SIZE_M = 4.0;
 export const EXPECTED_SCHEMA_VERSION = 1;
 
@@ -14,7 +14,26 @@ export type Archetype =
   | "hipster_flipper"
   | "honest_coop";
 
-export type TerrainKind = "land" | "water" | "bridge" | "park" | "landmark";
+export type PersonaPresetId =
+  | "justus"
+  | "gisela"
+  | "soeren"
+  | "kalle"
+  | "dagobert"
+  | "mila";
+
+export interface PlayerPersona {
+  readonly presetId: PersonaPresetId | "custom";
+  readonly name: string;
+  readonly hairIdx: number;
+  readonly glassesIdx: number;
+  readonly outfitIdx: number;
+  readonly propIdx: number;
+  readonly accentIdx: number;
+  readonly backstoryIdx: number;
+}
+
+export type TerrainKind = "land" | "water" | "bridge" | "park" | "landmark" | "reserve";
 
 export type BuildingKind =
   | "road"
@@ -247,7 +266,14 @@ export type SimCommand =
   | { readonly cmd: "repay_loan"; readonly amount_eur: number }
   | { readonly cmd: "auction_bid" }
   | { readonly cmd: "auction_pass" }
-  | { readonly cmd: "lobby_faction"; readonly faction: FactionId };
+  | { readonly cmd: "lobby_faction"; readonly faction: FactionId }
+  | { readonly cmd: "annex_reserve" };
+
+export interface LandmarkReserveSnapshot {
+  readonly annexed: boolean;
+  readonly cost_eur: number;
+  readonly min_senate_pct: number;
+}
 
 export interface AuctionSnapshot {
   readonly id: number;
@@ -594,6 +620,7 @@ export interface HudSnapshot {
   // v6 / Wave 13 additive fields
   readonly achievements_mask?: number;
   readonly run_stats?: RunStatsSnapshot;
+  readonly reserve?: LandmarkReserveSnapshot;
 }
 
 export type BeaconKind = "your_house" | "buy_neighbor" | "merge_target";
@@ -703,6 +730,8 @@ export interface SaveSlotMeta {
   readonly month: number;
   readonly scenario: ScenarioId;
   readonly savedAtMs: number;
+  readonly archetype?: Archetype;
+  readonly persona?: PlayerPersona;
 }
 
 export interface AudioVolumes {
@@ -747,7 +776,7 @@ export const BUILD_CATALOG: readonly BuildCatalogItem[] = [
     kind: "road",
     tool: "build_road",
     footprint: "1×1",
-    unlockStage: 2,
+    unlockStage: 3,
     defaultCostEur: 400,
     defaultUpkeepEur: 12,
     category: "infra",

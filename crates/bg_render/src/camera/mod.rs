@@ -32,7 +32,7 @@ use bevy::{
     },
     window::PrimaryWindow,
 };
-use bg_kernel::{CameraMode, GROUND_Y_M, LightingMood, WORLD_SIZE_M};
+use bg_kernel::{CameraMode, GROUND_Y_M, LightingMood};
 
 pub use math::{
     CAMERA_TARGET_MAX_XZ_M, CAMERA_TARGET_MIN_XZ_M, CameraModePreset, CameraPose,
@@ -53,7 +53,7 @@ use crate::{
 pub const EDGE_SCROLL_MARGIN_PX: f32 = 24.0;
 
 /// Default hero camera target matching `views.json` `hero_kreuzkiez_day`.
-const HERO_TARGET: Vec3 = Vec3::new(WORLD_SIZE_M * 0.5, 4.0, WORLD_SIZE_M * 0.5);
+const HERO_TARGET: Vec3 = Vec3::new(32.0, 4.0, 32.0);
 
 /// Marker component attached to the primary `Camera3d`.
 #[derive(Component, Debug, Default, Clone, Copy)]

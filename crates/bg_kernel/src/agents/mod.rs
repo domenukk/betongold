@@ -985,8 +985,10 @@ fn sample_tram_loop(t_norm: f32) -> PolySample {
 }
 
 fn is_world_open_water(wx: f32, wz: f32) -> bool {
-    let tx = crate::numeric::f32_to_u8_clamp((wx / TILE_SIZE_M).floor()).min(15);
-    let tz = crate::numeric::f32_to_u8_clamp((wz / TILE_SIZE_M).floor()).min(15);
+    let tx =
+        crate::numeric::f32_to_u8_clamp((wx / TILE_SIZE_M).floor()).min(crate::GRID_SIZE_U8 - 1);
+    let tz =
+        crate::numeric::f32_to_u8_clamp((wz / TILE_SIZE_M).floor()).min(crate::GRID_SIZE_U8 - 1);
     if tx == HERO_BRIDGE_X || tx == TRAM_BRIDGE_X {
         return false;
     }
@@ -1073,25 +1075,26 @@ const fn right_hand_lane_offset(route_idx: u8, dir: f32) -> f32 {
 
 fn sample_traffic_avenue(route_idx: u8, t_norm: f32, lane_offset: f32) -> PolySample {
     let t = t_norm.rem_euclid(1.0);
-    let span = WORLD_SIZE_M - 1.0;
+    let ew_span = WORLD_SIZE_M - 1.0;
+    let ns_span = 63.0_f32;
     match route_idx % 5 {
         0 => PolySample {
             pos: Vec2::new(
-                t.mul_add(span, 0.5),
+                t.mul_add(ew_span, 0.5),
                 tile_center_world(0, 7, 1, 1).z + lane_offset,
             ),
             tangent: Vec2::X,
         },
         1 => PolySample {
             pos: Vec2::new(
-                t.mul_add(span, 0.5),
+                t.mul_add(ew_span, 0.5),
                 tile_center_world(0, 3, 1, 1).z + lane_offset,
             ),
             tangent: Vec2::X,
         },
         2 => PolySample {
             pos: Vec2::new(
-                t.mul_add(span, 0.5),
+                t.mul_add(ew_span, 0.5),
                 tile_center_world(0, 13, 1, 1).z + lane_offset,
             ),
             tangent: Vec2::X,
@@ -1099,14 +1102,14 @@ fn sample_traffic_avenue(route_idx: u8, t_norm: f32, lane_offset: f32) -> PolySa
         3 => PolySample {
             pos: Vec2::new(
                 tile_center_world(HERO_BRIDGE_X, 0, 1, 1).x + lane_offset,
-                t.mul_add(span, 0.5),
+                t.mul_add(ns_span, 0.5),
             ),
             tangent: Vec2::Y,
         },
         _ => PolySample {
             pos: Vec2::new(
                 tile_center_world(TRAM_BRIDGE_X, 0, 1, 1).x + lane_offset,
-                t.mul_add(span, 0.5),
+                t.mul_add(ns_span, 0.5),
             ),
             tangent: Vec2::Y,
         },

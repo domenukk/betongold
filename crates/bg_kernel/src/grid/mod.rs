@@ -270,7 +270,7 @@ pub(super) struct MergeCandidate {
 /// Full `16x16` Berlin map state and building registry.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct CityGrid {
-    /// Row-major `16x16` tile buffer (`len == TILE_COUNT`).
+    /// Row-major `20x20` tile buffer (`len == TILE_COUNT`).
     pub tiles: Vec<TileCell>,
     /// Placed buildings stored in deterministic ID order.
     pub buildings: Vec<Building>,
@@ -324,6 +324,8 @@ fn build_base_tiles() -> Vec<TileCell> {
                 TerrainKind::Water
             } else if is_rathaus_tile(x, z) {
                 TerrainKind::Landmark
+            } else if is_reserve_tile(x, z) {
+                TerrainKind::Reserve
             } else if is_default_park_tile(x, z) {
                 TerrainKind::Park
             } else {
@@ -342,6 +344,14 @@ const fn is_rathaus_tile(x: u8, z: u8) -> bool {
         && x < RATHAUS_ORIGIN_X + 2
         && z >= RATHAUS_ORIGIN_Z
         && z < RATHAUS_ORIGIN_Z + 2
+}
+
+/// Returns `true` when `(x, z)` belongs to the southern 56-tile protected landmark reserve
+/// (*Tempelhofer Feld* / *Tiergarten-Süd* / *Gleisdreieck-Brache*, `x = 3..=16, z = 16..=19`).
+#[inline]
+#[must_use]
+pub const fn is_reserve_tile(x: u8, z: u8) -> bool {
+    x >= 3 && x <= 16 && z >= 16 && z < GRID_SIZE_U8
 }
 
 const fn is_default_park_tile(x: u8, z: u8) -> bool {
@@ -422,16 +432,16 @@ impl CityGrid {
             self.place_if_free(BuildingKind::Road, TileCoord::new(x, 7), 0);
             self.place_if_free(BuildingKind::Road, TileCoord::new(x, 13), 0);
         }
-        for z in 0..GRID_SIZE_U8 {
+        for z in 0..16_u8 {
             self.place_if_free(BuildingKind::Road, TileCoord::new(HERO_BRIDGE_X, z), 0);
             self.place_if_free(BuildingKind::Road, TileCoord::new(TRAM_BRIDGE_X, z), 0);
         }
-        for cross_x in [2_u8, 14_u8] {
+        for cross_x in [2_u8, 14_u8, 17_u8] {
             let north_water = spree_north_row(cross_x);
             for z in 0..north_water {
                 self.place_if_free(BuildingKind::Road, TileCoord::new(cross_x, z), 0);
             }
-            for z in (north_water + 2)..GRID_SIZE_U8 {
+            for z in (north_water + 2)..16_u8 {
                 self.place_if_free(BuildingKind::Road, TileCoord::new(cross_x, z), 0);
             }
         }
@@ -479,6 +489,15 @@ impl CityGrid {
             (BuildingKind::Altbau, 7, 14, 2),
             (BuildingKind::Plattenbau, 3, 14, 0),
             (BuildingKind::Altbau, 13, 14, 0),
+            (BuildingKind::Altbau, 16, 6, 1),
+            (BuildingKind::Altbau, 18, 6, 2),
+            (BuildingKind::Plattenbau, 18, 5, 0),
+            (BuildingKind::Altbau, 16, 2, 0),
+            (BuildingKind::Altbau, 18, 12, 1),
+            (BuildingKind::Altbau, 16, 14, 2),
+            (BuildingKind::Altbau, 18, 14, 0),
+            (BuildingKind::Plattenbau, 1, 17, 0),
+            (BuildingKind::Altbau, 18, 17, 1),
         ];
         for (kind, x, z, variant) in neutral_neighbors {
             self.place_neutral(kind, x, z, variant);
@@ -552,6 +571,7 @@ impl CityGrid {
                         TerrainKind::Bridge => "bridge",
                         TerrainKind::Park => "park",
                         TerrainKind::Landmark => "landmark",
+                        TerrainKind::Reserve => "protected_reserve",
                         TerrainKind::Land => "not_buildable",
                     };
                     return PlacementCheck {

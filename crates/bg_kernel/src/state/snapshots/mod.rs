@@ -245,6 +245,8 @@ pub enum SimCommand {
         /// Target Berlin faction to lobby.
         faction: FactionId,
     },
+    /// Irreversibly rezones and annexes the 56-tile protected southern landmark reserve (Stage 4+, `>= 70%` Senate).
+    AnnexReserve,
 }
 
 /// Lightweight 3D diorama VFX event emitted by the kernel for `bg_render`.
@@ -1056,6 +1058,20 @@ pub struct HudSnapshot {
     /// Cumulative run-scoped statistics surfaced for trophies and end-of-run summaries.
     #[serde(default)]
     pub run_stats: RunStatsSnapshot,
+    /// Map-specific southern 56-tile landmark reserve (*Tempelhofer Feld* / *Tiergarten* / *Gleisdreieck*) status.
+    #[serde(default)]
+    pub reserve: LandmarkReserveSnapshot,
+}
+
+/// Status and Senate rezoning requirements for the 56-tile southern landmark reserve.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
+pub struct LandmarkReserveSnapshot {
+    /// `true` once the protected landmark reserve has been rezoned into buildable `Land`.
+    pub annexed: bool,
+    /// One-time EUR cost to enact landmark reserve rezoning (after archetype discount).
+    pub cost_eur: i64,
+    /// Minimum Berlin Senate approval percentage required (`70.0`).
+    pub min_senate_pct: f32,
 }
 
 /// Cumulative run-scoped statistics surfaced inside [`HudSnapshot`].

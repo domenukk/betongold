@@ -8,7 +8,7 @@ All v1 fields/commands remain valid; this document specifies the exact additive 
 `hebel` | `baerbel` | `faxmann` | `matti` | `streng` | `quadratmeter`
 Portraits live in `web/art/portrait_<id>.webp` (copied by `build_web.ts` into `dist/web/art/`).
 
-### `KiezId` (6 named Berlin micro-districts covering the 16×16 grid)
+### `KiezId` (6 named Berlin micro-districts covering the 20×20 grid)
 - `ufer_west` (`x 0..5, z 0..10`)
 - `kreuz_kern` (`x 5..10, z 0..10`) — contains Rotes Rathaus
 - `ost_platte` (`x 10..16, z 0..9`)

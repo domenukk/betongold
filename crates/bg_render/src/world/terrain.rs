@@ -68,7 +68,7 @@ fn is_road_or_bridge(grid: &CityGrid, x: i16, z: i16) -> bool {
             return matches!(z, 3 | 7 | 13);
         }
         if z < 0 || z >= i16::from(GRID_SIZE_U8) {
-            return matches!(x, 2 | 5 | 12 | 14);
+            return matches!(x, 2 | 5 | 12 | 14 | 17);
         }
         return false;
     };
@@ -190,6 +190,7 @@ pub fn compute_terrain_fingerprint(grid: &CityGrid) -> u64 {
             TerrainKind::Bridge => 3_u64,
             TerrainKind::Park => 4_u64,
             TerrainKind::Landmark => 5_u64,
+            TerrainKind::Reserve => 6_u64,
         };
         let occupied = cell.building_id.is_some();
         let is_road = cell.building_id.is_some_and(|bid| {
@@ -243,6 +244,8 @@ pub fn rebuild_terrain(
 
             if has_road {
                 append_road_tile(&mut b, grid, tx, tz, rect);
+            } else if cell.terrain == TerrainKind::Reserve {
+                // Rendered by `world::reserve::spawn_landmark_reserve`.
             } else if cell.terrain == TerrainKind::Park {
                 append_park_tile(&mut b, grid, tx, tz, rect);
             } else if cell.terrain == TerrainKind::Land && cell.building_id.is_none() {

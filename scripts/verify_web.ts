@@ -668,7 +668,7 @@ async function verifyRenderer(
             const snap = window.__BETONGOLD__?.lastSnapshot;
             const c = document.getElementById("minimap-canvas");
             if (!(c instanceof HTMLCanvasElement)) return false;
-            if (!snap || !Array.isArray(snap.minimap_codes) || snap.minimap_codes.length !== 256) return false;
+            if (!snap || !Array.isArray(snap.minimap_codes) || snap.minimap_codes.length !== 400) return false;
             const r = c.getBoundingClientRect();
             if (r.width < 100 || r.height < 100) return false;
             const ctx = c.getContext("2d");

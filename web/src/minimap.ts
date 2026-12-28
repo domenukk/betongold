@@ -30,6 +30,7 @@ const TILE_COLORS: readonly string[] = [
   "#f4c430", // 13 Kaltmiete-Spitze mega-tower
   "#c7beb0", // 14 neutral neighbor building (soft warm gray-tan)
   "#2457a6", // 15 Berlin U-Bahn station (cobalt blue)
+  "#b4c494", // 16 protected landmark reserve (Tempelhofer Feld / Tiergarten / Gleisdreieck)
 ];
 
 function heatColor(mode: HeatmapMode, value0to100: number): string {

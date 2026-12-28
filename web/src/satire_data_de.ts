@@ -155,6 +155,7 @@ export const SATIRE_DE: SatireBundle = {
     subsidy_audit: "Der Rechnungshof prüfte die Quittungen! Halber Zuschuss weg.",
     lobby_tenants: "Gratis-Kaffee beruhigt das Treppenhaus — für drei Monate.",
     gentrify_flip: "Der Eck-Späti ist jetzt eine 7,50-€-Hafermilch-Matcha-Bar. Ruhe in Frieden, 1,50-€-Bier.",
+    reserve_annexed: "56 geschützte Wahrzeichen-Parzellen umgewidmet?! Zieh Straßen, bevor das Votum explodiert!",
     lobby_senate: "Eine dezente Parteispende schob Ihren Fax-Ordner ganz nach oben!",
     lobby_investors: "Champagner-Pitch sitzt! Investoren lieben unser ‚Knappheits-Narrativ‘.",
     lobby_creatives: "Geheimer Loft-Rave voll! Niemand merkt, wer die Miete hob.",

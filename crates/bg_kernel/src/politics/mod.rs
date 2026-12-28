@@ -678,8 +678,8 @@ impl PoliticsState {
         }
 
         let effective_unrest = (input.avg_unrest_pct + self.transient_unrest).clamp(0.0, 100.0);
-        let rent_backlash = (input.avg_rent_eur_sqm - 24.5).max(0.0) * 0.18;
-        let mut d_ref = (effective_unrest - 34.5).max(0.0) * 0.112
+        let rent_backlash = (input.avg_rent_eur_sqm - 25.2).max(0.0) * 0.165;
+        let mut d_ref = (effective_unrest - 34.5).max(0.0) * 0.104
             + rent_backlash
             + u32_to_f32(input.squatted_count) * 2.1
             + u32_to_f32(input.active_protest_count) * 1.9
@@ -774,10 +774,11 @@ pub const fn is_building_unlocked(
 #[must_use]
 pub const fn is_building_unlocked_for_stage(kind: BuildingKind, stage: u8) -> bool {
     match kind {
-        BuildingKind::Neubau | BuildingKind::Road | BuildingKind::CityPark => stage >= 2,
-        BuildingKind::Spaeti | BuildingKind::Superblock2x1 | BuildingKind::Superblock2x2 => {
-            stage >= 3
-        }
+        BuildingKind::Neubau | BuildingKind::CityPark => stage >= 2,
+        BuildingKind::Road
+        | BuildingKind::Spaeti
+        | BuildingKind::Superblock2x1
+        | BuildingKind::Superblock2x2 => stage >= 3,
         BuildingKind::Heizwerk
         | BuildingKind::Plattenbau
         | BuildingKind::MatchaBistro
@@ -795,8 +796,10 @@ pub const fn is_tool_unlocked_for_stage(tool: ToolMode, stage: u8) -> bool {
     match tool {
         ToolMode::Inspect => true,
         ToolMode::BuildAltbau => false,
-        ToolMode::BuildNeubau | ToolMode::BuildRoad | ToolMode::BuildCityPark => stage >= 2,
-        ToolMode::MergeBlock | ToolMode::BuildSpaeti | ToolMode::Demolish => stage >= 3,
+        ToolMode::BuildNeubau | ToolMode::BuildCityPark => stage >= 2,
+        ToolMode::BuildRoad | ToolMode::MergeBlock | ToolMode::BuildSpaeti | ToolMode::Demolish => {
+            stage >= 3
+        }
         ToolMode::BuildHeizwerk
         | ToolMode::BuildPlattenbau
         | ToolMode::BuildMatchaBistro
@@ -814,9 +817,9 @@ pub fn unlocked_tools_for_stage(stage: u8) -> Vec<ToolMode> {
     if stage >= 2 {
         tools.push(ToolMode::BuildNeubau);
         tools.push(ToolMode::BuildCityPark);
-        tools.push(ToolMode::BuildRoad);
     }
     if stage >= 3 {
+        tools.push(ToolMode::BuildRoad);
         tools.push(ToolMode::MergeBlock);
         tools.push(ToolMode::BuildSpaeti);
         tools.push(ToolMode::Demolish);

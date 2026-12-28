@@ -21,20 +21,20 @@ use thiserror::Error;
 /// Canonical save and snapshot schema version.
 pub const SCHEMA_VERSION: u32 = 1;
 
-/// Playable grid width and depth in tiles (`16 x 16`).
-pub const GRID_SIZE: usize = 16;
+/// Playable grid width and depth in tiles (`20 x 20`).
+pub const GRID_SIZE: usize = 20;
 
 /// Playable grid side length as `u8`.
-pub const GRID_SIZE_U8: u8 = 16;
+pub const GRID_SIZE_U8: u8 = 20;
 
-/// Total number of tiles on the playable grid (`256`).
+/// Total number of tiles on the playable grid (`400`).
 pub const TILE_COUNT: usize = GRID_SIZE * GRID_SIZE;
 
 /// Edge length of a single grid tile in world meters.
 pub const TILE_SIZE_M: f32 = 4.0;
 
-/// Full playable world side length in meters (`64.0 m`).
-pub const WORLD_SIZE_M: f32 = 64.0;
+/// Full playable world side length in meters (`80.0 m`).
+pub const WORLD_SIZE_M: f32 = 80.0;
 
 /// Nominal ground elevation in meters.
 pub const GROUND_Y_M: f32 = 0.0;
@@ -185,6 +185,8 @@ pub enum TerrainKind {
     Park,
     /// Protected civic landmark footprint (`Rotes Rathaus`).
     Landmark,
+    /// Protected public landmark reserve (*Tempelhofer Feld*, *Tiergarten*, *Gleisdreieck*) — annexable via Senate rezoning.
+    Reserve,
 }
 
 /// Placeable or pre-placed building category.

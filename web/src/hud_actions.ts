@@ -1,6 +1,7 @@
 import type { AchievementCategory } from "./achievements.js";
 import { getCopy } from "./i18n.js";
 import type { IntroStep, TutorialStepId } from "./intro_tutorial.js";
+import { isPersonaPresetId, type PersonaTrait } from "./personas.js";
 import {
   isBuildTool,
   TILE_SIZE_M,
@@ -13,6 +14,7 @@ import {
   type LightingMood,
   type Locale,
   type ModalId,
+  type PersonaPresetId,
   type ProtestMethod,
   type RentTier,
   type ScenarioId,
@@ -27,6 +29,13 @@ export interface HudActionContext {
   readonly snapshot: HudSnapshot | null;
   onCommand(cmd: SimCommand): void;
   onStartGame(
+    archetype: Archetype,
+    difficulty: Difficulty,
+    sandbox: boolean,
+    scenario: ScenarioId,
+  ): void;
+  onStartInSlot(
+    slot: 1 | 2 | 3,
     archetype: Archetype,
     difficulty: Difficulty,
     sandbox: boolean,
@@ -71,6 +80,11 @@ export interface HudActionContext {
   toggleSandbox(): void;
   getSandbox(): boolean;
   toggleTitleOptions(): void;
+  toggleTitleSaves(): void;
+  togglePersonaEditor(): void;
+  selectPersonaPreset(id: PersonaPresetId): void;
+  cyclePersonaTrait(trait: PersonaTrait): void;
+  rollPersona(): void;
   toggleMenuNewGame(): void;
   focusGoal(): void;
   openModal(m: ModalId | null): void;
@@ -117,6 +131,41 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
     case "toggle-title-options":
       ctx.toggleTitleOptions();
       break;
+    case "toggle-title-saves":
+      ctx.toggleTitleSaves();
+      break;
+    case "toggle-persona-editor":
+      ctx.togglePersonaEditor();
+      break;
+    case "select-persona-preset": {
+      const preset = btn.dataset["preset"];
+      if (isPersonaPresetId(preset)) ctx.selectPersonaPreset(preset);
+      break;
+    }
+    case "cycle-persona-trait": {
+      const trait = btn.dataset["trait"];
+      if (
+        trait === "hair" ||
+        trait === "glasses" ||
+        trait === "outfit" ||
+        trait === "prop" ||
+        trait === "accent" ||
+        trait === "backstory"
+      ) {
+        ctx.cyclePersonaTrait(trait);
+      }
+      break;
+    }
+    case "roll-persona":
+      ctx.rollPersona();
+      break;
+    case "start-in-slot": {
+      const s = Number(btn.dataset["slot"]);
+      if (s === 1 || s === 2 || s === 3) {
+        ctx.onStartInSlot(s, ctx.getArchetype(), ctx.getDifficulty(), ctx.getSandbox(), ctx.getScenario());
+      }
+      break;
+    }
     case "toggle-menu-newgame":
       ctx.toggleMenuNewGame();
       break;
@@ -446,6 +495,11 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       }
       break;
     }
+    case "annex-reserve": {
+      ctx.onCommand({ cmd: "annex_reserve" });
+      flashSenateStamp(btn, "UMGEWIDMET");
+      break;
+    }
     case "lobby-faction": {
       const faction = btn.dataset["faction"];
       if (
@@ -579,6 +633,7 @@ export interface HudDomEventTargets {
   readonly onCloseLegend: () => void;
   readonly isLegendOpen: () => boolean;
   readonly onAction: (btn: HTMLElement) => void;
+  readonly onPersonaNameInput: (value: string) => void;
   readonly onVolumeInput: (ch: keyof import("./types.js").AudioVolumes, value01: number) => void;
   readonly onSetDraggingSlider: (dragging: boolean) => void;
   readonly onShowDockTip: (text: string) => void;
@@ -636,7 +691,12 @@ export function bindHudDomEvents(t: HudDomEventTargets): void {
 
   t.hudRoot.addEventListener("input", (ev: Event) => {
     const target = ev.target;
-    if (!(target instanceof HTMLInputElement) || target.dataset["action"] !== "volume-slider") return;
+    if (!(target instanceof HTMLInputElement)) return;
+    if (target.id === "persona-name-input") {
+      t.onPersonaNameInput(target.value);
+      return;
+    }
+    if (target.dataset["action"] !== "volume-slider") return;
     const ch = target.dataset["channel"] as keyof import("./types.js").AudioVolumes | undefined;
     if (ch === undefined) return;
     const pct = Math.max(0, Math.min(100, Math.round(Number(target.value))));

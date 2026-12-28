@@ -59,6 +59,7 @@ impl SimState {
             self.auction_cooldown_months,
             u8::from(self.active_auction.is_some()),
             self.cousin_claims_used,
+            u8::from(self.reserve_annexed),
         ]);
         h.update(&self.achievements.loan_months_held.to_le_bytes());
         h.update(&self.loan_balance_eur.to_le_bytes());
@@ -143,6 +144,9 @@ impl SimState {
         {
             return Err(SimError::InvalidSave("scalar_out_of_bounds"));
         }
+        if state.grid.tiles.len() == 16 * 16 {
+            migrate_legacy_16x16_grid(&mut state.grid, state.reserve_annexed);
+        }
         if !state.grid.is_consistent() || !state.politics.is_valid() || !state.agents.is_valid() {
             return Err(SimError::InvalidSave("corrupt_state"));
         }
@@ -211,4 +215,27 @@ impl SimState {
         state.agents.rebuild_spatial_and_samples();
         Ok(state)
     }
+}
+
+fn migrate_legacy_16x16_grid(grid: &mut crate::grid::CityGrid, reserve_annexed: bool) {
+    let base = crate::grid::CityGrid::new_empty();
+    let old_tiles = core::mem::replace(&mut grid.tiles, base.tiles);
+    for oz in 0..16_u8 {
+        for ox in 0..16_u8 {
+            let old_idx = usize::from(oz) * 16 + usize::from(ox);
+            if let Some(old_cell) = old_tiles.get(old_idx).copied()
+                && let Some(dst) = grid.tile_mut(ox, oz)
+            {
+                *dst = old_cell;
+            }
+        }
+    }
+    if reserve_annexed {
+        for cell in &mut grid.tiles {
+            if cell.terrain == crate::ids::TerrainKind::Reserve {
+                cell.terrain = crate::ids::TerrainKind::Land;
+            }
+        }
+    }
+    grid.recompute_networks();
 }

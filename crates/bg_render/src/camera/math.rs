@@ -9,7 +9,7 @@ use bevy::{
 pub const MIN_CAMERA_DISTANCE_M: f32 = 12.0;
 
 /// Maximum zoom distance (`m`) from camera target.
-pub const MAX_CAMERA_DISTANCE_M: f32 = 115.0;
+pub const MAX_CAMERA_DISTANCE_M: f32 = 135.0;
 
 /// Minimum pitch elevation above horizon (`rad`, ~`19°`).
 pub const MIN_CAMERA_PITCH_RAD: f32 = 0.33;
@@ -21,7 +21,7 @@ pub const MAX_CAMERA_PITCH_RAD: f32 = 1.26;
 pub const CAMERA_TARGET_MIN_XZ_M: f32 = -6.0;
 
 /// Maximum allowed camera target X/Z coordinate (`m`).
-pub const CAMERA_TARGET_MAX_XZ_M: f32 = 70.0;
+pub const CAMERA_TARGET_MAX_XZ_M: f32 = bg_kernel::WORLD_SIZE_M + 6.0;
 
 /// Default vertical FOV (`deg`).
 pub const DEFAULT_CAMERA_FOV_DEG: f32 = 42.0;

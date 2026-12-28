@@ -14,7 +14,7 @@ use crate::{
         COURTYARD_SPEC_SWITCH_COST_EUR, CourtyardSpec, FactionId, GamePhase, KiezId, MarketPhase,
         OFFSHORE_TARGET_EUR, RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, REFERENDUM_COOLDOWN_MONTHS,
         REFERENDUM_COUNTDOWN_MONTHS, REFERENDUM_RALLY_BONUS_EUR, RentTier, SimError, TenantGroup,
-        ToastSeverity, tile_center_world,
+        TerrainKind, ToastSeverity, tile_center_world,
     },
     kiez::{kiez_for_building, step_kiez_authenticity},
     market::{
@@ -639,7 +639,7 @@ impl SimState {
     pub(super) fn compute_quarterly_grundsteuer(&self) -> i64 {
         let offshore = self.politics.decree_flags().offshore_holding;
         let mut tax_bps = if self.unlock_stage >= 5 {
-            if offshore { 195_i64 } else { 395_i64 }
+            if offshore { 180_i64 } else { 365_i64 }
         } else if offshore {
             120_i64
         } else {
@@ -821,6 +821,80 @@ impl SimState {
         self.recompute_derived();
         self.evaluate_end_conditions();
         let _unlocked = crate::achievements::evaluate_achievements(self);
+        self.bump_revision();
+        Ok(())
+    }
+
+    /// Computes the one-time EUR fee to rezone and annex the 56-tile southern landmark reserve.
+    #[must_use]
+    pub const fn reserve_annex_cost_eur(&self) -> i64 {
+        let base = match self.scenario {
+            crate::ids::ScenarioId::KreuzKiez => 18_000,
+            crate::ids::ScenarioId::MitteSpitze => 22_000,
+            crate::ids::ScenarioId::OstPlatte => 14_000,
+        };
+        if matches!(self.archetype, crate::ids::Archetype::SubsidyBaron) {
+            scale_bps(base, 7_500)
+        } else {
+            base
+        }
+    }
+
+    /// Irreversibly rezones all 56 `TerrainKind::Reserve` tiles (`x = 3..=16, z = 16..=19`) into
+    /// unroaded buildable `TerrainKind::Land` once Senate approval reaches `>= 70%`.
+    pub(super) fn cmd_annex_reserve(&mut self) -> Result<(), SimError> {
+        self.require_playable()?;
+        if self.unlock_stage < 4 {
+            return Err(SimError::InvalidCommand("senate_requires_stage_4"));
+        }
+        if self.reserve_annexed {
+            return Err(SimError::InvalidCommand("reserve_already_annexed"));
+        }
+        if self.politics.approval(FactionId::Senate) + 0.01 < 70.0 {
+            return Err(SimError::InvalidCommand("reserve_requires_senate_70"));
+        }
+        let cost = self.reserve_annex_cost_eur();
+        if self.cash_eur < cost {
+            return Err(SimError::InsufficientFunds {
+                required_eur: cost,
+                available_eur: self.cash_eur,
+            });
+        }
+        self.cash_eur = self.cash_eur.saturating_sub(cost);
+        self.reserve_annexed = true;
+        for cell in &mut self.grid.tiles {
+            if cell.terrain == TerrainKind::Reserve {
+                cell.terrain = TerrainKind::Land;
+            }
+        }
+        self.achievements.decrees_enacted = self.achievements.decrees_enacted.saturating_add(1);
+        self.politics.referendum_pct = (self.politics.referendum_pct + 12.0).clamp(0.0, 100.0);
+        self.politics.scandal_pct = (self.politics.scandal_pct + 10.0).clamp(0.0, 100.0);
+        self.politics.adjust_approval(FactionId::Tenants, -14.0);
+        self.politics.adjust_approval(FactionId::Creatives, -12.0);
+        self.politics.adjust_approval(FactionId::Investors, 15.0);
+        self.bonus_hype = (self.bonus_hype + 10.0).min(25.0);
+        for fx in [22.0_f32, 38.0, 54.0] {
+            self.pending_vfx.push(SimVfxEvent::DustBurst {
+                x: fx,
+                y: 0.4,
+                z: 70.0,
+                scale: 2.2,
+            });
+            self.pending_vfx.push(SimVfxEvent::GoldBurst {
+                x: fx,
+                y: 2.4,
+                z: 70.0,
+                scale: 1.6,
+            });
+        }
+        self.emit_popup(38.0, 6.2, 70.0, "REZONED · 56 LOTS!", "hype");
+        self.push_audio(AudioCue::StampDecree);
+        self.emit_banter(AdvisorId::Baerbel, "banter_reserve_annexed", -cost, "");
+        self.emit_ticker("ticker_reserve_annexed", -cost, "");
+        self.bump_building_revision();
+        self.recompute_derived();
+        self.evaluate_end_conditions();
         self.bump_revision();
         Ok(())
     }

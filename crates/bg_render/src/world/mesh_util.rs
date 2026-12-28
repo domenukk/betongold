@@ -368,13 +368,13 @@ pub fn build_spree_water_mesh() -> Mesh {
     let mut colors = Vec::new();
     let mut indices = Vec::new();
 
-    // High-resolution playable section (0..64 m) + wide west/east horizon extensions matching apron.
+    // High-resolution playable section (0..WORLD_SIZE_M) + wide west/east horizon extensions.
     let mut x_stops = vec![-296.0_f32, -230.0, -170.0, -120.0, -76.0, -38.0, -14.0];
-    let playable_cols: usize = 64;
+    let playable_cols = usize::from(GRID_SIZE_U8) * 4;
     for i in 0..=playable_cols {
         x_stops.push(usize_to_f32_clamped(i));
     }
-    x_stops.extend_from_slice(&[76.0, 98.0, 134.0, 180.0, 236.0, 298.0, 360.0]);
+    x_stops.extend_from_slice(&[98.0, 134.0, 180.0, 236.0, 298.0, 360.0]);
 
     let z_slices: usize = 8;
     let z_slices_f = usize_to_f32_clamped(z_slices);

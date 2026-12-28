@@ -142,6 +142,7 @@ pub fn encode_minimap_codes(grid: &CityGrid) -> Vec<u8> {
                 TerrainKind::Bridge => 2_u8,
                 TerrainKind::Park => 3_u8,
                 TerrainKind::Landmark => 5_u8,
+                TerrainKind::Reserve => 16_u8,
             };
             let code = if let Some(id) = cell.building_id
                 && let Some(bldg) = grid.building(id)

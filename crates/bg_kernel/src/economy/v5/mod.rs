@@ -53,7 +53,9 @@ pub(super) fn compute_spatial_masks(grid: &CityGrid) -> [u8; TILE_COUNT] {
             };
             match cell.terrain {
                 TerrainKind::Water => set_radial_flag(&mut masks, x, z, 2, FLAG_RIVER),
-                TerrainKind::Park => set_radial_flag(&mut masks, x, z, 2, FLAG_NAT_PARK),
+                TerrainKind::Park | TerrainKind::Reserve => {
+                    set_radial_flag(&mut masks, x, z, 2, FLAG_NAT_PARK);
+                }
                 _ => {}
             }
         }

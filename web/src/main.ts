@@ -1,7 +1,7 @@
 import { AudioController } from "./audio.js";
 import { HudController } from "./hud.js";
 import { getCopy } from "./i18n.js";
-import { SafeStorage } from "./storage.js";
+import { SafeStorage, type SaveSlotIndex } from "./storage.js";
 import {
   createAsyncWebGpuFallbackGuard,
   isWinitControlFlowError,
@@ -25,6 +25,7 @@ import {
   type LightingMood,
   type Locale,
   type OverlayFramePayload,
+  type PlayerPersona,
   type RendererBackend,
   type SaveSlotMeta,
   type ScenarioId,
@@ -136,6 +137,8 @@ async function boot(): Promise<void> {
   let isTouchDevice =
     typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
   let edgeScrollEnabled = isTouchDevice ? false : storage.loadEdgeScroll();
+  let activePersona: PlayerPersona = storage.loadPersona();
+  let activeSlot: SaveSlotIndex | null = storage.loadActiveSlot();
   let contextLostCount = 0;
   let lastError: string | null = null;
   let bootDone = false;
@@ -246,10 +249,12 @@ async function boot(): Promise<void> {
     month: lastSnapshot?.month ?? 1,
     scenario: lastSnapshot?.scenario ?? "kreuz_kiez",
     savedAtMs: Date.now(),
+    ...(lastSnapshot?.archetype !== undefined ? { archetype: lastSnapshot.archetype } : {}),
+    persona: activePersona,
   });
 
   const refreshHudSaves = (): void => {
-    hud.setSaveState(storage.hasSave(), storage.getAutosaveMeta(), storage.listSaveSlots());
+    hud.setSaveState(storage.hasSave(), storage.getAutosaveMeta(), storage.listSaveSlots(), activeSlot);
   };
 
   const persistSaveNow = (): boolean => {
@@ -258,7 +263,9 @@ async function boot(): Promise<void> {
     try {
       const json = wasm.bg_export_save_json();
       if (json.length <= 2) return false;
-      storage.saveAutosave(json, buildSaveMeta());
+      const meta = buildSaveMeta();
+      storage.saveAutosave(json, meta);
+      if (activeSlot !== null) storage.saveSlot(activeSlot, json, meta);
       refreshHudSaves();
       return true;
     } catch (err: unknown) {
@@ -272,6 +279,8 @@ async function boot(): Promise<void> {
     try {
       const json = wasm.bg_export_save_json();
       if (json.length <= 2) return false;
+      activeSlot = slot;
+      storage.saveActiveSlot(slot);
       const meta = buildSaveMeta();
       storage.saveSlot(slot, json, meta);
       storage.saveAutosave(json, meta);
@@ -283,6 +292,14 @@ async function boot(): Promise<void> {
     }
   };
 
+  const restorePersonaFromMeta = (meta: SaveSlotMeta | null | undefined): void => {
+    if (meta?.persona !== undefined) {
+      activePersona = meta.persona;
+      storage.savePersona(activePersona);
+      hud.setPersona(activePersona);
+    }
+  };
+
   const loadFromSlot = (slot: 1 | 2 | 3): boolean => {
     if (wasm === null) return false;
     const saved = storage.loadSlot(slot);
@@ -291,6 +308,10 @@ async function boot(): Promise<void> {
       pausedByModal = false;
       const ok = wasm.bg_import_save_json(saved);
       if (ok) {
+        activeSlot = slot;
+        storage.saveActiveSlot(slot);
+        restorePersonaFromMeta(storage.listSaveSlots()[slot - 1]);
+        refreshHudSaves();
         forcePollNext = true;
         canvasEl.focus();
       }
@@ -390,6 +411,26 @@ async function boot(): Promise<void> {
     publishDebug();
   };
 
+  const beginNewRun = (
+    archetype: Archetype,
+    difficulty: Difficulty,
+    sandbox: boolean,
+    scenario: ScenarioId,
+  ): void => {
+    lastAutosaveMonth = -1;
+    pausedByModal = false;
+    trackedSpeed = 1;
+    lastNonZeroSpeed = 1;
+    dispatchCommand({ cmd: "set_difficulty", difficulty });
+    dispatchCommand({ cmd: "start_game", archetype, seed: DEFAULT_SEED, sandbox, scenario });
+    if (hud.maybeOpenIntro(sandbox)) {
+      speedBeforeModal = 1;
+      pausedByModal = true;
+      dispatchCommand({ cmd: "set_speed", speed: 0 });
+    }
+    canvasEl.focus();
+  };
+
   const hud = new HudController(
     {
       onCommand: (cmd) => {
@@ -398,24 +439,21 @@ async function boot(): Promise<void> {
         }
         dispatchCommand(cmd);
       },
-      onStartGame: (
-        archetype: Archetype,
-        difficulty: Difficulty,
-        sandbox: boolean,
-        scenario: ScenarioId,
-      ) => {
-        lastAutosaveMonth = -1;
-        pausedByModal = false;
-        trackedSpeed = 1;
-        lastNonZeroSpeed = 1;
-        dispatchCommand({ cmd: "set_difficulty", difficulty });
-        dispatchCommand({ cmd: "start_game", archetype, seed: DEFAULT_SEED, sandbox, scenario });
-        if (hud.maybeOpenIntro(sandbox)) {
-          speedBeforeModal = 1;
-          pausedByModal = true;
-          dispatchCommand({ cmd: "set_speed", speed: 0 });
-        }
-        canvasEl.focus();
+      onStartGame: (archetype, difficulty, sandbox, scenario) => {
+        activeSlot = null;
+        storage.saveActiveSlot(null);
+        refreshHudSaves();
+        beginNewRun(archetype, difficulty, sandbox, scenario);
+      },
+      onStartInSlot: (slot, archetype, difficulty, sandbox, scenario) => {
+        activeSlot = slot;
+        storage.saveActiveSlot(slot);
+        refreshHudSaves();
+        beginNewRun(archetype, difficulty, sandbox, scenario);
+      },
+      onPersonaChanged: (persona) => {
+        activePersona = persona;
+        storage.savePersona(persona);
       },
       onContinueGame: () => {
         pausedByModal = false;
@@ -423,6 +461,7 @@ async function boot(): Promise<void> {
         if (saved !== null && wasm !== null) {
           const ok = wasm.bg_import_save_json(saved);
           if (ok) {
+            restorePersonaFromMeta(storage.getAutosaveMeta());
             forcePollNext = true;
             canvasEl.focus();
             return;
@@ -533,6 +572,8 @@ async function boot(): Promise<void> {
       hasSave: storage.hasSave(),
       autosaveMeta: storage.getAutosaveMeta(),
       saveSlots: storage.listSaveSlots(),
+      activeSlot,
+      persona: activePersona,
       persistentStorage: storage.isPersistent(),
       volumes: savedAudio.volumes,
       muted: savedAudio.muted,
@@ -954,7 +995,7 @@ async function boot(): Promise<void> {
       dispatchCommand({ cmd: "set_speed", speed: 3 });
     } else if (lower === "b" && stage >= 2) {
       hud.toggleBuildTray();
-    } else if (lower === "r" && stage >= 2) {
+    } else if (lower === "r" && stage >= 3) {
       const next = lastSnapshot?.active_tool === "build_road" ? "inspect" : "build_road";
       hud.closeBuildTray();
       dispatchCommand({ cmd: "set_tool", tool: next });

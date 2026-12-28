@@ -44,9 +44,9 @@ const ALEX_TURM_SCALE: f32 = 0.68;
 
 /// World-space `X` centerlines of continuous north-south Berlin avenues extended to `[-242, +310] m`
 /// so the city dissolves 100% into luminous haze before the outer edge (zero void in reverse shot!).
-const NS_AVENUES_X: [f32; 20] = [
-    -242.0, -210.0, -178.0, -146.0, -114.0, -82.0, -50.0, -18.0, 10.0, 22.0, 50.0, 58.0, 86.0,
-    118.0, 150.0, 182.0, 214.0, 246.0, 278.0, 310.0,
+const NS_AVENUES_X: [f32; 21] = [
+    -242.0, -210.0, -178.0, -146.0, -114.0, -82.0, -50.0, -18.0, 10.0, 22.0, 50.0, 58.0, 70.0,
+    86.0, 118.0, 150.0, 182.0, 214.0, 246.0, 278.0, 310.0,
 ];
 
 /// World-space `Z` centerlines of continuous east-west Berlin avenues extended to `[-238, +306] m`.
@@ -131,9 +131,23 @@ fn spawn_outer_apron(
     let mut green = MeshBatch::with_capacity(64, 96);
     let gy = y + 0.014;
     green.push_top_quad(-240.0, -24.0, west_north - 4.8, west_north - 0.6, gy, 2.4);
-    green.push_top_quad(68.0, 280.0, east_north - 4.8, east_north - 0.6, gy, 2.4);
+    green.push_top_quad(
+        WORLD_SIZE_M + 4.0,
+        280.0,
+        east_north - 4.8,
+        east_north - 0.6,
+        gy,
+        2.4,
+    );
     green.push_top_quad(-240.0, -24.0, west_south + 0.6, west_south + 4.4, gy, 2.4);
-    green.push_top_quad(68.0, 280.0, east_south + 0.6, east_south + 4.4, gy, 2.4);
+    green.push_top_quad(
+        WORLD_SIZE_M + 4.0,
+        280.0,
+        east_south + 0.6,
+        east_south + 4.4,
+        gy,
+        2.4,
+    );
     green.push_top_quad(34.0, 49.0, -13.5, -0.8, gy, 2.4);
     // Lush Unter den Linden green median islands between the twin x = 50 m and x = 58 m avenues.
     for [mz0, mz1] in twin_avenue_median_segments() {
@@ -960,7 +974,7 @@ fn collect_boulevard_tree_spots() -> Vec<BoulevardTreeSpot> {
     // Lush linden rows along the outer Spree grass embankment promenades.
     for step in -14_i32..=22 {
         let wx = i32_to_f32_clamped(step) * 8.5;
-        if (-1.0..65.0).contains(&wx)
+        if (-1.0..(WORLD_SIZE_M + 1.0)).contains(&wx)
             || OUTER_BRIDGE_XS
                 .iter()
                 .any(|&bx| (wx - bx).abs() < BOULEVARD_CROSS_CLEAR_M)

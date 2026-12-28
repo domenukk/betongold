@@ -610,8 +610,10 @@ export async function runMobileViewportCheck(
 
     // Verify player inspector sheet on mobile 390x844 (no horizontal overflow, clears dock, inline tenant desc visible).
     await cdp.evalValue(`(() => {
-      const bid = window.__BETONGOLD__?.lastOverlay?.owner_badges?.[0]?.building_id ?? 94;
-      window.__BETONGOLD__?.dispatch({ cmd: "select_building", id: bid });
+      const api = window.__BETONGOLD__;
+      const bid = api?.lastOverlay?.owner_badges?.[0]?.id;
+      if (typeof bid === "number") api?.dispatch({ cmd: "select_building", id: bid });
+      else api?.dispatch({ cmd: "tile_action", x: 6, z: 6 });
     })()`);
     await waitForCondition(
       cdp,
@@ -621,7 +623,7 @@ export async function runMobileViewportCheck(
     await sleep(150);
     const mobileInspectorOverflow = (await cdp.evalValue(`(() => {
       const sheet = document.getElementById("inspector-panel");
-      const dock = document.getElementById("dock-wrap") ?? document.querySelector(".dock");
+      const dock = document.getElementById("bottom-dock-wrap") ?? document.querySelector(".bottom-dock");
       const r = sheet ? sheet.getBoundingClientRect() : null;
       const dr = dock ? dock.getBoundingClientRect() : null;
       return {

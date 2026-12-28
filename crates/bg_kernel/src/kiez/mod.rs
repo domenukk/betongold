@@ -216,6 +216,18 @@ pub fn recompute_kieze(kieze: &mut [KiezState; 6], grid: &CityGrid) {
             let Some(cell) = grid.tile(x, z) else {
                 continue;
             };
+            if cell.terrain == crate::ids::TerrainKind::Reserve {
+                continue;
+            }
+            if (x >= 16 || z >= 16)
+                && !cell.building_id.is_some_and(|bid| {
+                    grid.building(bid).is_some_and(|b| {
+                        matches!(b.owner, BuildingOwner::Player | BuildingOwner::Rival)
+                    })
+                })
+            {
+                continue;
+            }
             let idx = kiez_for_tile(x, z).index();
             acc[idx].hype_sum += cell.hype;
             acc[idx].tile_count = acc[idx].tile_count.saturating_add(1);

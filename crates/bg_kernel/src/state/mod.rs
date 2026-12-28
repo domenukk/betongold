@@ -269,6 +269,9 @@ pub struct SimState {
     /// Cumulative `eigenbedarf_cousin` courtroom claims filed this run.
     #[serde(default)]
     pub cousin_claims_used: u8,
+    /// `true` once the 56-tile southern landmark reserve (*Tempelhofer Feld* / *Tiergarten* / *Gleisdreieck*) is rezoned.
+    #[serde(default)]
+    pub reserve_annexed: bool,
 }
 
 const fn default_auction_cooldown() -> u8 {
@@ -406,6 +409,7 @@ impl SimState {
             auction_cooldown_months: default_auction_cooldown(),
             achievements: AchievementProgress::default(),
             cousin_claims_used: 0,
+            reserve_annexed: false,
         };
         state.emit_ticker("ticker_welcome", 0, "");
         state.emit_banter(AdvisorId::Hebel, "banter_welcome", 0, "");
@@ -507,6 +511,7 @@ impl SimState {
             auction_cooldown_months: default_auction_cooldown(),
             achievements: AchievementProgress::default(),
             cousin_claims_used: 0,
+            reserve_annexed: false,
         };
         state.recompute_derived();
         let target = state.desired_crowd_target();

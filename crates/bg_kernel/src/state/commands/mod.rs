@@ -192,6 +192,7 @@ impl SimState {
             SimCommand::AuctionBid => self.cmd_auction_bid(),
             SimCommand::AuctionPass => self.cmd_auction_pass(),
             SimCommand::LobbyFaction { faction } => self.cmd_lobby_faction(*faction),
+            SimCommand::AnnexReserve => self.cmd_annex_reserve(),
             _ => Err(SimError::InvalidCommand("unhandled_command")),
         }
     }

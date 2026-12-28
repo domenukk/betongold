@@ -356,6 +356,7 @@ export const EN: CopyBundle = {
     nothing_to_demolish: "Nothing to demolish",
     cannot_demolish: "Cannot demolish this block",
     cannot_demolish_landmark: "Rotes Rathaus cannot be demolished",
+    protected_reserve: "Protected landmark — rezone in Senate (≥70% Senate)",
     needs_road: "Needs road",
     invalid_tool: "Tool not applicable here",
     tenant_group_requires_stage_2: "Unlocks in Stage 2",

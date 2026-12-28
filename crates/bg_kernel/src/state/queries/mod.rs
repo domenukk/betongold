@@ -592,6 +592,11 @@ impl SimState {
             months_left: a.months_left,
         });
         snap.achievements_mask = self.achievements.unlocked_mask;
+        snap.reserve = super::snapshots::LandmarkReserveSnapshot {
+            annexed: self.reserve_annexed,
+            cost_eur: self.reserve_annex_cost_eur(),
+            min_senate_pct: 70.0,
+        };
         snap.run_stats = RunStatsSnapshot {
             loans_taken: self.achievements.loans_taken,
             decrees_enacted: self.achievements.decrees_enacted,

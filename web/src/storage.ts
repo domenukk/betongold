@@ -1,8 +1,11 @@
-import type { AudioVolumes, Locale, SaveSlotMeta, ScenarioId } from "./types.js";
+import { defaultPersona, normalizePersona } from "./personas.js";
+import type { Archetype, AudioVolumes, Locale, PlayerPersona, SaveSlotMeta, ScenarioId } from "./types.js";
 
 const KEY_AUTOSAVE = "betongold_save_autosave";
 const KEY_AUTOSAVE_LEGACY = "betongold.autosave.v1";
 const KEY_SLOT_PREFIX = "betongold_save_slot_";
+const KEY_ACTIVE_SLOT = "betongold.active_slot.v1";
+const KEY_PERSONA = "betongold.persona.v1";
 const KEY_LOCALE = "betongold.locale.v1";
 const KEY_AUDIO = "betongold.audio.v1";
 const KEY_EDGE_SCROLL = "betongold.edge_scroll.v1";
@@ -35,6 +38,14 @@ function parseEnvelope(raw: string | null): StoredSaveEnvelope | null {
         if (typeof m === "object" && m !== null) {
           const mr = m as Record<string, unknown>;
           if (typeof mr["houses"] === "number" && typeof mr["cashEur"] === "number") {
+            const archRaw = mr["archetype"];
+            const archetype: Archetype | undefined =
+              archRaw === "rent_shark" ||
+              archRaw === "subsidy_baron" ||
+              archRaw === "hipster_flipper" ||
+              archRaw === "honest_coop"
+                ? archRaw
+                : undefined;
             meta = {
               houses: Math.max(0, Math.round(mr["houses"])),
               cashEur: Math.round(mr["cashEur"]),
@@ -42,6 +53,8 @@ function parseEnvelope(raw: string | null): StoredSaveEnvelope | null {
               month: typeof mr["month"] === "number" ? Math.max(1, Math.min(12, Math.round(mr["month"]))) : 1,
               scenario: normalizeScenario(mr["scenario"]),
               savedAtMs: typeof mr["savedAtMs"] === "number" ? mr["savedAtMs"] : 0,
+              ...(archetype !== undefined ? { archetype } : {}),
+              ...(mr["persona"] !== undefined ? { persona: normalizePersona(mr["persona"]) } : {}),
             };
           }
         }
@@ -201,6 +214,36 @@ export class SafeStorage {
 
   public listSaveSlots(): readonly (SaveSlotMeta | null)[] {
     return [1, 2, 3].map((s) => parseEnvelope(this.getItem(`${KEY_SLOT_PREFIX}${s}`))?.meta ?? null);
+  }
+
+  public loadPersona(): PlayerPersona {
+    const raw = this.getItem(KEY_PERSONA);
+    if (raw === null) return defaultPersona();
+    try {
+      return normalizePersona(JSON.parse(raw));
+    } catch {
+      return defaultPersona();
+    }
+  }
+
+  public savePersona(persona: PlayerPersona): void {
+    this.setItem(KEY_PERSONA, JSON.stringify(persona));
+  }
+
+  public loadActiveSlot(): SaveSlotIndex | null {
+    const raw = this.getItem(KEY_ACTIVE_SLOT);
+    if (raw === "1") return 1;
+    if (raw === "2") return 2;
+    if (raw === "3") return 3;
+    return null;
+  }
+
+  public saveActiveSlot(slot: SaveSlotIndex | null): void {
+    if (slot === null) {
+      this.removeItem(KEY_ACTIVE_SLOT);
+    } else {
+      this.setItem(KEY_ACTIVE_SLOT, String(slot));
+    }
   }
 
   public loadLocale(): Locale {
