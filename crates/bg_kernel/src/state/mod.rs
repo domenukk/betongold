@@ -318,7 +318,8 @@ impl SimState {
     /// Starts a fresh deterministic campaign run for `archetype`, `seed`, and `scenario`.
     #[must_use]
     pub fn new_game_with_scenario(archetype: Archetype, seed: u64, scenario: ScenarioId) -> Self {
-        let grid = build_scenario_grid(scenario);
+        let mut grid = build_scenario_grid(scenario);
+        crate::scenarios::apply_seed_variation(&mut grid, seed);
         let mut politics = PoliticsState::new_for_archetype(archetype);
         politics.referendum_pct = 0.0;
         politics.scandal_pct = 0.0;

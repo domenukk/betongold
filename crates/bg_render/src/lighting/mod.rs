@@ -129,22 +129,22 @@ pub fn setup_lighting_system(
         CascadeShadowConfigBuilder {
             num_cascades: 1,
             minimum_distance: 1.5,
-            maximum_distance: 125.0,
+            maximum_distance: 145.0,
             ..CascadeShadowConfigBuilder::default()
         }
         .build()
     } else {
         CascadeShadowConfigBuilder {
             num_cascades: 4,
-            minimum_distance: 2.0,
-            first_cascade_far_bound: 38.0,
-            maximum_distance: 190.0,
-            overlap_proportion: 0.35,
+            minimum_distance: 1.5,
+            first_cascade_far_bound: 28.0,
+            maximum_distance: 220.0,
+            overlap_proportion: 0.30,
         }
         .build()
     };
 
-    // Hardware2x2 paired with 4096 shadow maps eliminates Gaussian-kernel striping on pitched roofs.
+    // Hardware2x2 + 4096 shadow maps + tighter 28 m near cascade eliminates blocky close-up shadow texels.
     let shadow_filter = ShadowFilteringMethod::Hardware2x2;
 
     commands.spawn((
@@ -153,8 +153,8 @@ pub fn setup_lighting_system(
             color: preset.sun_color,
             illuminance: preset.sun_illuminance,
             shadow_maps_enabled: config.enable_shadows,
-            shadow_depth_bias: 0.16,
-            shadow_normal_bias: 3.6,
+            shadow_depth_bias: 0.055,
+            shadow_normal_bias: 1.25,
             ..DirectionalLight::default()
         },
         cascades,

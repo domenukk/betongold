@@ -218,21 +218,30 @@ pub fn spawn_ownership_markers(
                 NotShadowCaster,
             ));
             parent.spawn((
+                RivalPlinthTrim,
                 Mesh3d(palette.unit_quad.clone()),
                 MeshMaterial3d(palette.rival_banner.clone()),
-                Transform::from_xyz(0.0, roof_y + 1.65, 0.72)
+                Transform::from_xyz(0.0, roof_y + 1.12, 0.46)
                     .with_rotation(Quat::from_rotation_z(core::f32::consts::FRAC_PI_2))
-                    .with_scale(Vec3::new(0.92, 1.0, 1.44)),
+                    .with_scale(Vec3::new(0.54, 1.0, 0.90)),
+                hud_vis,
                 NotShadowCaster,
             ));
-            parent.spawn((
-                Mesh3d(palette.unit_quad.clone()),
-                MeshMaterial3d(palette.rival_pole.clone()),
-                Transform::from_xyz(0.0, roof_y + 1.15, 0.0)
-                    .with_rotation(Quat::from_rotation_x(core::f32::consts::FRAC_PI_2))
-                    .with_scale(Vec3::new(0.12, 1.0, 2.30)),
-                NotShadowCaster,
-            ));
+            for pole_rot in [
+                Quat::from_rotation_x(core::f32::consts::FRAC_PI_2),
+                Quat::from_rotation_z(core::f32::consts::FRAC_PI_2),
+            ] {
+                parent.spawn((
+                    RivalPlinthTrim,
+                    Mesh3d(palette.unit_quad.clone()),
+                    MeshMaterial3d(palette.rival_pole.clone()),
+                    Transform::from_xyz(0.0, roof_y + 0.78, 0.0)
+                        .with_rotation(pole_rot)
+                        .with_scale(Vec3::new(0.10, 1.0, 1.65)),
+                    hud_vis,
+                    NotShadowCaster,
+                ));
+            }
         }
         BuildingOwner::Neutral | BuildingOwner::Civic => {}
     }

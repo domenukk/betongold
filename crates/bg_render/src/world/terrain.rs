@@ -383,10 +383,12 @@ fn append_road_tile(b: &mut TerrainBatches, grid: &CityGrid, tx: u8, tz: u8, r: 
         });
     }
 
-    let mark_y = road_y + 0.014;
+    let mark_y = road_y + 0.018;
     let cx = f32::midpoint(x0, x1);
     let cz = f32::midpoint(z0, z1);
     let count = n.count();
+    let has_ns_tram = (tx == HERO_BRIDGE_X || tx == TRAM_BRIDGE_X) && (n.north || n.south);
+    let has_ew_tram = matches!(tz, 3 | 7 | 13) && (n.east || n.west);
 
     if n.is_straight_ns() || (count == 1 && (n.north || n.south)) {
         b.marking
@@ -399,54 +401,60 @@ fn append_road_tile(b: &mut TerrainBatches, grid: &CityGrid, tx: u8, tz: u8, r: 
         b.marking
             .push_top_quad(x0 + 2.50, x0 + 3.48, cz - 0.036, cz + 0.036, mark_y, 1.0);
     } else if count >= 3 {
-        append_crosswalk_stripes(b, n, x0, z0, x1, z1, mark_y);
+        append_crosswalk_stripes(b, n, x0, z0, x1, z1, mark_y, has_ns_tram, has_ew_tram);
     }
 
-    // Subtle low-metallic dark-charcoal tram rails seated inside recessed dark-slate grooves.
-    let groove_y = mark_y + 0.001;
-    let rail_y = mark_y + 0.003;
-    if (tx == HERO_BRIDGE_X || tx == TRAM_BRIDGE_X) && (n.north || n.south) {
+    // Crisp non-overlapping tram rails seated in distinct vertical strata (zero Z-fighting at 90° crossings).
+    let groove_ew_y = mark_y + 0.008;
+    let rail_ew_y = mark_y + 0.014;
+    let groove_ns_y = mark_y + 0.011;
+    let rail_ns_y = mark_y + 0.018;
+    if has_ns_tram {
         for offset in [-0.42_f32, 0.42] {
             b.groove.push_top_quad(
-                cx + offset - 0.056,
-                cx + offset + 0.056,
+                cx + offset - 0.052,
+                cx + offset + 0.052,
                 z0,
                 z1,
-                groove_y,
+                groove_ns_y,
                 1.0,
             );
             b.rail.push_top_quad(
-                cx + offset - 0.024,
-                cx + offset + 0.024,
+                cx + offset - 0.022,
+                cx + offset + 0.022,
                 z0,
                 z1,
-                rail_y,
+                rail_ns_y,
                 1.0,
             );
         }
     }
-    if matches!(tz, 3 | 7 | 13) && (n.east || n.west) {
+    if has_ew_tram {
         for offset in [-0.42_f32, 0.42] {
             b.groove.push_top_quad(
                 x0,
                 x1,
-                cz + offset - 0.056,
-                cz + offset + 0.056,
-                groove_y,
+                cz + offset - 0.052,
+                cz + offset + 0.052,
+                groove_ew_y,
                 1.0,
             );
             b.rail.push_top_quad(
                 x0,
                 x1,
-                cz + offset - 0.024,
-                cz + offset + 0.024,
-                rail_y,
+                cz + offset - 0.022,
+                cz + offset + 0.022,
+                rail_ew_y,
                 1.0,
             );
         }
     }
 }
 
+#[expect(
+    clippy::too_many_arguments,
+    reason = "Flat crosswalk helper skipping tram-track slots cleanly"
+)]
 fn append_crosswalk_stripes(
     b: &mut TerrainBatches,
     n: RoadNeighbors,
@@ -455,10 +463,16 @@ fn append_crosswalk_stripes(
     x1: f32,
     z1: f32,
     y: f32,
+    has_ns_tram: bool,
+    has_ew_tram: bool,
 ) {
     let offsets = [0.88_f32, 1.44, 2.00, 2.56, 3.12];
+    let clears_rail = |off: f32| (off - 1.58).abs() > 0.24 && (off - 2.42).abs() > 0.24;
     if n.north {
         for off in offsets {
+            if has_ns_tram && !clears_rail(off) {
+                continue;
+            }
             b.marking.push_top_quad(
                 x0 + off - 0.13,
                 x0 + off + 0.13,
@@ -471,6 +485,9 @@ fn append_crosswalk_stripes(
     }
     if n.south {
         for off in offsets {
+            if has_ns_tram && !clears_rail(off) {
+                continue;
+            }
             b.marking.push_top_quad(
                 x0 + off - 0.13,
                 x0 + off + 0.13,
@@ -483,6 +500,9 @@ fn append_crosswalk_stripes(
     }
     if n.west {
         for off in offsets {
+            if has_ew_tram && !clears_rail(off) {
+                continue;
+            }
             b.marking.push_top_quad(
                 x0 + 0.12,
                 x0 + 0.60,
@@ -495,6 +515,9 @@ fn append_crosswalk_stripes(
     }
     if n.east {
         for off in offsets {
+            if has_ew_tram && !clears_rail(off) {
+                continue;
+            }
             b.marking.push_top_quad(
                 x1 - 0.60,
                 x1 - 0.12,
@@ -874,13 +897,13 @@ fn append_tram_bridge(b: &mut TerrainBatches) {
             cx + off + 0.04,
             z0,
             z1,
-            GROUND_Y_M + 0.068,
+            GROUND_Y_M + 0.076,
             1.0,
         );
     }
     b.marking.push_top_quad(
-        cx - 0.05,
-        cx + 0.05,
+        cx - 0.04,
+        cx + 0.04,
         z0 + 0.8,
         z1 - 0.8,
         GROUND_Y_M + 0.068,

@@ -169,36 +169,86 @@ fn build_tempelhofer_feld(
     catalog: &ForgeMeshCatalog,
     y: f32,
 ) {
-    // Historic east-west concrete/asphalt airfield runway across x = 14..66 m, z = 69.2..74.8 m.
-    let rx0 = 14.0_f32;
-    let rx1 = 66.0_f32;
-    let rz0 = 69.2_f32;
-    let rz1 = 74.8_f32;
+    // Historic east-west concrete airfield runway across x = 14.5..65.5 m, z = 69.0..75.0 m
+    // with connecting taxiway aprons, perimeter cycle loops, historic pavilions, windsock mast,
+    // and Allmende-Kontor community raised garden beds (distinct Y strata >= 18 mm -> 0 Z-fighting).
+    let rx0 = 14.5_f32;
+    let rx1 = 65.5_f32;
+    let rz0 = 69.0_f32;
+    let rz1 = 75.0_f32;
     let r_mid = f32::midpoint(rz0, rz1);
-    let ry = y + 0.014;
-    b.gravel
-        .push_top_quad(12.6, 67.4, 65.0, 66.1, y + 0.008, 3.0);
-    b.gravel
-        .push_top_quad(12.6, 67.4, 77.9, 79.0, y + 0.008, 3.0);
-    b.asphalt.push_top_quad(rx0, rx1, rz0, rz1, ry, 2.4);
+    let gravel_y = y + 0.020;
+    let ry = y + 0.036;
+    let mark_y = ry + 0.018;
 
-    // Crisp white piano-key runway threshold bars at both ends + dashed centerline.
-    for end_x in [rx0 + 0.9, rx1 - 2.7] {
-        for stripe in 0..5_u8 {
-            let sz = rz0 + 0.65 + f32::from(stripe) * 0.98;
-            b.marking
-                .push_top_quad(end_x, end_x + 1.8, sz, sz + 0.42, ry + 0.008, 1.0);
-        }
-    }
-    let mut cx = rx0 + 4.2;
-    while cx + 2.2 < rx1 - 4.0 {
+    // Perimeter cycle track & north-south taxiway aprons connecting runway to the park ring.
+    b.gravel
+        .push_top_quad(12.6, 67.4, 65.0, 66.2, gravel_y, 3.0);
+    b.gravel
+        .push_top_quad(12.6, 67.4, 77.8, 79.0, gravel_y, 3.0);
+    b.gravel
+        .push_top_quad(12.6, 13.8, 66.2, 77.8, gravel_y, 3.0);
+    b.gravel
+        .push_top_quad(66.2, 67.4, 66.2, 77.8, gravel_y, 3.0);
+    // Main runway + two connecting taxiway stubs to the northern terminal pavilions.
+    b.asphalt.push_top_quad(rx0, rx1, rz0, rz1, ry, 2.4);
+    b.asphalt.push_top_quad(21.2, 24.4, 66.2, rz0, ry, 2.4);
+    b.asphalt.push_top_quad(55.6, 58.8, 66.2, rz0, ry, 2.4);
+
+    // Classic aviation runway edge lines, touchdown aiming blocks, and long dashed centerline.
+    b.marking
+        .push_top_quad(rx0 + 0.4, rx1 - 0.4, rz0 + 0.22, rz0 + 0.36, mark_y, 1.0);
+    b.marking
+        .push_top_quad(rx0 + 0.4, rx1 - 0.4, rz1 - 0.36, rz1 - 0.22, mark_y, 1.0);
+    for aim_x in [rx0 + 3.4, rx1 - 7.6] {
         b.marking
-            .push_top_quad(cx, cx + 2.2, r_mid - 0.08, r_mid + 0.08, ry + 0.008, 1.0);
-        cx += 4.2;
+            .push_top_quad(aim_x, aim_x + 4.2, rz0 + 1.05, rz0 + 1.75, mark_y, 1.0);
+        b.marking
+            .push_top_quad(aim_x, aim_x + 4.2, rz1 - 1.75, rz1 - 1.05, mark_y, 1.0);
     }
-    for bx in [18.0_f32, 30.0, 42.0, 54.0] {
-        append_bench(b, bx, 66.5, y);
-        append_bench(b, bx + 4.0, 77.3, y);
+    let mut cx = rx0 + 9.2;
+    while cx + 2.8 < rx1 - 9.0 {
+        b.marking
+            .push_top_quad(cx, cx + 2.8, r_mid - 0.11, r_mid + 0.11, mark_y, 1.0);
+        cx += 5.4;
+    }
+
+    // Two low historic brick airfield pavilions / hangars + wind-mast tower at northern apron edge.
+    for px in [16.4_f32, 60.0] {
+        b.brick.push_box_no_bottom(BoxSpec {
+            min: Vec3::new(px, y, 66.4),
+            max: Vec3::new(px + 3.8, y + 1.45, 68.3),
+            uv_scale: 2.0,
+        });
+        b.curb.push_box_no_bottom(BoxSpec {
+            min: Vec3::new(px - 0.14, y + 1.45, 66.25),
+            max: Vec3::new(px + 3.94, y + 1.66, 68.45),
+            uv_scale: 2.0,
+        });
+    }
+    // Aviation windsock / weather mast near the east apron.
+    b.rail.push_box_no_bottom(BoxSpec {
+        min: Vec3::new(53.4, y, 67.2),
+        max: Vec3::new(53.54, y + 3.1, 67.34),
+        uv_scale: 1.0,
+    });
+    b.brick.push_box_no_bottom(BoxSpec {
+        min: Vec3::new(53.54, y + 2.65, 67.14),
+        max: Vec3::new(54.45, y + 3.05, 67.40),
+        uv_scale: 1.0,
+    });
+
+    // Allmende-Kontor raised timber community garden beds along the south-west meadow.
+    for gx in [18.0_f32, 20.6, 23.2, 46.0, 48.6] {
+        b.wood.push_box_no_bottom(BoxSpec {
+            min: Vec3::new(gx, y, 75.8),
+            max: Vec3::new(gx + 1.7, y + 0.34, 77.0),
+            uv_scale: 1.0,
+        });
+    }
+    for bx in [28.0_f32, 36.0, 44.0] {
+        append_bench(b, bx, 66.8, y);
+        append_bench(b, bx + 2.0, 77.1, y);
     }
     spawn_reserve_trees(
         commands,
@@ -206,9 +256,9 @@ fn build_tempelhofer_feld(
         catalog,
         &[
             (13.8, 65.5, 0.86),
-            (25.5, 65.4, 0.92),
-            (38.5, 65.5, 0.84),
-            (51.5, 65.4, 0.90),
+            (29.5, 65.4, 0.92),
+            (40.5, 65.5, 0.84),
+            (50.5, 65.4, 0.90),
             (65.8, 65.6, 0.88),
             (14.2, 78.4, 0.90),
             (34.0, 78.5, 0.85),
@@ -225,18 +275,18 @@ fn build_tiergarten_sued(
     catalog: &ForgeMeshCatalog,
     y: f32,
 ) {
-    // Grand cross-axial cream gravel promenades + central fountain circle at (40, 72).
-    b.gravel
-        .push_top_quad(12.6, 67.4, 71.1, 72.9, y + 0.012, 3.0);
-    b.gravel
-        .push_top_quad(38.4, 41.6, 64.6, 79.4, y + 0.012, 3.0);
-    b.gravel
-        .push_top_quad(36.2, 43.8, 68.8, 75.2, y + 0.014, 3.0);
+    // Grand non-overlapping cross-axial cream gravel promenades + central fountain circle at (40, 72).
+    let gy = y + 0.022;
+    b.gravel.push_top_quad(12.6, 36.2, 71.1, 72.9, gy, 3.0);
+    b.gravel.push_top_quad(43.8, 67.4, 71.1, 72.9, gy, 3.0);
+    b.gravel.push_top_quad(38.4, 41.6, 64.6, 68.8, gy, 3.0);
+    b.gravel.push_top_quad(38.4, 41.6, 75.2, 79.4, gy, 3.0);
+    b.gravel.push_top_quad(36.2, 43.8, 68.8, 75.2, gy, 3.0);
     if let Some(fountain) = catalog.get(AssetMeshId::ParkFountain) {
         commands
             .spawn((
                 TerrainScopedEntity,
-                Transform::from_xyz(40.0, y + 0.02, 72.0),
+                Transform::from_xyz(40.0, gy + 0.01, 72.0),
                 Visibility::default(),
             ))
             .with_children(|parent| {
@@ -381,22 +431,24 @@ fn flush_reserve_batches(
             NotShadowCaster,
         ));
     }
-    for (batch, mat) in [
-        (b.curb, palette.courtyard_curb.clone()),
-        (b.gravel, palette.park_gravel.clone()),
-        (b.marking, palette.road_marking.clone()),
-        (b.rail, palette.railing_iron.clone()),
-        (b.wood, palette.bench_wood.clone()),
-        (b.brick, palette.bridge_stone.clone()),
+    for (batch, mat, casts_shadow) in [
+        (b.curb, palette.courtyard_curb.clone(), false),
+        (b.gravel, palette.park_gravel.clone(), false),
+        (b.marking, palette.road_marking.clone(), false),
+        (b.rail, palette.railing_iron.clone(), true),
+        (b.wood, palette.bench_wood.clone(), true),
+        (b.brick, palette.bridge_stone.clone(), true),
     ] {
         if !batch.is_empty() {
-            commands.spawn((
+            let mut ent = commands.spawn((
                 TerrainScopedEntity,
                 Mesh3d(meshes.add(batch.into_mesh(false))),
                 MeshMaterial3d(mat),
                 Transform::IDENTITY,
-                NotShadowCaster,
             ));
+            if !casts_shadow {
+                ent.insert(NotShadowCaster);
+            }
         }
     }
 }

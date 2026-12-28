@@ -1,4 +1,4 @@
-/* Wave 20: Layered SVG Landlord Persona Studio, Title Multi-Slot Saves, and Landmark Rezoning Card */
+/* Wave 20-21: Layered SVG Personas, Multi-Slot Saves, Landmark Reserve, and Clean Anti-Pill UI */
 
 .persona-avatar {
   display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
@@ -9,15 +9,25 @@
 .persona-md { width: 52px; height: 52px; }
 .persona-lg { width: 66px; height: 66px; }
 
+/* Flatten Title Screen card-in-card & faux-pill tagline */
+.title-loop-strip { margin-top: 8px; gap: 5px; }
+.title-loop-chip,
+.title-loop-chip.is-gold {
+  padding: 0 2px; border-radius: 0; background: transparent;
+  color: var(--ink-muted); font-size: 11.5px;
+}
+.title-loop-chip.is-gold { color: var(--ink); }
+
 .title-character-card {
-  margin-top: 10px; padding: 9px 11px; border-radius: 10px;
-  background: rgba(29, 31, 33, 0.045); display: flex; flex-direction: column; gap: 6px;
+  margin-top: 10px; padding: 8px 0 2px; border-radius: 0;
+  border-top: 1px solid rgba(29, 31, 33, 0.10);
+  background: transparent; display: flex; flex-direction: column; gap: 6px;
 }
 .title-character-top {
   display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
 }
 .persona-preset-row {
-  display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
+  display: inline-flex; align-items: center; gap: 4px; flex: 1; justify-content: flex-end; flex-wrap: wrap;
 }
 .persona-preset-pill {
   width: 30px; height: 30px; padding: 1px; border-radius: 50%; border: none;
@@ -90,17 +100,77 @@
 .title-slot-sub,
 .title-slot-empty { font-size: 11px; color: var(--ink-soft, #57534e); flex: 1; min-width: 0; }
 
-.policy-row.is-landmark-reserve {
-  background: rgba(234, 185, 28, 0.14);
+/* Anti-pill Senate Grants, Decrees & Cabinet cleanup */
+.policy-row.is-landmark-reserve { background: rgba(234, 185, 28, 0.14); }
+.policy-row.is-landmark-reserve.is-annexed { background: rgba(77, 124, 93, 0.14); }
+.policy-stat {
+  display: inline-flex; align-items: center; gap: 3px;
+  font-family: var(--font-display); font-size: 11.5px; font-weight: 700; color: var(--ink);
 }
-.policy-row.is-landmark-reserve.is-annexed {
-  background: rgba(77, 124, 93, 0.14);
+.policy-stat .ico { width: 13px; height: 13px; flex-shrink: 0; }
+.policy-stat.is-good { color: var(--sage); }
+.policy-stat.is-danger { color: var(--crimson); }
+.policy-stat.is-warn { color: var(--yellow-deep); }
+.policy-stat.is-muted { color: var(--ink-muted); font-weight: 600; }
+
+/* High-contrast neutral warm stone disabled buttons (replaces faded mustard) */
+.btn-primary:disabled,
+.btn-policy:disabled,
+.bank-btn:disabled {
+  background: rgba(29, 31, 33, 0.09);
+  color: #57534e;
+  opacity: 1;
 }
+
+/* De-pilled Cabinet Market Cycle & Spree-Bank */
+.market-step-mult {
+  padding: 0; border-radius: 0; background: transparent;
+  font-size: 10px; opacity: 0.78; margin-left: 1px;
+}
+.market-left-meta { font-size: 11px; font-weight: 700; color: var(--ink-muted); }
+.bank-meta-inline {
+  font-size: 11px; font-weight: 700; color: var(--ink-muted);
+  display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap;
+}
+.bank-meta-inline .bank-interest { color: var(--crimson); font-weight: 700; }
+.cabinet-lobby-tag {
+  display: inline-flex; align-items: center; gap: 3px;
+}
+.cabinet-lobby-tag .ico { width: 11px; height: 11px; flex-shrink: 0; }
+
+/* Cleaner Building Inspector: borderless rent sub-metrics, warm gold active tenant, clear buttons */
+.rent-chip,
+.rent-chip.is-good,
+.rent-chip.is-warn,
+.rent-chip.is-danger {
+  background: transparent; padding: 0 2px; border-radius: 0; font-size: 10px;
+}
+.seg-btn.is-active .rent-chip,
+.seg-btn.is-active .rent-chip.is-good,
+.seg-btn.is-active .rent-chip.is-warn,
+.seg-btn.is-active .rent-chip.is-danger { color: inherit; opacity: 0.9; }
+.tenant-btn.is-active { background: var(--yellow); color: var(--ink); }
+.insp-renovate-btn {
+  background: var(--yellow-soft); color: var(--ink);
+}
+.insp-renovate-btn:hover:not(:disabled) { background: var(--yellow); }
+.btn-ghost-sell { text-transform: none; }
+.insp-chips .chip-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  font-size: 11px; padding: 5px 6px;
+}
+.insp-chips .chip-btn small { font-size: 10px; font-weight: 800; opacity: 0.85; }
+.insp-chips .chip-btn.is-on { background: var(--yellow); color: var(--ink); }
+
+/* Baseline alignment for top-bar crown/unrest gauges */
+.metric-pill.metric-gauge { align-items: center; }
+.metric-gauge-stack { justify-content: center; gap: 1px; }
 
 @media (max-width: 560px) {
   .persona-lg { width: 54px; height: 54px; }
-  .title-character-card { margin-top: 7px; padding: 7px 9px; gap: 4px; }
+  .title-character-card { margin-top: 6px; padding: 6px 0 2px; gap: 4px; }
   .persona-preset-pill { width: 26px; height: 26px; }
   .persona-preset-pill .persona-xs { width: 24px; height: 24px; }
   .title-character-story { font-size: 10.5px; }
+  .insp-listing-line { display: none; }
 }

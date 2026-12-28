@@ -169,7 +169,7 @@ function buildOwnerBadgeInnerHtml(b: OwnerBadgeOverlay, compact: boolean): strin
   const ringCls = `tier-${b.rent_tier}`;
   const lowOcc = b.occupancy_pct < 65;
   const stateCls = `${compact ? " is-compact" : ""}${b.selected ? " is-selected" : ""}${b.hovered ? " is-hovered" : ""}${lowOcc ? " is-low-occ" : ""}`;
-  const icon = compact ? svgHouseMini() : svgKey();
+  const icon = compact ? svgHouseMini() : svgCoin();
   const rentText = !compact && b.rent_eur_sqm > 0 ? `<span class="owner-badge-rent">€${b.rent_eur_sqm}</span>` : "";
   const occDot = lowOcc ? `<span class="owner-occ-dot" aria-hidden="true"></span>` : "";
   const dash = UPGRADE_RING_CIRCUMFERENCE.toFixed(2);

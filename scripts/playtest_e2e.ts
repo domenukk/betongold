@@ -489,7 +489,8 @@ async function main(): Promise<void> {
           hasAltbau: document.querySelector('[data-action="tool"][data-tool="build_altbau"]') !== null,
           hasRoad: document.querySelector('[data-action="tool"][data-tool="build_road"]') !== null,
           hasPark: document.querySelector('[data-action="tool"][data-tool="build_city_park"]') !== null,
-        }))()`)) as { readonly hasNeubau: boolean; readonly hasAltbau: boolean; readonly hasRoad: boolean; readonly hasPark: boolean };
+          coachHidden: document.getElementById("tutorial-coach")?.classList.contains("is-hidden") === true,
+        }))()`)) as { readonly hasNeubau: boolean; readonly hasAltbau: boolean; readonly hasRoad: boolean; readonly hasPark: boolean; readonly coachHidden: boolean };
         const s2Sum = await getSummary(cdp);
         record(
           "stage2_build_unlocked",
@@ -501,7 +502,8 @@ async function main(): Promise<void> {
             buildTrayCheck.hasNeubau &&
             !buildTrayCheck.hasAltbau &&
             !buildTrayCheck.hasRoad &&
-            buildTrayCheck.hasPark,
+            buildTrayCheck.hasPark &&
+            buildTrayCheck.coachHidden,
           JSON.stringify({ ...s2Sum, buildTrayCheck }),
         );
         await snapShot("04_stage2_build.png");

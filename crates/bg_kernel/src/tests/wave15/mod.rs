@@ -675,3 +675,129 @@ fn wave20_tempelhof_reserve_blocks_build_until_senate_rezoning_then_allows_roads
         "new road must connect annexed Tempelhof lot"
     );
 }
+
+#[test]
+fn wave21_economy_heating_modernization_and_nebenkosten_passthrough() {
+    let mut state = SimState::new_sandbox(Archetype::RentShark, 2027);
+    let starter = state
+        .grid
+        .buildings
+        .iter()
+        .find(|b| b.owner == crate::BuildingOwner::Player && b.kind == crate::BuildingKind::Altbau)
+        .unwrap()
+        .id;
+
+    // 1. Plattenbau delivers higher density (14 > 12) and lower base upkeep (165 < 175 < 220).
+    let platte = crate::building_spec(crate::BuildingKind::Plattenbau);
+    let neubau = crate::building_spec(crate::BuildingKind::Neubau);
+    let altbau = crate::building_spec(crate::BuildingKind::Altbau);
+    assert!(platte.base_units > neubau.base_units);
+    assert!(platte.base_upkeep_eur < neubau.base_upkeep_eur);
+    assert!(neubau.base_upkeep_eur < altbau.base_upkeep_eur);
+
+    // 2. Modernizing a building (luxury) REDUCES its monthly upkeep (-25%) while raising rent (+55%).
+    let upkeep_before = state.grid.building(starter).unwrap().monthly_upkeep_eur;
+    let rent_before = state.grid.building(starter).unwrap().monthly_rent_eur;
+    state.grid.building_mut(starter).unwrap().luxury = true;
+    state.recompute_derived();
+    let upkeep_after_lux = state.grid.building(starter).unwrap().monthly_upkeep_eur;
+    let rent_after_lux = state.grid.building(starter).unwrap().monthly_rent_eur;
+    assert!(
+        upkeep_after_lux < upkeep_before,
+        "modernizing heating/insulation must lower upkeep: before={upkeep_before} after={upkeep_after_lux}"
+    );
+    assert!(rent_after_lux > rent_before);
+
+    // 3. §2 BetrKV Nebenkosten pass-through: vacant flats cost the landlord MORE net upkeep than occupied flats.
+    state.grid.building_mut(starter).unwrap().occupancy_pct = 20;
+    state.recompute_derived();
+    let upkeep_vacant = state.grid.building(starter).unwrap().monthly_upkeep_eur;
+    assert!(
+        upkeep_vacant > upkeep_after_lux,
+        "vacant units cannot forward Nebenkosten: occupied={upkeep_after_lux} vacant={upkeep_vacant}"
+    );
+}
+
+#[test]
+fn wave21_heizwerk_district_heat_and_fax_hub_senate_boost() {
+    let mut state = SimState::new_sandbox(Archetype::RentShark, 2027);
+    // 1. Adding a Heizwerk reduces nearby residential heating upkeep by 20% (strictly beyond existing plants).
+    let existing_plants: Vec<(i32, i32)> = state
+        .grid
+        .buildings
+        .iter()
+        .filter(|b| b.kind == crate::BuildingKind::Heizwerk)
+        .map(|b| (i32::from(b.x), i32::from(b.z)))
+        .collect();
+    let outer_spot = (0..crate::GRID_SIZE_U8)
+        .flat_map(|x| (0..16_u8).map(move |z| crate::TileCoord::new(x, z)))
+        .find(|c| {
+            existing_plants.iter().all(|&(px, pz)| {
+                let dx = i32::from(c.x) - px;
+                let dz = i32::from(c.z) - pz;
+                dx * dx + dz * dz > i32::from(crate::HEIZWERK_RADIUS).pow(2)
+            }) && state
+                .grid
+                .check_placement(crate::BuildingKind::Neubau, *c)
+                .valid
+        })
+        .expect("free Neubau tile beyond existing Heizwerk radius");
+    state
+        .apply_command(SimCommand::SetTool {
+            tool: ToolMode::BuildNeubau,
+        })
+        .unwrap();
+    state
+        .apply_command(SimCommand::TileAction {
+            x: outer_spot.x,
+            z: outer_spot.z,
+        })
+        .unwrap();
+    let outer_id = state
+        .grid
+        .building_at(outer_spot.x, outer_spot.z)
+        .unwrap()
+        .id;
+    let upkeep_no_plant = state.grid.building(outer_id).unwrap().monthly_upkeep_eur;
+    let hz_spot = (0..crate::GRID_SIZE_U8)
+        .flat_map(|x| (0..16_u8).map(move |z| crate::TileCoord::new(x, z)))
+        .find(|c| {
+            let dx = i32::from(c.x) - i32::from(outer_spot.x);
+            let dz = i32::from(c.z) - i32::from(outer_spot.z);
+            dx * dx + dz * dz <= 25
+                && state
+                    .grid
+                    .check_placement(crate::BuildingKind::Heizwerk, *c)
+                    .valid
+        })
+        .expect("free Heizwerk tile near outer east expansion lot");
+    state
+        .apply_command(SimCommand::SetTool {
+            tool: ToolMode::BuildHeizwerk,
+        })
+        .unwrap();
+    state
+        .apply_command(SimCommand::TileAction {
+            x: hz_spot.x,
+            z: hz_spot.z,
+        })
+        .unwrap();
+    let upkeep_with_plant = state.grid.building(outer_id).unwrap().monthly_upkeep_eur;
+    assert!(
+        upkeep_with_plant < upkeep_no_plant,
+        "district Heizwerk must reduce residential heating upkeep: before={upkeep_no_plant} after={upkeep_with_plant}"
+    );
+
+    // 5. digital_fax_hub genuinely raises Senate approval (matching its +Senate copy).
+    state.elapsed_months = 5;
+    state.politics.factions[FactionId::Senate.index()].approval_pct = 55.0;
+    state
+        .apply_command(SimCommand::ClaimSubsidy {
+            subsidy_id: String::from("digital_fax_hub"),
+        })
+        .unwrap();
+    assert!(
+        state.politics.approval(FactionId::Senate) > 55.0,
+        "digital_fax_hub must increase Senate approval"
+    );
+}

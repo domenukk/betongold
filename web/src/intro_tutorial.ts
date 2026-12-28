@@ -232,7 +232,7 @@ function getCoachMeta(step: TutorialStepId, remaining: number, isTouch: boolean)
         dotIndex: 3,
         icon: svgMergeAnim("ico ico-merge-anim"),
         textEn: isTouch ? "Tap Merge below" : "Click Merge below",
-        textDe: "Unten Fusion wählen",
+        textDe: "Unten Vereinen wählen",
         tone: "is-gold",
       };
     case "exec_merge":

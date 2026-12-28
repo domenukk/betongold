@@ -452,10 +452,10 @@ pub fn spawn_diorama_camera_system(
 
     if config.backend.supports_hdr() {
         let mut grading = ColorGrading::default();
-        grading.global.post_saturation = 1.08;
-        grading.global.temperature = 0.015;
+        grading.global.post_saturation = 1.15;
+        grading.global.temperature = 0.018;
         grading.shadows.lift = 0.0;
-        grading.highlights.gain = 1.02;
+        grading.highlights.gain = 1.04;
         cam_cmd.insert((
             Hdr,
             Smaa {

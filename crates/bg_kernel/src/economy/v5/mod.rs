@@ -26,26 +26,28 @@ pub struct OccupancyStepOutcome {
 }
 
 /// Tile within radius `2` of Spree river water (`+25%` willingness).
-pub(super) const FLAG_RIVER: u8 = 1 << 0;
+pub(super) const FLAG_RIVER: u16 = 1 << 0;
 /// Tile within radius `3` of a `CityPark` (`+18%` willingness, `-15%` unrest).
-pub(super) const FLAG_CITY_PARK: u8 = 1 << 1;
+pub(super) const FLAG_CITY_PARK: u16 = 1 << 1;
 /// Tile within radius `2` of a natural `TerrainKind::Park` (`+8%` willingness).
-pub(super) const FLAG_NAT_PARK: u8 = 1 << 2;
+pub(super) const FLAG_NAT_PARK: u16 = 1 << 2;
 /// Tile within radius `5` of an active `UbahnStation` (`+28%` willingness unless strike).
-pub(super) const FLAG_UBAHN: u8 = 1 << 3;
+pub(super) const FLAG_UBAHN: u16 = 1 << 3;
 /// Tile within radius `2` of a `Heizwerk` (`-15%` smog willingness penalty).
-pub(super) const FLAG_SMOG: u8 = 1 << 4;
+pub(super) const FLAG_SMOG: u16 = 1 << 4;
 /// Tile within radius `3` of a `Spaeti` (boosts `locals`/`creatives`).
-pub(super) const FLAG_SPAETI: u8 = 1 << 5;
+pub(super) const FLAG_SPAETI: u16 = 1 << 5;
 /// Tile within radius `4` of a `KlangwerkClub` (boosts `creatives`).
-pub(super) const FLAG_CLUB: u8 = 1 << 6;
+pub(super) const FLAG_CLUB: u16 = 1 << 6;
 /// Tile adjacent (`dist_sq <= 2`) to a `KlangwerkClub` (`+3` unrest on `expats`/`luxury`).
-pub(super) const FLAG_CLUB_ADJ: u8 = 1 << 7;
+pub(super) const FLAG_CLUB_ADJ: u16 = 1 << 7;
+/// Tile within `HEIZWERK_RADIUS` (`8`) of an active `Heizwerk` (`-20%` building heating upkeep).
+pub(super) const FLAG_DISTRICT_HEAT: u16 = 1 << 8;
 
-/// Computes compact per-tile spatial flag masks for Wave 11 willingness and unrest rules.
+/// Computes compact per-tile spatial flag masks for Wave 11/21 willingness, unrest, and heating.
 #[must_use]
-pub(super) fn compute_spatial_masks(grid: &CityGrid) -> [u8; TILE_COUNT] {
-    let mut masks = [0_u8; TILE_COUNT];
+pub(super) fn compute_spatial_masks(grid: &CityGrid) -> [u16; TILE_COUNT] {
+    let mut masks = [0_u16; TILE_COUNT];
     for z in 0..GRID_SIZE_U8 {
         for x in 0..GRID_SIZE_U8 {
             let Some(cell) = grid.tile(x, z) else {
@@ -71,7 +73,16 @@ pub(super) fn compute_spatial_masks(grid: &CityGrid) -> [u8; TILE_COUNT] {
             BuildingKind::UbahnStation => {
                 set_radial_flag(&mut masks, bldg.x, bldg.z, 5, FLAG_UBAHN);
             }
-            BuildingKind::Heizwerk => set_radial_flag(&mut masks, bldg.x, bldg.z, 2, FLAG_SMOG),
+            BuildingKind::Heizwerk => {
+                set_radial_flag(&mut masks, bldg.x, bldg.z, 2, FLAG_SMOG);
+                set_radial_flag(
+                    &mut masks,
+                    bldg.x,
+                    bldg.z,
+                    i32::from(crate::ids::HEIZWERK_RADIUS),
+                    FLAG_DISTRICT_HEAT,
+                );
+            }
             BuildingKind::Spaeti => set_radial_flag(&mut masks, bldg.x, bldg.z, 3, FLAG_SPAETI),
             BuildingKind::KlangwerkClub => {
                 set_radial_flag(&mut masks, bldg.x, bldg.z, 4, FLAG_CLUB);
@@ -85,8 +96,8 @@ pub(super) fn compute_spatial_masks(grid: &CityGrid) -> [u8; TILE_COUNT] {
 
 /// Returns the bitwise OR of spatial flags covering `bldg`'s footprint.
 #[must_use]
-pub(super) fn footprint_mask(masks: &[u8; TILE_COUNT], bldg: &Building) -> u8 {
-    let mut acc = 0_u8;
+pub(super) fn footprint_mask(masks: &[u16; TILE_COUNT], bldg: &Building) -> u16 {
+    let mut acc = 0_u16;
     for dz in 0..bldg.h {
         for dx in 0..bldg.w {
             if let Some(idx) = tile_index(bldg.x + dx, bldg.z + dz)
@@ -99,11 +110,11 @@ pub(super) fn footprint_mask(masks: &[u8; TILE_COUNT], bldg: &Building) -> u8 {
     acc
 }
 
-fn set_radial_flag(masks: &mut [u8; TILE_COUNT], cx: u8, cz: u8, radius: i32, flag: u8) {
+fn set_radial_flag(masks: &mut [u16; TILE_COUNT], cx: u8, cz: u8, radius: i32, flag: u16) {
     set_radial_flag_sq(masks, cx, cz, radius * radius, flag);
 }
 
-fn set_radial_flag_sq(masks: &mut [u8; TILE_COUNT], cx: u8, cz: u8, max_dist_sq: i32, flag: u8) {
+fn set_radial_flag_sq(masks: &mut [u16; TILE_COUNT], cx: u8, cz: u8, max_dist_sq: i32, flag: u16) {
     let r = if max_dist_sq <= 2 {
         1
     } else if max_dist_sq <= 4 {
@@ -112,8 +123,10 @@ fn set_radial_flag_sq(masks: &mut [u8; TILE_COUNT], cx: u8, cz: u8, max_dist_sq:
         3
     } else if max_dist_sq <= 16 {
         4
-    } else {
+    } else if max_dist_sq <= 25 {
         5
+    } else {
+        i32::from(crate::ids::HEIZWERK_RADIUS)
     };
     let ox = i32::from(cx);
     let oz = i32::from(cz);
@@ -171,7 +184,7 @@ pub(super) fn add_radial_flat(
 pub(super) fn compute_willingness_eur_sqm(
     bldg: &Building,
     footprint_hype: f32,
-    mask: u8,
+    mask: u16,
     is_furnished: bool,
     ctx: EconomyContext,
     strike_active: bool,
@@ -241,43 +254,58 @@ pub(super) fn compute_willingness_eur_sqm(
         }
     };
 
-    let spec_mult = if bldg.kind.is_superblock() {
-        match bldg.courtyard_spec {
-            CourtyardSpec::Standard => 1.0,
-            CourtyardSpec::Garden => {
-                if matches!(
-                    bldg.tenant_group,
-                    TenantGroup::Locals | TenantGroup::Creatives
-                ) {
-                    1.10
-                } else {
-                    1.0
-                }
-            }
-            CourtyardSpec::Concierge => {
-                if bldg.tenant_group == TenantGroup::Expats {
-                    1.20
-                } else {
-                    1.0
-                }
-            }
-            CourtyardSpec::Microlofts => 0.92,
-        }
-    } else {
-        1.0
-    };
-
+    let spec_mult = courtyard_spec_willingness_mult(bldg);
     let phase_mult = if bldg.tenant_group == TenantGroup::Locals && phase == MarketPhase::Recession
     {
         0.98
     } else {
         phase.rent_mult()
     };
-
     let lux_mult = if bldg.luxury { 1.55 } else { 1.0 };
     let furn_mult = if is_furnished { 1.20 } else { 1.0 };
+    // Lower heating Nebenkosten on modern district heat leaves more room in tenants' Warmmiete budget.
+    let heat_budget_mult = if (mask & FLAG_DISTRICT_HEAT) != 0 {
+        1.04
+    } else {
+        1.0
+    };
 
-    (base * loc_mult * group_mult * spec_mult * phase_mult * lux_mult * furn_mult).max(5.0)
+    (base
+        * loc_mult
+        * group_mult
+        * spec_mult
+        * phase_mult
+        * lux_mult
+        * furn_mult
+        * heat_budget_mult)
+        .max(5.0)
+}
+
+const fn courtyard_spec_willingness_mult(bldg: &Building) -> f32 {
+    if !bldg.kind.is_superblock() {
+        return 1.0;
+    }
+    match bldg.courtyard_spec {
+        CourtyardSpec::Standard => 1.0,
+        CourtyardSpec::Garden => {
+            if matches!(
+                bldg.tenant_group,
+                TenantGroup::Locals | TenantGroup::Creatives
+            ) {
+                1.10
+            } else {
+                1.0
+            }
+        }
+        CourtyardSpec::Concierge => {
+            if matches!(bldg.tenant_group, TenantGroup::Expats) {
+                1.20
+            } else {
+                1.0
+            }
+        }
+        CourtyardSpec::Microlofts => 0.92,
+    }
 }
 
 /// Computes `(power_used, power_capacity)` in residential units.
@@ -417,9 +445,9 @@ pub fn step_occupancy_and_condition(
         let old_band = bldg.condition_pct / 25;
         let mut cond_delta: i16 = 0;
         if maintenance_pct <= 60 {
-            cond_delta -= 3;
+            cond_delta -= if bldg.luxury { 1 } else { 3 };
         } else if maintenance_pct >= 105 {
-            cond_delta += 3;
+            cond_delta += if bldg.luxury { 4 } else { 3 };
         }
         if bldg.heat_throttled {
             cond_delta -= 4;

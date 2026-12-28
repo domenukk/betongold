@@ -95,7 +95,7 @@ fn spawn_agent_entity(
     } else {
         None
     };
-    let no_shadows = matches!(sample.kind, AgentKind::Commuter | AgentKind::Protester);
+    let no_shadows = false;
     let scale = match sample.kind {
         AgentKind::Commuter | AgentKind::Protester => Vec3::splat(1.04),
         AgentKind::PoliceVan | AgentKind::Tram | AgentKind::Barge | AgentKind::TrafficCar => {

@@ -254,8 +254,8 @@ export function renderTenantGroupSelectorHtml(
       label: de ? "Kiez" : "Locals",
       tag: de ? "×1.0 · ruhig" : "×1.0 · calm",
       desc: de
-        ? "Kiez-Mieter: normale Miete (×1,0), −20 % Unruhe."
-        : "Locals: baseline rent (×1.0), −20% unrest.",
+        ? "−20 % Unruhe · bleibt auch in Rezession voll belegt."
+        : "−20% unrest · stays full during recessions.",
     },
     {
       id: "creatives",
@@ -405,7 +405,7 @@ export function renderMarketCycleStripHtml(snap: HudSnapshot, locale: Locale): s
     <div class="empire-card market-strip-card">
       <div class="empire-card-head">
         <strong>${escapeHtml(title)}</strong>
-        <span class="chip-num tabular empire-cost">${escapeHtml(leftLabel)}</span>
+        <span class="market-left-meta tabular empire-cost">${escapeHtml(leftLabel)}</span>
       </div>
       <div class="market-strip" aria-label="${escapeHtml(title)}">${steps}</div>
     </div>`;
@@ -444,7 +444,7 @@ export function renderBankCreditCardHtml(snap: HudSnapshot, locale: Locale): str
       : de
         ? "Schuldenfrei"
         : "No balance";
-  const aprLabel = de ? `Zins ${apr}%` : `APR ${apr}%`;
+  const aprLabel = de ? `${apr}% Zins` : `${apr}% APR`;
   const monthlyCost = debtService > 0 ? debtService : interest;
   const amort = debtService > 0 ? Math.max(0, debtService - interest) : 0;
   const costTip =
@@ -455,13 +455,9 @@ export function renderBankCreditCardHtml(snap: HudSnapshot, locale: Locale): str
       : de
         ? "Monatliche Kreditzinsen"
         : "Monthly loan interest";
-  const amortTag =
-    balance > 0 && debtService > 0
-      ? `<span class="bank-amort-tag" title="${escapeHtml(costTip)}">${escapeHtml(de ? "+3% Tilg." : "+3% amort")}</span>`
-      : "";
   const interestChip =
     balance > 0 && monthlyCost > 0
-      ? `<span class="bank-interest tabular" title="${escapeHtml(costTip)}">−${escapeHtml(formatEur(monthlyCost, locale))}${de ? "/Mo" : "/mo"}${amortTag}</span>`
+      ? `<span class="bank-interest tabular" title="${escapeHtml(costTip)}">· −${escapeHtml(formatEur(monthlyCost, locale))}${de ? "/Mo" : "/mo"}${debtService > 0 ? (de ? " (3% Tilg.)" : " (3% amort)") : ""}</span>`
       : "";
   const marginCallBadge = marginCall
     ? `<div class="bank-margin-row"><span class="margin-call-badge">${ICONS.warning()}<span>${escapeHtml(de ? "MARGIN CALL · 1,8× APR" : "MARGIN CALL · 1.8× APR")}</span></span></div>`
@@ -471,8 +467,7 @@ export function renderBankCreditCardHtml(snap: HudSnapshot, locale: Locale): str
     <div class="empire-card bank-card${marginCall ? " is-margin-call" : ""}">
       <div class="empire-card-head">
         <strong>${svgBank()} Spree-Bank</strong>
-        <span class="chip-num bank-apr-pill${rateHike ? " is-hike-pulse" : ""} tabular">${escapeHtml(aprLabel)}</span>
-        ${interestChip}
+        <span class="bank-meta-inline${rateHike ? " is-hike-pulse" : ""} tabular">${escapeHtml(aprLabel)}${interestChip}</span>
         <strong class="tabular empire-cost">${escapeHtml(formatCompactEur(balance, locale))} / ${escapeHtml(formatCompactEur(limit, locale))}</strong>
       </div>
       ${marginCallBadge}
@@ -544,7 +539,7 @@ export function policyVisualMeta(id: string, locale: Locale): PolicyVisual {
       return {
         icon: svgLeaf(),
         punchline: de ? "Dämmung auf Staatskosten" : "Taxpayer foam facade",
-        badge: { icon: svgFaceFair(), label: de ? "Ruhig" : "Low heat", tone: "is-good" },
+        badge: { icon: svgFaceFair(), label: de ? "Wenig Skandal" : "Low scandal", tone: "is-good" },
       };
     case "sozial_alibi":
       return {

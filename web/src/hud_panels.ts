@@ -26,10 +26,12 @@ import {
   svgFaceShark,
   svgFaceUltra,
   svgFlame,
+  svgMegaphone,
   svgMergeAnim,
   svgSenate,
   svgSoundOn,
   svgSparkle,
+  svgWaterDrop,
   svgWrench,
 } from "./icons_v2.js";
 import {
@@ -115,8 +117,8 @@ const TITLE_PERSONAS: Readonly<Record<Archetype, TitlePersonaMeta>> = {
   rent_shark: {
     shortEn: "Rent Shark",
     shortDe: "Miethai",
-    perkEn: "+25% rent hikes · −20% renos · tenants furious",
-    perkDe: "+25 % Mieterhöhung · −20 % Sanierung · wütender Kiez",
+    perkEn: "+20% rent hikes · −20% renos · +20% unrest",
+    perkDe: "+20 % Mieterhöhung · −20 % Sanierung · +20 % Unruhe",
     icon: () => svgFaceUltra(),
   },
   subsidy_baron: {
@@ -327,8 +329,8 @@ interface CabinetFactionMeta {
   readonly portrait: AdvisorId;
   readonly schemeEn: string;
   readonly schemeDe: string;
-  readonly tagEn: string;
-  readonly tagDe: string;
+  readonly tagHtmlEn: string;
+  readonly tagHtmlDe: string;
   readonly tipEn: string;
   readonly tipDe: string;
   readonly quipsEn: readonly [string, string, string];
@@ -340,8 +342,8 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "baerbel",
     schemeEn: "Coffee PR",
     schemeDe: "Kaffeeklatsch",
-    tagEn: "−5% Vote · −3% Inv",
-    tagDe: "−5% Votum · −3% Inv",
+    tagHtmlEn: `${svgMegaphone(false)}−5% · ${ICONS.faction_investors()}−3%`,
+    tagHtmlDe: `${svgMegaphone(false)}−5% · ${ICONS.faction_investors()}−3%`,
     tipEn: "Kiez-Kaffeeklatsch: +12% Tenants, −5% Vote, +4% occupancy on weakest house, −3% Investors, +2% Scandal",
     tipDe: "Kiez-Kaffeeklatsch: +12 % Mieter, −5 % Votum, +4 % Belegung im schwächsten Haus, −3 % Investoren, +2 % Skandal",
     quipsEn: [
@@ -359,8 +361,8 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "faxmann",
     schemeEn: "Donate",
     schemeDe: "Spende",
-    tagEn: "−2 Mo Grant · −2% Cr",
-    tagDe: "−2 Mo Förder · −2% Kr",
+    tagHtmlEn: `−2m CD · ${ICONS.faction_creatives()}−2%`,
+    tagHtmlDe: `−2m Sperre · ${ICONS.faction_creatives()}−2%`,
     tipEn: "Backroom Donation: +14% Senate, trims 2 mo off longest grant cooldown, −2% Creatives, +6% Scandal",
     tipDe: "Hinterzimmer-Spende: +14 % Senat, verkürzt längste Förder-Sperre um 2 Mo, −2 % Kreative, +6 % Skandal",
     quipsEn: [
@@ -378,8 +380,8 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "hebel",
     schemeEn: "Pitch",
     schemeDe: "Pitch",
-    tagEn: "+Rebate · −5% Ten",
-    tagDe: "+Bonus · −5% Miet",
+    tagHtmlEn: `${svgCoin()}+Rebate · ${ICONS.faction_tenants()}−5%`,
+    tagHtmlDe: `${svgCoin()}+Bonus · ${ICONS.faction_tenants()}−5%`,
     tipEn: "Champagne Pitch: +12% Investors, +4 Hype, refunds 1 mo interest (or +€1.5k rebate), −5% Tenants",
     tipDe: "Champagner-Pitch: +12 % Investoren, +4 Hype, erstattet 1 Mo Zinsen (oder +1,5k €), −5 % Mieter",
     quipsEn: [
@@ -397,8 +399,8 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "matti",
     schemeEn: "Rave",
     schemeDe: "Loft-Rave",
-    tagEn: "+6 Hype · −2% Sen",
-    tagDe: "+6 Hype · −2% Sen",
+    tagHtmlEn: `${svgSparkle()}+6 · ${ICONS.faction_senate()}−2%`,
+    tagHtmlDe: `${svgSparkle()}+6 · ${ICONS.faction_senate()}−2%`,
     tipEn: "Secret Loft Rave: +14% Creatives, +6 Hype, +5% condition on a venue/block, +3% Vote, −2% Senate",
     tipDe: "Geheimer Loft-Rave: +14 % Kreative, +6 Hype, +5 % Zustand auf einem Haus, +3 % Votum, −2 % Senat",
     quipsEn: [
@@ -467,8 +469,8 @@ export function renderSenateModalHtml(
               <div class="policy-title">${escapeHtml(info.name)}</div>
               <div class="policy-flavor">${escapeHtml(vis.punchline)}</div>
               <div class="policy-chips tabular">
-                <span class="chip-num chip-ico is-good">${svgCoin()}<span>+${escapeHtml(formatCompactEur(s.payout_eur, locale))}</span></span>
-                ${s.scandal_delta !== 0 ? `<span class="chip-num chip-ico${scandalTone}" title="${escapeHtml(c.senate.scandal(s.scandal_delta))}">${svgFlame()}<span>${scandalSign}${Math.round(s.scandal_delta)}%</span></span>` : ""}
+                <span class="policy-stat is-good">${svgCoin()}<span>+${escapeHtml(formatCompactEur(s.payout_eur, locale))}</span></span>
+                ${s.scandal_delta !== 0 ? `<span class="policy-stat${scandalTone}" title="${escapeHtml(c.senate.scandal(s.scandal_delta))}">${svgFlame()}<span>${scandalSign}${Math.round(s.scandal_delta)}%</span></span>` : ""}
                 ${badgeChip}
               </div>
             </div>
@@ -505,8 +507,8 @@ export function renderSenateModalHtml(
               <div class="policy-title">${escapeHtml(info.name)}</div>
               <div class="policy-flavor">${escapeHtml(vis.punchline)}</div>
               <div class="policy-chips tabular">
-                <span class="chip-num chip-ico">${svgCoin()}<span>${escapeHtml(costText)}</span></span>
-                ${monthlyText.length > 0 ? `<span class="chip-num">${escapeHtml(monthlyText)}</span>` : ""}
+                <span class="policy-stat">${svgCoin()}<span>${escapeHtml(costText)}</span></span>
+                ${monthlyText.length > 0 ? `<span class="policy-stat is-muted">${escapeHtml(monthlyText)}</span>` : ""}
                 ${badgeChip}
                 ${d.active ? `<span class="chip-num is-gold">${escapeHtml(c.senate.active)}</span>` : ""}
               </div>
@@ -520,21 +522,22 @@ export function renderSenateModalHtml(
     // Cabinet tab: Upkeep stance, active demand, 4 Tropico Faction Cards with gouache portraits + 1-click lobbying, Rival, Zürich Vault, sparkline
     const avg = Math.round((snap.budget_heating + snap.budget_transit + snap.budget_waste) / 3);
     const activePct: 50 | 85 | 115 = avg <= 67 ? 50 : avg <= 100 ? 85 : 115;
-    const baseUpkeep = snap.monthly_upkeep_eur > 0 ? snap.monthly_upkeep_eur / Math.max(0.4, avg / 100) : 0;
+    const fixedDecrees = snap.decrees.reduce((sum, d) => sum + (d.active ? d.monthly_cost_eur : 0), 0);
+    const fixedCosts = fixedDecrees + Math.max(0, Math.round(snap.monthly_interest_eur));
+    const varUpkeep = Math.max(0, snap.monthly_upkeep_eur - fixedCosts);
+    const baseVar = varUpkeep > 0 ? varUpkeep / Math.max(0.4, avg / 100) : 0;
     const stances = [
       {
         pct: 50 as const,
         label: sat.ui.upkeepLow,
-        badge: sat.ui.upkeepLowBadge,
         effect: de ? "Rohrbruch-Risiko" : "Risk bursts",
         tone: "is-low",
-        icon: svgFlame(),
+        icon: svgWaterDrop(),
         tip: c.senate.maintLow,
       },
       {
         pct: 85 as const,
         label: sat.ui.upkeepMid,
-        badge: sat.ui.upkeepMidBadge,
         effect: de ? "Ausgewogen" : "Balanced",
         tone: "is-mid",
         icon: svgWrench(),
@@ -543,20 +546,17 @@ export function renderSenateModalHtml(
       {
         pct: 115 as const,
         label: sat.ui.upkeepHigh,
-        badge: sat.ui.upkeepHighBadge,
         effect: de ? "Ruhig +10%" : "Calm +10%",
         tone: "is-high",
         icon: svgSparkle(),
         tip: c.senate.maintHigh,
       },
     ];
-    const activeMeta = stances.find((s) => s.pct === activePct)!;
 
     const upkeepBlock = `
       <div class="empire-card">
         <div class="empire-card-head">
           <strong>${escapeHtml(sat.ui.upkeepTitle)}</strong>
-          <span class="chip-num${activePct === 50 ? " is-danger" : activePct === 115 ? " is-good" : ""}">${escapeHtml(activeMeta.badge)}</span>
           <strong class="tabular empire-cost">${escapeHtml(formatEur(snap.monthly_upkeep_eur, locale))}${escapeHtml(c.senate.monthly)}</strong>
         </div>
         <div class="stance-seg" role="group" aria-label="${escapeHtml(sat.ui.upkeepTitle)}">
@@ -565,7 +565,7 @@ export function renderSenateModalHtml(
               const selected = st.pct === activePct;
               const estCost = selected
                 ? snap.monthly_upkeep_eur
-                : Math.round(baseUpkeep * (st.pct / 100));
+                : fixedCosts + Math.round(baseVar * (st.pct / 100));
               const sub = `${formatEur(estCost, locale)}${c.senate.monthly}`;
               return `<button type="button" class="stance-btn ${st.tone}${selected ? " is-active" : ""}" data-action="set-all-upkeep" data-pct="${st.pct}" title="${escapeHtml(st.tip)}" aria-pressed="${selected}"><span class="stance-btn-top">${st.icon}<span>${escapeHtml(st.label)} ${st.pct}%</span></span><small class="tabular">${escapeHtml(sub)}</small><span class="stance-effect-tag">${escapeHtml(st.effect)}</span></button>`;
             })
@@ -592,13 +592,13 @@ export function renderSenateModalHtml(
               : 4_500;
         const disabled = cd > 0 || snap.cash_eur < cost;
         const schemeName = de ? meta.schemeDe : meta.schemeEn;
-        const schemeTag = de ? meta.tagDe : meta.tagEn;
+        const schemeTagHtml = de ? meta.tagHtmlDe : meta.tagHtmlEn;
         const schemeTip = de ? meta.tipDe : meta.tipEn;
         const costPill = cd > 0 ? (de ? `${cd} Mo` : `${cd} mo`) : formatCompactEur(cost, locale);
         const quipTier = pct < 35 ? 0 : pct < 65 ? 1 : 2;
         const quip = (de ? meta.quipsDe : meta.quipsEn)[quipTier];
         return `
-          <div class="cabinet-card" data-faction-card="${f.id}">
+          <div class="cabinet-card" data-faction-card="${f.id}" title="${escapeHtml(quip)}">
             <div class="cabinet-card-top">
               ${renderPortraitHtml(meta.portrait, locale, "xs")}
               <div class="cabinet-card-meta">
@@ -608,12 +608,11 @@ export function renderSenateModalHtml(
                   <strong class="tabular cabinet-pct">${escapeHtml(formatPct(pct))}</strong>
                 </div>
                 <div class="meter-track"><div class="meter-fill ${tone}" style="width:${pct.toFixed(1)}%"></div></div>
-                <p class="cabinet-quip">${escapeHtml(quip)}</p>
               </div>
             </div>
             <button type="button" class="cabinet-lobby-btn${cd > 0 ? " is-cooldown" : ""}" data-action="lobby-faction" data-faction="${f.id}" title="${escapeHtml(schemeTip)}" ${disabled ? "disabled" : ""}>
               <span class="cabinet-lobby-name">${escapeHtml(schemeName)}</span>
-              <span class="cabinet-lobby-tag">${escapeHtml(schemeTag)}</span>
+              <span class="cabinet-lobby-tag">${schemeTagHtml}</span>
               <span class="cabinet-lobby-cost tabular">${escapeHtml(costPill)}</span>
             </button>
           </div>`;
@@ -878,20 +877,20 @@ const RESERVE_COPY: Readonly<Record<ScenarioId, ReserveCopy>> = {
   kreuz_kiez: {
     titleEn: "Rezone Tempelhofer Feld",
     titleDe: "Tempelhofer Feld umwidmen",
-    bodyEn: "Pave the beloved runway into 56 prime unroaded lots. Bring your own asphalt.",
-    bodyDe: "Widme die beliebte Landebahn in 56 Bauplätze ohne Straßen um. Asphalt mitbringen.",
+    bodyEn: "Pave runway into 56 unroaded lots.",
+    bodyDe: "Landebahn in 56 Bauplätze umwidmen.",
   },
   mitte_spitze: {
     titleEn: "Rezone Großer Tiergarten-Süd",
     titleDe: "Großer Tiergarten-Süd umwidmen",
-    bodyEn: "Carve 56 embassy-grade lots out of the southern park. Lay your own streets.",
-    bodyDe: "Schneide 56 Botschafts-Grundstücke aus dem Südpark. Straßen selbst bauen.",
+    bodyEn: "Carve 56 embassy lots from park.",
+    bodyDe: "56 Botschafts-Parzellen freigeben.",
   },
   ost_platte: {
     titleEn: "Rezone Altes Gleisdreieck",
     titleDe: "Altes Gleisdreieck umwidmen",
-    bodyEn: "Clear the historic railyard for 56 blank-slate lots. Connect them with roads.",
-    bodyDe: "Räume den alten Güterbahnhof für 56 freie Parzellen. Erst Straßen verlegen.",
+    bodyEn: "Clear railyard into 56 blank lots.",
+    bodyDe: "Güterbahnhof in 56 Parzellen teilen.",
   },
 };
 
@@ -910,10 +909,10 @@ function renderLandmarkReserveRowHtml(snap: HudSnapshot, locale: Locale): string
       : de ? "Umwidmen" : "Rezone";
   const chips = res.annexed
     ? `<span class="chip-num is-good">${escapeHtml(de ? "56 Bauplätze frei · Straßen bauen" : "56 lots open · lay roads")}</span>`
-    : `<span class="chip-num chip-ico">${svgCoin()}<span>${escapeHtml(formatCompactEur(res.cost_eur, locale))}</span></span>
+    : `<span class="policy-stat">${svgCoin()}<span>${escapeHtml(formatCompactEur(res.cost_eur, locale))}</span></span>
        <span class="chip-num chip-ico is-good">${svgSparkle()}<span>${escapeHtml(de ? "+56 Plätze" : "+56 lots")}</span></span>
-       <span class="chip-num chip-ico${needsSenate ? " is-warn" : ""}">${svgSenate()}<span>${escapeHtml(de ? `≥${res.min_senate_pct} %` : `≥${res.min_senate_pct}%`)}</span></span>
-       <span class="chip-num chip-ico is-danger">${svgFlame()}<span>+12% ${escapeHtml(de ? "Votum" : "Vote")}</span></span>`;
+       <span class="policy-stat${needsSenate ? " is-warn" : ""}">${svgSenate()}<span>${escapeHtml(de ? `≥${res.min_senate_pct} %` : `≥${res.min_senate_pct}%`)}</span></span>
+       <span class="policy-stat is-danger">${svgMegaphone(false)}<span>+12%</span></span>`;
   return `
     <div class="policy-row is-landmark-reserve${res.annexed ? " is-annexed" : disabled ? " is-dim" : ""}">
       <span class="policy-ico-badge" aria-hidden="true">${svgCrown()}</span>

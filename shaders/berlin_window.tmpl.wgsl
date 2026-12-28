@@ -73,8 +73,16 @@ fn win_safe_normalize(v: vec3<f32>, fallback: vec3<f32>) -> vec3<f32> {
     return select(fallback, v / safe_len, len_sq > 1.0e-6);
 }
 
-fn win_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, raw_uv: vec2<f32>, view_dir: vec3<f32>) -> WindowEval {
+fn win_eval(
+    world_pos: vec3<f32>,
+    world_normal: vec3<f32>,
+    raw_uv: vec2<f32>,
+    view_dir: vec3<f32>,
+    footprint_m: f32,
+) -> WindowEval {
     let n = win_safe_normalize(world_normal, vec3<f32>(0.0, 0.0, 1.0));
+    let aa_detail = 1.0 - smoothstep(0.06, 0.24, footprint_m);
+    let aa_mullion = 1.0 - smoothstep(0.04, 0.18, footprint_m);
     let base_lit = clamp(win.lit_params.x, 0.0, 1.0);
     let night_f = clamp(win.lit_params.y, 0.0, 1.0);
     let kind = win.lit_params.z;
@@ -214,7 +222,7 @@ fn win_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, raw_uv: vec2<f32>, vi
     let pleat = 0.78 + 0.22 * sin(uv.x * 58.0 + r1 * 12.0);
     let curtain_m = (1.0 - smoothstep(curtain_w * 0.7, curtain_w, edge_x)) * 0.68;
     let blind_m = step(0.76, r1) * smoothstep(0.58, 0.66, uv.y) * (0.5 + 0.5 * sin(uv.y * 85.0)) * 0.50;
-    let drape_m = clamp(max(curtain_m, blind_m), 0.0, 0.74);
+    let drape_m = clamp(max(curtain_m, blind_m) * aa_detail, 0.0, 0.74);
     let curtain_col = mix(vec3<f32>(0.68, 0.65, 0.58), vec3<f32>(0.56, 0.46, 0.40), r2) * pleat;
     // Keep daytime unlit curtains deep inside shaded glass so windows never read milky gray-beige!
     interior_base = mix(interior_base, curtain_col * mix(0.045, 0.018, night_f), drape_m);
@@ -227,7 +235,7 @@ fn win_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, raw_uv: vec2<f32>, vi
     let mid_x = 1.0 - smoothstep(0.014, 0.032, abs(uv.x - 0.5));
     let transom_y = 1.0 - smoothstep(0.014, 0.032, abs(uv.y - 0.68));
     let is_res = select(0.0, 1.0, kind < 1.5);
-    let frame_mask = clamp(max(rim_mask, max(mid_x, transom_y) * is_res * 0.82), 0.0, 1.0);
+    let frame_mask = clamp(max(rim_mask * (0.35 + 0.65 * aa_detail), max(mid_x, transom_y) * is_res * 0.82 * aa_mullion), 0.0, 1.0);
 
     // Crisp outer glass Schlick Fresnel reflecting deep navy-slate sky gradient (glossy architectural glass!).
     let ndotv = clamp(dot(n, view_dir), 0.0, 1.0);
@@ -271,7 +279,9 @@ fn fragment(
     @if(VERTEX_UVS_A) {
         uv = vertex_output.uv;
     }
-    let eval = win_eval(vertex_output.world_position.xyz, pbr_input.world_normal, uv, view_dir);
+    let wp = vertex_output.world_position.xyz;
+    let fw = max(max(fwidth(wp.x), fwidth(wp.y)), fwidth(wp.z));
+    let eval = win_eval(wp, pbr_input.world_normal, uv, view_dir, fw);
     pbr_input.material.base_color = vec4<f32>(eval.albedo, 1.0);
     pbr_input.material.perceptual_roughness = eval.roughness;
     pbr_input.material.metallic = 0.08;
@@ -287,11 +297,13 @@ fn fragment(
 //!else
 @fragment
 fn fragment(vertex_output: VertexOutput) -> FragmentOutput {
+    let wp = vertex_output.world_position.xyz;
     let view_dir = win_safe_normalize(
-        vec3<f32>(29.0, 10.5, 42.0) - vertex_output.world_position.xyz,
+        vec3<f32>(29.0, 10.5, 42.0) - wp,
         vec3<f32>(0.0, 0.0, 1.0),
     );
-    let eval = win_eval(vertex_output.world_position.xyz, vertex_output.world_normal, vertex_output.uv, view_dir);
+    let fw = max(max(fwidth(wp.x), fwidth(wp.y)), fwidth(wp.z));
+    let eval = win_eval(wp, vertex_output.world_normal, vertex_output.uv, view_dir, fw);
     let lit = eval.albedo * 0.25 + eval.emissive;
     var out: FragmentOutput;
     out.color = vec4<f32>(max(lit, vec3<f32>(0.0)), 1.0);

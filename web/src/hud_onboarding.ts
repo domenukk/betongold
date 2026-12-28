@@ -378,7 +378,7 @@ export class HudOnboardingController {
   private renderTutorial(): void {
     const snap = this.lastSnap;
     const step =
-      this.lastCleanHud || this.lastCurtainActive || snap === null
+      this.lastCleanHud || this.lastCurtainActive || this.lastBuildTrayOpen || snap === null
         ? null
         : resolveTutorialStep(snap, this.lastBuildTrayOpen, this.lastActiveModal, this.introOpen, this.tutorialDismissed);
     this.currentTutorialStep = step;

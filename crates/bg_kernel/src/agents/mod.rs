@@ -220,8 +220,8 @@ impl AgentPool {
             self.spawn_tram(frac);
         }
         for idx in 0..target.barges {
-            // Place barges inside the visible playable bays on initial spawn across the 334 m horizon corridor.
-            let frac = (f32::from(usize_to_u8_sat(idx)) * 0.22 + 0.42).fract();
+            // Place barges smoothly in open water west/east of piers across the horizon corridor.
+            let frac = (f32::from(usize_to_u8_sat(idx)) * 0.24 + 0.395).fract();
             self.spawn_barge(frac);
         }
         for idx in 0..target.police_vans {
@@ -430,7 +430,8 @@ impl AgentPool {
         }
         let route_idx = usize_to_u8_sat(self.rng.range_usize(0, 4));
         let prog = self.rng.next_f32();
-        let lane = if self.rng.chance(0.5) { 1.35 } else { -1.35 };
+        // Strictly centered on the 0.52 m sidewalk curb (1.48..2.00 m), clear of vehicle lanes.
+        let lane = if self.rng.chance(0.5) { 1.74 } else { -1.74 };
         let dir = if self.rng.chance(0.5) { 1.0 } else { -1.0 };
         let speed = self.rng.range_f32(0.022, 0.042);
         let variant = usize_to_u8_sat(self.rng.range_usize(0, 5));
@@ -678,7 +679,7 @@ impl AgentPool {
             next_dir = 1.0;
         }
         let route_idx = self.route_indices.get(idx).copied().unwrap_or(0);
-        let lane = self.lane_offsets.get(idx).copied().unwrap_or(1.35);
+        let lane = self.lane_offsets.get(idx).copied().unwrap_or(1.74);
         let sample = sample_avenue(route_idx, prog, lane);
         if let Some(p) = self.progress.get_mut(idx) {
             *p = prog;
@@ -930,9 +931,10 @@ impl AgentPool {
 }
 
 fn default_tram_start_progress(idx: usize, total: usize) -> f32 {
-    // 0.83 places tram on HERO_BRIDGE_X (z ~ 46 m); 0.11 places tram on central z=7 boulevard.
+    // 0.78 places tram cleanly mid-span on HERO_BRIDGE_X (clear of gatehouse arches);
+    // 0.11 places tram along central z=7 boulevard beside Rathaus.
     if idx == 0 {
-        0.83
+        0.78
     } else if idx == 1 {
         0.11
     } else {
@@ -1026,20 +1028,20 @@ fn sample_spree_barge(t_norm: f32) -> PolySample {
 /// `x > 64`), both overlap choke bands (`x = 28 m` at `z = 46.0 m`, `x = 40 m` at `z = 42.0 m`),
 /// both playable bridge arches, and both `QuayPier`s.
 fn spree_center_z(world_x: f32) -> f32 {
-    if world_x <= 0.0 {
+    if world_x <= 2.2 {
         // West horizon corridor: water [44, 52], cleanly centered in outer bridge north arch [45.15, 47.35].
         46.20
-    } else if world_x <= 5.5 {
-        // Smooth transition southward into the playable west bay clear of west QuayPier (13.5, z <= 46.1).
-        let s = smoothstep(0.0, 5.5, world_x);
-        (47.45 - 46.20_f32).mul_add(s, 46.20)
-    } else if world_x <= 14.9 {
-        // West bay: water [44, 52], stays well south of QuayPier at (13.5, z <= 46.1).
-        47.45
-    } else if world_x <= 18.0 {
+    } else if world_x <= 7.5 {
+        // Smooth transition southward into the playable west bay clear of west QuayPier (13.5, z <= 46.5).
+        let s = smoothstep(2.2, 7.5, world_x);
+        (47.95 - 46.20_f32).mul_add(s, 46.20)
+    } else if world_x <= 15.2 {
+        // West bay: water [44, 52], stays well south of QuayPier & moored skiff (z <= 46.5).
+        47.95
+    } else if world_x <= 18.2 {
         // Finish flattening right before Hero bridge (x = 20) so barge enters north arch straight.
-        let s = smoothstep(14.9, 18.0, world_x);
-        (46.05 - 47.45_f32).mul_add(s, 47.45)
+        let s = smoothstep(15.2, 18.2, world_x);
+        (46.05 - 47.95_f32).mul_add(s, 47.95)
     } else if world_x <= 31.5 {
         // Flat through Hero bridge (x in [20, 24]) AND x = 28 choke band [44, 48].
         46.05

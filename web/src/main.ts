@@ -44,6 +44,18 @@ interface BootParams {
   readonly gamestate: string | null;
   readonly mood: LightingMood | null;
   readonly cleanHud: boolean;
+  readonly seedOverride: number | null;
+}
+
+function dailyBerlinSeed(): number {
+  const now = new Date();
+  return now.getUTCFullYear() * 10_000 + (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
+}
+
+function rollRunSeed(override: number | null): number {
+  if (override !== null) return override;
+  const raw = (Date.now() ^ Math.floor(Math.random() * 0x7fff_ffff)) >>> 0;
+  return raw === 0 || raw === DEFAULT_SEED ? DEFAULT_SEED + 1 : raw;
 }
 
 function parseBootParams(): BootParams {
@@ -67,7 +79,16 @@ function parseBootParams(): BootParams {
   const cleanParam = params.get("clean_hud");
   const cleanHud = cleanParam === "1" || cleanParam === "true";
 
-  return { requestedRenderer, webgpuFallback, gamestate, mood, cleanHud };
+  const rawSeed = params.get("seed")?.trim().toLowerCase() ?? "";
+  let seedOverride: number | null = null;
+  if (rawSeed === "daily") {
+    seedOverride = dailyBerlinSeed();
+  } else if (rawSeed.length > 0) {
+    const n = Number(rawSeed);
+    if (Number.isFinite(n) && n > 0) seedOverride = Math.floor(n) >>> 0;
+  }
+
+  return { requestedRenderer, webgpuFallback, gamestate, mood, cleanHud, seedOverride };
 }
 
 function getBuildVersion(): string {
@@ -422,7 +443,13 @@ async function boot(): Promise<void> {
     trackedSpeed = 1;
     lastNonZeroSpeed = 1;
     dispatchCommand({ cmd: "set_difficulty", difficulty });
-    dispatchCommand({ cmd: "start_game", archetype, seed: DEFAULT_SEED, sandbox, scenario });
+    dispatchCommand({
+      cmd: "start_game",
+      archetype,
+      seed: rollRunSeed(params.seedOverride),
+      sandbox,
+      scenario,
+    });
     if (hud.maybeOpenIntro(sandbox)) {
       speedBeforeModal = 1;
       pausedByModal = true;

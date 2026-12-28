@@ -172,24 +172,24 @@ impl PlateSpec {
 }
 
 const NEUTRAL_BRICK_SPEC: NeutralAlbedoSpec = NeutralAlbedoSpec {
-    desaturate: 0.42,
-    luma_scale: 0.88,
-    luma_lift: 0.10,
+    desaturate: 0.14,
+    luma_scale: 0.96,
+    luma_lift: 0.0,
     tint: [0.99, 0.97, 0.95],
 };
 
 const NEUTRAL_ROOF_CLAY_SPEC: NeutralAlbedoSpec = NeutralAlbedoSpec {
-    desaturate: 0.42,
-    luma_scale: 0.88,
-    luma_lift: 0.10,
-    tint: [0.99, 0.96, 0.93],
+    desaturate: 0.14,
+    luma_scale: 0.94,
+    luma_lift: 0.0,
+    tint: [0.98, 0.93, 0.89],
 };
 
 const NEUTRAL_ROOF_SLATE_SPEC: NeutralAlbedoSpec = NeutralAlbedoSpec {
-    desaturate: 0.42,
-    luma_scale: 0.88,
-    luma_lift: 0.10,
-    tint: [0.95, 0.97, 1.00],
+    desaturate: 0.14,
+    luma_scale: 0.94,
+    luma_lift: 0.0,
+    tint: [0.92, 0.95, 1.00],
 };
 
 #[derive(Clone, Copy)]

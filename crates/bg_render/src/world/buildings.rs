@@ -832,14 +832,8 @@ fn spawn_park_linden_trees(
             }
         }
     }
-    // 4. Extra charming sidewalk street-trees on wide mid-block corners clear of crosswalks.
-    let sidewalk_trees = [
-        [20.4_f32, 23.2],
-        [20.4, 34.8],
-        [27.6, 27.6],
-        [44.4, 27.6],
-        [16.6, 42.6],
-    ];
+    // 4. Open waterfront/park corner trees strictly on dry land clear of facades, awnings & Spree water.
+    let sidewalk_trees = [[16.6_f32, 42.6], [32.6, 39.2]];
     for (idx, pos) in sidewalk_trees.iter().enumerate() {
         let seed = u64::try_from(idx).unwrap_or(0) * 29 + 71;
         let yaw = f32::from(u8::try_from(seed & 15).unwrap_or(0)) * 0.41;
@@ -899,15 +893,7 @@ fn spawn_road_streetlamps(
                         Visibility::default(),
                     ))
                     .with_children(|parent| {
-                        spawn_forge_mesh_children(
-                            parent,
-                            lamp,
-                            palette,
-                            SpawnMeshStyle {
-                                no_shadows: true,
-                                ..SpawnMeshStyle::default()
-                            },
-                        );
+                        spawn_forge_mesh_children(parent, lamp, palette, SpawnMeshStyle::default());
                         spawn_contact_ao_quad(parent, palette, 0.95, 0.95, 0.02);
                         spawn_light_pool_quad(
                             parent,
@@ -1032,7 +1018,6 @@ fn spawn_parked_cars(
                         palette,
                         SpawnMeshStyle {
                             coat_variant: Some(color_idx),
-                            no_shadows: true,
                             ..SpawnMeshStyle::default()
                         },
                     );

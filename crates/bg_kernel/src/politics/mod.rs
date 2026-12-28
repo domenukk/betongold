@@ -85,7 +85,7 @@ pub const SUBSIDIES: [SubsidyDef; SUBSIDY_COUNT] = [
         unlock_month: 4,
         min_senate_approval: 48.0,
         scandal_delta: 9.0,
-        senate_delta: -3.0,
+        senate_delta: 4.0,
         tenants_delta: -1.0,
         creatives_delta: 2.0,
         requires_creative_venue: false,
@@ -678,8 +678,8 @@ impl PoliticsState {
         }
 
         let effective_unrest = (input.avg_unrest_pct + self.transient_unrest).clamp(0.0, 100.0);
-        let rent_backlash = (input.avg_rent_eur_sqm - 25.2).max(0.0) * 0.165;
-        let mut d_ref = (effective_unrest - 34.5).max(0.0) * 0.104
+        let rent_backlash = (input.avg_rent_eur_sqm - 23.2).max(0.0) * 0.23;
+        let mut d_ref = (effective_unrest - 32.8).max(0.0) * 0.130
             + rent_backlash
             + u32_to_f32(input.squatted_count) * 2.1
             + u32_to_f32(input.active_protest_count) * 1.9

@@ -195,6 +195,24 @@ function renderGoalChipContent(snap: HudSnapshot, locale: Locale): { readonly ht
     };
   }
 
+  if (snap.phase === "endless") {
+    if (snap.reserve !== undefined && !snap.reserve.annexed) {
+      const lbl = locale === "de" ? "Wahrzeichen umwidmen" : "Rezone Landmark";
+      return {
+        title: `${lbl} · ${netShort}`,
+        html: `<span class="goal-seq">${svgSenate()}</span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span><span class="goal-label">${escapeHtml(lbl)}</span>`,
+      };
+    }
+    const tiers = [1_000_000, 2_500_000, 5_000_000, 10_000_000, 25_000_000];
+    const nextTier = tiers.find((t) => snap.net_worth_eur < t) ?? Math.ceil((snap.net_worth_eur + 5_000_000) / 5_000_000) * 5_000_000;
+    const epct = Math.max(0, Math.min(100, (snap.net_worth_eur / nextTier) * 100));
+    const elbl = formatCompactEur(nextTier, locale);
+    return {
+      title: `${formatCompactEur(snap.net_worth_eur, locale)} / ${elbl} · ${netShort}`,
+      html: `<span class="goal-seq">${svgCrown()}</span><span class="goal-bar-track"><span class="goal-bar-fill" style="width:${epct.toFixed(1)}%"></span></span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span><span class="goal-label tabular">${escapeHtml(elbl)}</span>`,
+    };
+  }
+
   const winTarget = snap.victory_target_eur > 0 ? snap.victory_target_eur : 550_000;
   const winRent = snap.victory_target_rent > 0 ? Math.round(snap.victory_target_rent) : 30;
   const pct = Math.max(0, Math.min(100, (snap.net_worth_eur / winTarget) * 100));
@@ -207,10 +225,11 @@ function renderGoalChipContent(snap: HudSnapshot, locale: Locale): { readonly ht
 
 function renderSpeedRing(progress: number): string {
   const clamped = Math.max(0, Math.min(1, progress));
+  if (clamped < 0.015) return "";
   const offset = (100 - clamped * 100).toFixed(2);
   return `<svg class="speed-ring" viewBox="0 0 48 36" preserveAspectRatio="none" aria-hidden="true">
     <rect class="sr-track" x="1.5" y="1.5" width="45" height="33" rx="5" pathLength="100" vector-effect="non-scaling-stroke"/>
-    <rect class="sr-fg js-month-ring-fg" x="1.5" y="1.5" width="45" height="33" rx="5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${offset}" vector-effect="non-scaling-stroke"/>
+    <rect class="sr-fg js-month-ring-fg" x="1.5" y="1.5" width="45" height="33" rx="5" pathLength="100" stroke-dasharray="100" stroke-dashoffset="${offset}" stroke-linecap="butt" vector-effect="non-scaling-stroke"/>
   </svg>`;
 }
 
@@ -696,12 +715,16 @@ export function renderInspectorHtml(
         })()
       : "";
 
+  const de = locale === "de";
+  const renovateTip = de
+    ? "Modernisierung (§559 BGB): +55 % Miete, −25 % Unterhalt, langsamerer Verschleiß"
+    : "Modernize (§559 BGB): +55% rent, −25% heating/upkeep, slower wear";
   const renovateBtn =
     residential && stage >= 2 && canRenovateKind(b.kind) && !b.luxury && b.condition !== "upgrading"
-      ? `<button type="button" class="btn-secondary insp-btn" data-action="renovate" data-id="${b.id}" ${b.condition !== "normal" || snap.cash_eur < b.renovate_cost_eur ? "disabled" : ""}>
+      ? `<button type="button" class="btn-secondary insp-btn insp-renovate-btn" data-action="renovate" data-id="${b.id}" title="${escapeHtml(renovateTip)}" ${b.condition !== "normal" || snap.cash_eur < b.renovate_cost_eur ? "disabled" : ""}>
           ${svgCrane()}
           <span>${escapeHtml(c.inspector.renovate)}</span>
-          <span class="insp-btn-tag">2×</span>
+          <span class="insp-btn-tag tabular">+55% · −25%€</span>
           <span class="tabular btn-price">${escapeHtml(formatCompactEur(b.renovate_cost_eur, locale))}</span>
         </button>`
       : "";
@@ -709,9 +732,9 @@ export function renderInspectorHtml(
   const tacticChips =
     residential && stage >= 5
       ? `<div class="insp-chips">
-          <button type="button" class="chip-btn${b.furnished ? " is-on" : ""}" data-action="furnished" data-id="${b.id}" title="${escapeHtml(sat.ui.birchStool)}" aria-label="${escapeHtml(sat.ui.birchStool)}" aria-pressed="${b.furnished}">${svgStool()}<span class="tabular">+25%</span></button>
-          <button type="button" class="chip-btn${b.vacation_rental ? " is-on" : ""}" data-action="vacation-rental" data-id="${b.id}" title="${escapeHtml(sat.ui.tourists)}" aria-label="${escapeHtml(sat.ui.tourists)}" ${b.has_oma_erna || b.condition === "squatted" ? "disabled" : ""} aria-pressed="${b.vacation_rental}">${svgSuitcase()}<span class="tabular">+85%</span></button>
-          <button type="button" class="chip-btn${b.heat_throttled ? " is-on" : ""}" data-action="throttle-heat" data-id="${b.id}" title="${escapeHtml(sat.ui.cutHeat)}" aria-label="${escapeHtml(sat.ui.cutHeat)}" ${b.condition === "squatted" ? "disabled" : ""} aria-pressed="${b.heat_throttled}">${svgSnowflake()}<span class="tabular">−50%</span></button>
+          <button type="button" class="chip-btn${b.furnished ? " is-on" : ""}" data-action="furnished" data-id="${b.id}" title="${escapeHtml(sat.ui.birchStool)}" aria-label="${escapeHtml(sat.ui.birchStool)}" aria-pressed="${b.furnished}">${svgStool()}<span>${escapeHtml(de ? "Möbliert" : "Furnish")}</span><small class="tabular">+15%</small></button>
+          <button type="button" class="chip-btn${b.vacation_rental ? " is-on" : ""}" data-action="vacation-rental" data-id="${b.id}" title="${escapeHtml(sat.ui.tourists)}" aria-label="${escapeHtml(sat.ui.tourists)}" ${b.has_oma_erna || b.condition === "squatted" ? "disabled" : ""} aria-pressed="${b.vacation_rental}">${svgSuitcase()}<span>${escapeHtml(de ? "Touris" : "Airbnb")}</span><small class="tabular">+55%</small></button>
+          <button type="button" class="chip-btn${b.heat_throttled ? " is-on" : ""}" data-action="throttle-heat" data-id="${b.id}" title="${escapeHtml(sat.ui.cutHeat)}" aria-label="${escapeHtml(sat.ui.cutHeat)}" ${b.condition === "squatted" ? "disabled" : ""} aria-pressed="${b.heat_throttled}">${svgSnowflake()}<span>${escapeHtml(de ? "Heizung" : "Cut Heat")}</span><small class="tabular">−50%</small></button>
         </div>`
       : "";
 
@@ -754,9 +777,9 @@ export function renderInspectorHtml(
       ${warnings.length > 0 ? `<div class="insp-kiez-row">${warnings.join("")}</div>` : ""}
 
       <div class="insp-stats tabular${residential && stage >= 4 ? " cols-3" : ""}">
-        <div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(c.inspector.monthlyRent)}" aria-label="${escapeHtml(c.inspector.monthlyRent)}">${svgCoin()}<span>${escapeHtml(locale === "de" ? "/Mo" : "/mo")}</span></span><strong class="meta-good">${escapeHtml(formatSignedEur(b.monthly_rent_eur, locale))}</strong></div>
-        <div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(c.inspector.monthlyUpkeep)}" aria-label="${escapeHtml(c.inspector.monthlyUpkeep)}">${svgBank()}<span>${escapeHtml(locale === "de" ? "/Mo" : "/mo")}</span></span><strong class="meta-muted">${escapeHtml(formatEur(b.monthly_upkeep_eur, locale))}</strong></div>
-        ${residential && stage >= 4 ? `<div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(c.inspector.unrest)}" aria-label="${escapeHtml(c.inspector.unrest)}">${svgMegaphone(false)}</span><strong class="${b.unrest >= 60 ? "meta-danger" : ""}">${Math.round(b.unrest)}%</strong></div>` : ""}
+        <div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(c.inspector.monthlyRent)}" aria-label="${escapeHtml(c.inspector.monthlyRent)}">${svgCoin()}<span>${escapeHtml(de ? "Miete" : "Rent")}</span></span><strong class="meta-good">${escapeHtml(formatSignedEur(b.monthly_rent_eur, locale))}</strong></div>
+        <div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(de ? "Vermieter-Anteil nach §2 BetrKV Nebenkosten-Umlage auf belegte Wohnungen" : "Landlord share after §2 BetrKV Nebenkosten pass-through to occupied flats")}" aria-label="${escapeHtml(c.inspector.monthlyUpkeep)}">${svgBank()}<span>${escapeHtml(de ? "Kosten" : "Upkeep")}</span></span><strong class="meta-muted">${escapeHtml(formatEur(b.monthly_upkeep_eur, locale))}</strong></div>
+        ${residential && stage >= 4 ? `<div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(c.inspector.unrest)}" aria-label="${escapeHtml(c.inspector.unrest)}">${svgMegaphone(false)}<span>${escapeHtml(de ? "Unruhe" : "Unrest")}</span></span><strong class="${b.unrest >= 60 ? "meta-danger" : ""}">${Math.round(b.unrest)}%</strong></div>` : ""}
       </div>
 
       ${renderOccupancyConditionBarsHtml(b, stage, locale)}

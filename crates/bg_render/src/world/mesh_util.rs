@@ -527,3 +527,29 @@ pub fn build_beacon_diamond_mesh() -> Mesh {
     mesh.insert_indices(Indices::U32(indices));
     mesh
 }
+
+/// Splits a 1D interval `[start, end]` around every crossing center `[c - pad, c + pad]` so
+/// orthogonal outer horizon curbs and lane markings never intersect or z-fight.
+#[must_use]
+pub fn subtract_crossings(start: f32, end: f32, centers: &[f32], pad: f32) -> Vec<[f32; 2]> {
+    let mut out = vec![[start, end]];
+    for &c in centers {
+        let lo = c - pad;
+        let hi = c + pad;
+        let mut next = Vec::with_capacity(out.len() + 1);
+        for [a, b] in out {
+            if hi <= a || lo >= b {
+                next.push([a, b]);
+            } else {
+                if lo > a + 0.05 {
+                    next.push([a, lo]);
+                }
+                if hi < b - 0.05 {
+                    next.push([hi, b]);
+                }
+            }
+        }
+        out = next;
+    }
+    out
+}

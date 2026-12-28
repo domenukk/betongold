@@ -185,3 +185,59 @@ fn build_ost_platte() -> CityGrid {
     grid.recompute_networks();
     grid
 }
+
+/// Applies deterministic seed-driven neighborhood variation (for `seed != 2027`) so every
+/// fresh run shuffles outer neutral housing mix, facade variants, and bonus lots while
+/// keeping starter `(6, 6)`, immediate neighbors `(7, 6)/(7, 5)`, and civic roads fixed.
+pub fn apply_seed_variation(grid: &mut CityGrid, seed: u64) {
+    if seed == 2027 {
+        return;
+    }
+    let mut rng = crate::core::Xoshiro256PlusPlus::from_seed(crate::core::derive_sub_seed(
+        seed,
+        "bg_grid_var",
+        0,
+    ));
+    for bldg in &mut grid.buildings {
+        let protected = bldg.owner != BuildingOwner::Neutral
+            || (bldg.x == 7 && (bldg.z == 5 || bldg.z == 6))
+            || (bldg.x == 6 && bldg.z == 4);
+        if protected {
+            continue;
+        }
+        bldg.variant = u8::try_from(rng.next_u32() % 3).unwrap_or(0);
+        if matches!(bldg.kind, BuildingKind::Altbau | BuildingKind::Plattenbau) {
+            let roll = rng.next_u32() % 100;
+            if roll < 22 {
+                bldg.kind = BuildingKind::Plattenbau;
+            } else if roll < 44 {
+                bldg.kind = BuildingKind::Altbau;
+            }
+        }
+    }
+    for coord in [
+        TileCoord::new(1, 5),
+        TileCoord::new(13, 4),
+        TileCoord::new(16, 5),
+        TileCoord::new(18, 13),
+        TileCoord::new(4, 14),
+        TileCoord::new(14, 15),
+    ] {
+        if rng.chance(0.45) && grid.check_placement(BuildingKind::Altbau, coord).valid {
+            let kind = match rng.next_u32() % 5 {
+                0 => BuildingKind::Spaeti,
+                1 | 2 => BuildingKind::Plattenbau,
+                _ => BuildingKind::Altbau,
+            };
+            place_neutral(
+                grid,
+                kind,
+                coord.x,
+                coord.z,
+                u8::try_from(rng.next_u32() % 3).unwrap_or(0),
+                false,
+            );
+        }
+    }
+    grid.recompute_networks();
+}

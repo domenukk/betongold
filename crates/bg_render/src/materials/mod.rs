@@ -313,26 +313,24 @@ fn mute_srgb(color: Color, sat_scale: f32, cool_shift: f32, lum_mul: f32) -> Col
 }
 
 fn bright_tint_for_textured_slot(slot: MaterialSlot, spec: MaterialSlotSpec) -> Color {
-    // Rich already-colored 512x512 PBR plates get WHITE (or gentle bright pastel tint for stucco)
-    // so albedo never double-darkens to mud!
+    // Rich, saturated Berlin diorama tints tuned for AgX tonemapping (zero chalky pastel wash).
     match slot {
-        MaterialSlot::RoofClay
-        | MaterialSlot::RoofSlate
-        | MaterialSlot::ConcretePanel
-        | MaterialSlot::FoliageCard => Color::WHITE,
-        MaterialSlot::BrickRed => srgb_u8(224, 162, 144),
-        MaterialSlot::BrickDark => srgb_u8(178, 134, 126),
-        MaterialSlot::StonePlinth => srgb_u8(176, 170, 162),
-        MaterialSlot::PlasterOchre => srgb_u8(224, 197, 151),
-        MaterialSlot::PlasterRose => srgb_u8(218, 174, 165),
-        MaterialSlot::PlasterMint => srgb_u8(180, 204, 187),
-        MaterialSlot::PlasterCream => srgb_u8(222, 216, 204),
-        MaterialSlot::PlasterWhite => srgb_u8(226, 224, 219),
-        MaterialSlot::PlasterMuted => srgb_u8(208, 201, 188),
-        MaterialSlot::PlasterLimestone => srgb_u8(215, 208, 192),
-        MaterialSlot::TrimCream => srgb_u8(252, 248, 238),
-        MaterialSlot::RoofTar => srgb_u8(138, 136, 132),
-        MaterialSlot::WaterBasin => srgb_u8(44, 92, 96),
+        MaterialSlot::ConcretePanel | MaterialSlot::FoliageCard => Color::WHITE,
+        MaterialSlot::RoofClay => srgb_u8(220, 146, 114),
+        MaterialSlot::RoofSlate => srgb_u8(168, 178, 194),
+        MaterialSlot::BrickRed => srgb_u8(208, 114, 90),
+        MaterialSlot::BrickDark => srgb_u8(158, 98, 88),
+        MaterialSlot::StonePlinth => srgb_u8(156, 150, 142),
+        MaterialSlot::PlasterOchre => srgb_u8(236, 190, 118),
+        MaterialSlot::PlasterRose => srgb_u8(224, 154, 136),
+        MaterialSlot::PlasterMint => srgb_u8(152, 198, 166),
+        MaterialSlot::PlasterCream => srgb_u8(230, 218, 194),
+        MaterialSlot::PlasterWhite => srgb_u8(232, 228, 218),
+        MaterialSlot::PlasterMuted => srgb_u8(206, 194, 174),
+        MaterialSlot::PlasterLimestone => srgb_u8(216, 202, 178),
+        MaterialSlot::TrimCream => srgb_u8(248, 240, 224),
+        MaterialSlot::RoofTar => srgb_u8(116, 118, 122),
+        MaterialSlot::WaterBasin => srgb_u8(34, 96, 104),
         _ => Color::linear_rgba(
             spec.base_linear[0],
             spec.base_linear[1],
@@ -419,21 +417,21 @@ fn build_facade_variants(
 
     let mut neutral_base = base.clone();
     let (sat_scale, cool_shift, lum_mul) = match spec.slot {
-        MaterialSlot::TrimCream | MaterialSlot::StonePlinth => (0.45, 0.008, 1.00),
+        MaterialSlot::TrimCream | MaterialSlot::StonePlinth => (0.68, 0.004, 0.98),
         MaterialSlot::BrickRed | MaterialSlot::BrickDark => {
             neutral_base.base_color_texture = Some(hybrid.brick_neutral_albedo.clone());
-            (0.72, 0.006, 0.98)
+            (0.88, 0.004, 0.97)
         }
-        _ => (0.72, 0.008, 1.00),
+        _ => (0.88, 0.004, 0.98),
     };
     neutral_base.base_color = mute_srgb(base.base_color, sat_scale, cool_shift, lum_mul);
 
     let mut u_normal = BerlinFacadeUniforms::default();
     u_normal.warm_fill_color.w = rough_floor;
-    u_normal.style_params = Vec4::new(0.0, 1.15, 0.0, 0.0);
+    u_normal.style_params = Vec4::new(0.0, 1.24, 0.0, 0.0);
     let mut u_neutral = u_normal;
     u_neutral.grain_tint_params.w = 0.0;
-    u_neutral.style_params = Vec4::new(0.42, 1.0, 0.0, 0.0);
+    u_neutral.style_params = Vec4::new(0.12, 1.08, 0.0, 0.0);
     let mut u_weathered = u_normal;
     u_weathered.weather_grime_ao.x = 0.68;
     u_weathered.grain_tint_params.w = 0.14;
@@ -636,33 +634,32 @@ pub fn init_materials_and_meshes_system(
         srgb_u8(108, 120, 108), // muted sage
         srgb_u8(82, 92, 106),   // soft graphite-blue
     ];
-    // Unified muted olive-sage foliage palette (zero jarring neon-yellow vs dark-black contrast).
+    // Rich natural Berlin linden canopy tones (curbing neon-lime while deepening interior contrast).
     let foliage_tints = [
-        srgb_u8(204, 218, 184), // soft sunlit sage-olive
-        srgb_u8(186, 206, 174), // calm linden olive
-        srgb_u8(196, 212, 182), // muted courtyard sage
-        srgb_u8(212, 218, 186), // pale warm moss
+        srgb_u8(152, 186, 122), // sunlit linden green
+        srgb_u8(130, 168, 108), // deep park linden
+        srgb_u8(142, 178, 118), // rich courtyard sage-green
+        srgb_u8(164, 192, 126), // warm crown olive
     ];
     let foliage_opaque = [
-        srgb_u8(108, 126, 88),
-        srgb_u8(92, 114, 78),
-        srgb_u8(102, 120, 86),
-        srgb_u8(116, 130, 92),
+        srgb_u8(78, 112, 66),
+        srgb_u8(66, 98, 58),
+        srgb_u8(74, 106, 64),
+        srgb_u8(88, 118, 70),
     ];
-    // Cohesive softly muted outer-horizon maquette palette (~0.68x saturation: warm-stone,
-    // pale-cream, dusty-sandstone, soft-terracotta, slate).
+    // Warm sunlit outer-horizon Berlin maquette palette matching the richer core district.
     let horizon_plaster_tints = [
-        srgb_u8(218, 208, 190), // warm stone
-        srgb_u8(212, 194, 186), // dusty rose-sandstone
-        srgb_u8(224, 220, 210), // pale cream
-        srgb_u8(196, 206, 196), // soft muted sage
-        srgb_u8(216, 208, 194), // warm limestone
-        srgb_u8(198, 196, 194), // soft warm slate-gray
-        srgb_u8(214, 196, 184), // soft dusty terracotta
+        srgb_u8(226, 206, 172), // warm honey stone
+        srgb_u8(218, 178, 162), // warm Gründerzeit rose
+        srgb_u8(228, 220, 202), // sunlit cream
+        srgb_u8(174, 198, 178), // soft linden sage
+        srgb_u8(218, 202, 178), // warm limestone
+        srgb_u8(192, 192, 196), // cool slate-gray
+        srgb_u8(216, 176, 154), // warm Berlin terracotta
     ];
     let horizon_roof_variants = vec![
         assets.standard.add(StandardMaterial {
-            base_color: srgb_u8(186, 192, 202),
+            base_color: srgb_u8(148, 158, 172),
             base_color_texture: Some(hybrid.roof_slate.albedo.clone()),
             normal_map_texture: Some(hybrid.roof_slate.normal.clone()),
             metallic_roughness_texture: Some(hybrid.roof_slate.roughness.clone()),
@@ -671,7 +668,7 @@ pub fn init_materials_and_meshes_system(
             ..StandardMaterial::default()
         }),
         assets.standard.add(StandardMaterial {
-            base_color: srgb_u8(224, 194, 178),
+            base_color: srgb_u8(212, 146, 114),
             base_color_texture: Some(hybrid.roof_clay.albedo.clone()),
             normal_map_texture: Some(hybrid.roof_clay.normal.clone()),
             metallic_roughness_texture: Some(hybrid.roof_clay.roughness.clone()),
@@ -680,7 +677,7 @@ pub fn init_materials_and_meshes_system(
             ..StandardMaterial::default()
         }),
         assets.standard.add(StandardMaterial {
-            base_color: srgb_u8(198, 172, 158),
+            base_color: srgb_u8(184, 126, 102),
             base_color_texture: Some(hybrid.roof_clay.albedo.clone()),
             normal_map_texture: Some(hybrid.roof_clay.normal.clone()),
             metallic_roughness_texture: Some(hybrid.roof_clay.roughness.clone()),
@@ -690,7 +687,7 @@ pub fn init_materials_and_meshes_system(
         }),
     ];
     let neutral_roof_clay = assets.standard.add(StandardMaterial {
-        base_color: srgb_u8(232, 228, 222),
+        base_color: srgb_u8(214, 156, 128),
         base_color_texture: Some(hybrid.roof_clay_neutral_albedo.clone()),
         normal_map_texture: Some(hybrid.roof_clay.normal.clone()),
         metallic_roughness_texture: Some(hybrid.roof_clay.roughness.clone()),
@@ -699,7 +696,7 @@ pub fn init_materials_and_meshes_system(
         ..StandardMaterial::default()
     });
     let neutral_roof_slate = assets.standard.add(StandardMaterial {
-        base_color: srgb_u8(224, 228, 234),
+        base_color: srgb_u8(168, 178, 192),
         base_color_texture: Some(hybrid.roof_slate_neutral_albedo.clone()),
         normal_map_texture: Some(hybrid.roof_slate.normal.clone()),
         metallic_roughness_texture: Some(hybrid.roof_slate.roughness.clone()),
@@ -708,7 +705,7 @@ pub fn init_materials_and_meshes_system(
         ..StandardMaterial::default()
     });
     let neutral_roof_tar = assets.standard.add(StandardMaterial {
-        base_color: srgb_u8(178, 178, 180),
+        base_color: srgb_u8(142, 144, 148),
         base_color_texture: Some(hybrid.asphalt.albedo.clone()),
         normal_map_texture: Some(hybrid.asphalt.normal.clone()),
         metallic_roughness_texture: Some(hybrid.asphalt.roughness.clone()),
@@ -783,46 +780,46 @@ pub fn init_materials_and_meshes_system(
     let palette = BerlinMaterialPalette {
         ground_asphalt: build_ground_material(
             GroundSurfaceKind::Asphalt,
-            srgb_u8(212, 214, 218),
+            srgb_u8(180, 184, 190),
             &hybrid.asphalt,
             &mut assets.grounds,
         ),
         ground_sidewalk: build_ground_material(
             GroundSurfaceKind::Sidewalk,
-            srgb_u8(228, 224, 216),
+            srgb_u8(216, 208, 196),
             &hybrid.cobble,
             &mut assets.grounds,
         ),
         ground_park: build_ground_material(
             GroundSurfaceKind::ParkGrass,
-            Color::WHITE,
+            srgb_u8(184, 224, 154),
             &hybrid.grass,
             &mut assets.grounds,
         ),
         courtyard_grass: build_ground_material(
             GroundSurfaceKind::ParkGrass,
-            srgb_u8(236, 242, 224),
+            srgb_u8(196, 226, 166),
             &hybrid.grass,
             &mut assets.grounds,
         ),
         ground_apron: build_ground_material(
             GroundSurfaceKind::HorizonApron,
-            srgb_u8(226, 222, 214),
+            srgb_u8(214, 206, 194),
             &hybrid.cobble,
             &mut assets.grounds,
         ),
         park_gravel: assets.standard.add(StandardMaterial {
-            base_color: srgb_u8(242, 236, 222),
+            base_color: srgb_u8(232, 222, 202),
             base_color_texture: Some(hybrid.cobble.albedo.clone()),
             normal_map_texture: Some(hybrid.cobble.normal.clone()),
             perceptual_roughness: 0.88,
             ..StandardMaterial::default()
         }),
-        courtyard_curb: add_pbr(&mut assets.standard, srgb_u8(198, 192, 180), 0.82, 0.0),
-        bench_wood: add_pbr(&mut assets.standard, srgb_u8(142, 99, 64), 0.74, 0.0),
-        riverbed: add_pbr(&mut assets.standard, srgb_u8(22, 34, 36), 0.96, 0.0),
+        courtyard_curb: add_pbr(&mut assets.standard, srgb_u8(186, 178, 164), 0.82, 0.0),
+        bench_wood: add_pbr(&mut assets.standard, srgb_u8(146, 94, 54), 0.72, 0.0),
+        riverbed: add_pbr(&mut assets.standard, srgb_u8(16, 30, 34), 0.96, 0.0),
         embankment_wall: assets.standard.add(StandardMaterial {
-            base_color: srgb_u8(236, 198, 178),
+            base_color: srgb_u8(212, 146, 122),
             base_color_texture: Some(hybrid.brick.albedo.clone()),
             normal_map_texture: Some(hybrid.brick.normal.clone()),
             metallic_roughness_texture: Some(hybrid.brick.roughness.clone()),

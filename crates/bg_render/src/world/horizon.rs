@@ -18,7 +18,10 @@ use crate::{
         spawn_forge_mesh_children,
     },
     world::{
-        mesh_util::{BoxSpec, MeshBatch, clip_rect_outside_playable, spree_bank_span_at_x},
+        mesh_util::{
+            BoxSpec, MeshBatch, clip_rect_outside_playable, spree_bank_span_at_x,
+            subtract_crossings,
+        },
         terrain::StaticRiverEntity,
     },
 };
@@ -51,8 +54,8 @@ const NS_AVENUES_X: [f32; 21] = [
 
 /// World-space `Z` centerlines of continuous east-west Berlin avenues extended to `[-238, +306] m`.
 const EW_AVENUES_Z: [f32; 19] = [
-    -238.0, -206.0, -174.0, -142.0, -110.0, -78.0, -46.0, -16.0, 14.0, 30.0, 54.0, 82.0, 114.0,
-    146.0, 178.0, 210.0, 242.0, 274.0, 306.0,
+    -238.0, -206.0, -174.0, -142.0, -110.0, -78.0, -46.0, -16.0, 14.0, 30.0, 54.0, 96.0, 128.0,
+    160.0, 192.0, 224.0, 256.0, 288.0, 306.0,
 ];
 
 /// Outer horizon north-south bridges.
@@ -269,14 +272,16 @@ fn spawn_continuous_outer_avenues(
     palette: &BerlinMaterialPalette,
 ) {
     let mut asphalt = MeshBatch::with_capacity(1024, 1536);
-    let mut curb = MeshBatch::with_capacity(1024, 1536);
+    let mut curb = MeshBatch::with_capacity(2048, 3072);
     let mut marking = MeshBatch::with_capacity(1024, 1536);
-    let road_y = SIDEWALK_CURB_M * 0.45 + 0.008;
+    let road_y_ns = SIDEWALK_CURB_M * 0.45 + 0.012;
+    let road_y_ew = road_y_ns + 0.006;
     let curb_top = SIDEWALK_CURB_M;
     let road_hw = 1.48_f32;
-    let mark_y = road_y + 0.01;
+    let mark_y_ns = road_y_ns + 0.016;
+    let mark_y_ew = road_y_ew + 0.016;
 
-    // North-south avenues split cleanly around the playable grid & Spree river corridor.
+    // North-south avenues split cleanly around playable grid, Spree river, and EW crossings.
     for &ax in &NS_AVENUES_X {
         let inside_x = (0.0..=WORLD_SIZE_M).contains(&ax);
         let span = spree_bank_span_at_x(ax);
@@ -286,23 +291,25 @@ fn spawn_continuous_outer_avenues(
             vec![[APRON_MIN_M, span.north_z], [span.south_z, APRON_MAX_M]]
         };
         for seg in segments {
-            asphalt.push_top_quad(ax - road_hw, ax + road_hw, seg[0], seg[1], road_y, 2.4);
-            for side in [ax - AVE_HALF_W, ax + road_hw] {
-                curb.push_box_no_bottom(BoxSpec {
-                    min: Vec3::new(side, road_y - 0.02, seg[0]),
-                    max: Vec3::new(side + 0.52, curb_top, seg[1]),
-                    uv_scale: 4.0,
-                });
-            }
-            let mut z = seg[0] + 1.0;
-            while z + 1.6 < seg[1] {
-                marking.push_top_quad(ax - 0.036, ax + 0.036, z, z + 1.4, mark_y, 1.0);
-                z += 4.0;
+            asphalt.push_top_quad(ax - road_hw, ax + road_hw, seg[0], seg[1], road_y_ns, 2.4);
+            for clear in subtract_crossings(seg[0], seg[1], &EW_AVENUES_Z, AVE_HALF_W) {
+                for side in [ax - AVE_HALF_W, ax + road_hw] {
+                    curb.push_box_no_bottom(BoxSpec {
+                        min: Vec3::new(side, road_y_ns - 0.02, clear[0]),
+                        max: Vec3::new(side + 0.52, curb_top, clear[1]),
+                        uv_scale: 4.0,
+                    });
+                }
+                let mut z = clear[0] + 1.0;
+                while z + 1.6 < clear[1] {
+                    marking.push_top_quad(ax - 0.036, ax + 0.036, z, z + 1.4, mark_y_ns, 1.0);
+                    z += 4.0;
+                }
             }
         }
     }
 
-    // East-west avenues split cleanly around the playable grid.
+    // East-west avenues split cleanly around playable grid and NS crossings (zero coplanar curbs/crosses).
     for &az in &EW_AVENUES_Z {
         let inside_z = (0.0..=WORLD_SIZE_M).contains(&az);
         let segments: Vec<[f32; 2]> = if inside_z {
@@ -311,18 +318,20 @@ fn spawn_continuous_outer_avenues(
             vec![[APRON_MIN_M, APRON_MAX_M]]
         };
         for seg in segments {
-            asphalt.push_top_quad(seg[0], seg[1], az - road_hw, az + road_hw, road_y, 2.4);
-            for side in [az - AVE_HALF_W, az + road_hw] {
-                curb.push_box_no_bottom(BoxSpec {
-                    min: Vec3::new(seg[0], road_y - 0.02, side),
-                    max: Vec3::new(seg[1], curb_top, side + 0.52),
-                    uv_scale: 4.0,
-                });
-            }
-            let mut x = seg[0] + 1.0;
-            while x + 1.6 < seg[1] {
-                marking.push_top_quad(x, x + 1.4, az - 0.036, az + 0.036, mark_y, 1.0);
-                x += 4.0;
+            asphalt.push_top_quad(seg[0], seg[1], az - road_hw, az + road_hw, road_y_ew, 2.4);
+            for clear in subtract_crossings(seg[0], seg[1], &NS_AVENUES_X, AVE_HALF_W) {
+                for side in [az - AVE_HALF_W, az + road_hw] {
+                    curb.push_box_no_bottom(BoxSpec {
+                        min: Vec3::new(clear[0], road_y_ns - 0.02, side),
+                        max: Vec3::new(clear[1], curb_top, side + 0.52),
+                        uv_scale: 4.0,
+                    });
+                }
+                let mut x = clear[0] + 1.0;
+                while x + 1.6 < clear[1] {
+                    marking.push_top_quad(x, x + 1.4, az - 0.036, az + 0.036, mark_y_ew, 1.0);
+                    x += 4.0;
+                }
             }
         }
     }

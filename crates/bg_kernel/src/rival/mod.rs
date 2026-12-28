@@ -86,8 +86,9 @@ pub fn summarize_rival(grid: &CityGrid, rival_cash_eur: i64) -> RivalSummary {
     }
 }
 
-/// Candidate south-bank and unclaimed north-bank lots preferred by *`ImmoRex` AG*.
-const RIVAL_LOTS: [TileCoord; 28] = [
+/// Candidate south-bank, east-expansion, unclaimed north-bank, and rezoned reserve lots
+/// preferred by *`ImmoRex` AG*.
+const RIVAL_LOTS: [TileCoord; 36] = [
     TileCoord::new(10, 14),
     TileCoord::new(11, 14),
     TileCoord::new(13, 14),
@@ -106,6 +107,15 @@ const RIVAL_LOTS: [TileCoord; 28] = [
     TileCoord::new(15, 15),
     TileCoord::new(1, 14),
     TileCoord::new(0, 14),
+    // East 20x20 expansion lots & rezoned southern landmark reserve rush (only valid once rezoned!)
+    TileCoord::new(16, 12),
+    TileCoord::new(18, 12),
+    TileCoord::new(16, 4),
+    TileCoord::new(18, 4),
+    TileCoord::new(6, 17),
+    TileCoord::new(10, 17),
+    TileCoord::new(14, 17),
+    TileCoord::new(8, 18),
     // Unclaimed north-bank lots when the player is slow to expand
     TileCoord::new(15, 4),
     TileCoord::new(13, 4),

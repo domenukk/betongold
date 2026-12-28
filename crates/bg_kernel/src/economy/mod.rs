@@ -10,7 +10,7 @@ pub use self::v5::{
     compute_power_stats, step_occupancy_and_condition,
 };
 use self::v5::{
-    FLAG_CITY_PARK, FLAG_CLUB_ADJ, add_radial_flat, compute_spatial_masks,
+    FLAG_CITY_PARK, FLAG_CLUB_ADJ, FLAG_DISTRICT_HEAT, add_radial_flat, compute_spatial_masks,
     compute_willingness_eur_sqm, footprint_mask,
 };
 use crate::{
@@ -563,6 +563,7 @@ fn evaluate_buildings(
             average_tile_unrest(&grid.tiles, bldg.x, bldg.z, bldg.w, bldg.h);
         bldg.local_hype = footprint_hype;
 
+        let mask = footprint_mask(&spatial_masks, bldg);
         let is_player_owned = bldg.owner == BuildingOwner::Player;
         let upkeep = if matches!(bldg.owner, BuildingOwner::Civic) {
             0
@@ -579,7 +580,7 @@ fn evaluate_buildings(
                 },
             )
         } else {
-            compute_building_upkeep(spec.base_upkeep_eur, maint_bps, bldg, ctx)
+            compute_building_upkeep(spec.base_upkeep_eur, maint_bps, bldg, mask, ctx)
         };
         bldg.monthly_upkeep_eur = upkeep;
         if is_player_owned {
@@ -594,7 +595,6 @@ fn evaluate_buildings(
                 .saturating_add(compute_building_asset_value(bldg, footprint_hype));
         }
 
-        let mask = footprint_mask(&spatial_masks, bldg);
         if spec.residential && (mask & FLAG_CITY_PARK) != 0 && is_player_owned {
             acc.asset_value = acc.asset_value.saturating_add(scale_bps(
                 compute_building_asset_value(bldg, footprint_hype),
@@ -630,6 +630,7 @@ fn compute_building_upkeep(
     base_upkeep: i64,
     maint_bps: i64,
     bldg: &Building,
+    spatial_mask: u16,
     ctx: EconomyContext,
 ) -> i64 {
     let slider_bps = if matches!(bldg.kind, BuildingKind::Heizwerk) {
@@ -640,20 +641,46 @@ fn compute_building_upkeep(
     let mut upkeep = scale_bps(base_upkeep, slider_bps);
     if matches!(bldg.owner, BuildingOwner::Player) && ctx.unlock_stage >= 5 {
         let stage_bps = if ctx.unlock_stage >= 6 {
-            20_600
+            21_200
         } else {
-            18_800
+            19_200
         };
         upkeep = scale_bps(upkeep, stage_bps);
     }
+    // Modern insulation, glazing & condensing boiler cut operating upkeep by 25%.
     if bldg.luxury {
-        upkeep = scale_bps(upkeep, 21_500);
+        upkeep = scale_bps(upkeep, 7_500);
+    }
+    // Efficient CHP district heat within Heizwerk radius cuts residential heating bills by 20%
+    // (starter Stage 1-3 municipal grid already assumes baseline heat; Stage 4+ rewards district heat).
+    if bldg.kind.is_residential()
+        && ctx.unlock_stage >= 4
+        && (spatial_mask & FLAG_DISTRICT_HEAT) != 0
+    {
+        upkeep = scale_bps(upkeep, 8_000);
     }
     if bldg.kind.is_superblock() && bldg.courtyard_spec == CourtyardSpec::Concierge {
-        upkeep = scale_bps(upkeep, 15_000);
+        upkeep = scale_bps(upkeep, 14_000);
     }
     if bldg.heat_throttled {
         upkeep = scale_bps(upkeep, 5_000);
+    }
+    // German tenancy law (§2 BetrKV): at 100% occupancy tenants cover recoverable Nebenkosten,
+    // leaving only the landlord's structural maintenance reserve (§535 BGB). Vacant or squatted
+    // units cannot be billed Nebenkosten, so the landlord absorbs up to +80% unrecovered costs!
+    if bldg.kind.is_residential()
+        && matches!(bldg.owner, BuildingOwner::Player)
+        && !matches!(ctx.archetype, Archetype::HonestCoop)
+    {
+        let vacancy_pct = if bldg.condition == BuildingCondition::Squatted {
+            100_i64
+        } else {
+            100_i64.saturating_sub(i64::from(bldg.occupancy_pct.clamp(10, 100)))
+        };
+        if vacancy_pct > 0 {
+            let unrecovered_bps = 10_000_i64.saturating_add(vacancy_pct.saturating_mul(80));
+            upkeep = scale_bps(upkeep, unrecovered_bps);
+        }
     }
     if matches!(bldg.owner, BuildingOwner::Player) && matches!(ctx.archetype, Archetype::HonestCoop)
     {
@@ -698,10 +725,10 @@ fn compute_effective_rate_sqm(
         };
     let mut tier_mult = effective_tier.multiplier();
     if is_player && ctx.archetype == Archetype::RentShark && tier_mult > 1.0 {
-        tier_mult = (tier_mult - 1.0).mul_add(1.18, 1.0);
+        tier_mult = (tier_mult - 1.0).mul_add(1.20, 1.0);
     }
     let lux_mult = if bldg.luxury {
-        1.48 * kiez_mods.luxury_rent_mult
+        1.55 * kiez_mods.luxury_rent_mult
     } else {
         1.0
     };
@@ -753,7 +780,7 @@ fn evaluate_residential(
     bldg: &mut Building,
     footprint_hype: f32,
     footprint_aura_unrest: f32,
-    mask: u8,
+    mask: u16,
     ctx: EconomyContext,
     rates: EvalRates,
     acc: &mut EvalAccum,
@@ -855,7 +882,7 @@ const fn service_multiplier(powered: bool, connected: bool) -> f32 {
 fn compute_total_local_unrest(
     bldg: &Building,
     footprint_aura_unrest: f32,
-    mask: u8,
+    mask: u16,
     is_furnished: bool,
     ctx: EconomyContext,
     rates: EvalRates,
