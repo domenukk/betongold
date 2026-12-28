@@ -1,0 +1,361 @@
+//! Wave 13 achievements, run statistics, courtroom scandal ordering, and loan net-flow tests.
+
+use std::collections::HashSet;
+
+use crate::{
+    AchievementId, Archetype, AudioCue, BuildingKind, BuildingOwner, CourtCaseInput, CourtyardSpec,
+    GamePhase, JudgeQuirk, MarketPhase, RentTier, SimCommand, SimState, TenantGroup, TileCoord,
+    ToolMode, ViewSnapshotMeta, events::build_court_case, ids::BuildingId, load_preset,
+};
+
+fn has_bit(mask: u32, id: AchievementId) -> bool {
+    (mask & id.bit()) != 0
+}
+
+fn step_until_not_playing(state: &mut SimState, max_months: usize) {
+    for _ in 0..max_months {
+        if state.phase != GamePhase::Playing {
+            break;
+        }
+        state.step_fast_month();
+    }
+}
+
+fn assert_core_progression_achievements(state: &mut SimState) {
+    let starter_id = state.grid.building_at(6, 6).unwrap().id.0;
+    let cash_before_hike = state.cash_eur;
+    let _drained = state.drain_audio();
+    state
+        .apply_command(SimCommand::SetRentTier {
+            id: starter_id,
+            tier: RentTier::Greedy,
+        })
+        .unwrap();
+    assert_eq!(state.cash_eur, cash_before_hike);
+    // Stage 1 -> 2 banter emits AdvisorChime; unlocking the achievement emits no extra cue.
+    assert_eq!(
+        state.drain_audio(),
+        vec![AudioCue::RentHike, AudioCue::AdvisorChime]
+    );
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::FirstRentHike
+    ));
+
+    let n76 = state.grid.building_at(7, 6).unwrap().id.0;
+    state
+        .apply_command(SimCommand::BuyNeutral { id: n76 })
+        .unwrap();
+    state
+        .apply_command(SimCommand::SetTool {
+            tool: ToolMode::BuildNeubau,
+        })
+        .unwrap();
+    state
+        .apply_command(SimCommand::TileAction { x: 6, z: 5 })
+        .unwrap();
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::LoopholeBuilder
+    ));
+    assert!(!has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::KiezCollector
+    ));
+
+    state
+        .apply_command(SimCommand::SetTool {
+            tool: ToolMode::BuildCityPark,
+        })
+        .unwrap();
+    state
+        .apply_command(SimCommand::TileAction { x: 4, z: 4 })
+        .unwrap();
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::Greenwashing
+    ));
+
+    // Buy a 5th non-road building so KiezCollector unlocks at 5+.
+    let n46 = state.grid.building_at(4, 6).unwrap().id.0;
+    state.cash_eur = 40_000;
+    state
+        .apply_command(SimCommand::BuyNeutral { id: n46 })
+        .unwrap();
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::KiezCollector
+    ));
+
+    state
+        .apply_command(SimCommand::MergePreviewOrExec {
+            x: 6,
+            z: 6,
+            w: 2,
+            h: 1,
+        })
+        .unwrap();
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::FirstMerge
+    ));
+    assert_eq!(state.achievements.merges_completed, 1);
+
+    let sb_id = state.grid.building_at(6, 6).unwrap().id.0;
+    state
+        .apply_command(SimCommand::SetCourtyardSpec {
+            id: sb_id,
+            spec: CourtyardSpec::Garden,
+        })
+        .unwrap();
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::OatMilkWave
+    ));
+}
+
+fn assert_finance_and_persistence(state: &mut SimState) -> SimState {
+    state.cash_eur = 150_000;
+    state.elapsed_months = 4;
+    state
+        .apply_command(SimCommand::ToggleDecree {
+            decree_id: String::from("moeblierungs_trick"),
+        })
+        .unwrap();
+    state
+        .apply_command(SimCommand::ToggleDecree {
+            decree_id: String::from("moeblierungs_trick"),
+        })
+        .unwrap();
+    assert_eq!(state.achievements.decrees_enacted, 1);
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::Lawmaker
+    ));
+
+    assert!(state.loan_limit_eur >= 10_000);
+    state
+        .apply_command(SimCommand::TakeLoan { amount_eur: 10_000 })
+        .unwrap();
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::Leveraged
+    ));
+    assert!(!has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::DebtFree
+    ));
+    // Holding the loan across one completed month allows DebtFree upon repayment.
+    let expected_income = state.economy.monthly_income_eur.max(0);
+    state.step_fast_month();
+    assert_eq!(state.achievements.loan_months_held, 1);
+    assert_eq!(state.achievements.total_rent_collected_eur, expected_income);
+    assert!(state.achievements.max_rent_cents > 0);
+
+    state
+        .apply_command(SimCommand::RepayLoan { amount_eur: 10_000 })
+        .unwrap();
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::DebtFree
+    ));
+
+    let snap_before = state.build_hud_snapshot(ViewSnapshotMeta::default());
+    assert_eq!(snap_before.run_stats.parks_owned, 1);
+    assert_eq!(snap_before.run_stats.neubau_owned, 1);
+    assert_eq!(snap_before.run_stats.merges_completed, 1);
+    assert_eq!(snap_before.run_stats.decrees_enacted, 1);
+    assert_eq!(snap_before.run_stats.loans_taken, 1);
+    assert_eq!(
+        snap_before.run_stats.total_rent_collected_eur,
+        expected_income
+    );
+    assert!(snap_before.run_stats.max_rent_eur_sqm > 0.0);
+
+    let save = state.export_save_json().unwrap();
+    let mut restored = SimState::import_save_json(&save).unwrap();
+    let snap_after = restored.build_hud_snapshot(ViewSnapshotMeta::default());
+    assert_eq!(snap_after.achievements_mask, snap_before.achievements_mask);
+    assert_eq!(snap_after.run_stats, snap_before.run_stats);
+    restored
+}
+
+fn assert_remaining_and_end_state_achievements(restored: &mut SimState) {
+    restored.subsidies_claimed_total = 1;
+    restored.courts_won = 1;
+    restored.offshore_eur = 100_000;
+    restored.achievements.max_rent_cents = 2_500;
+    let sb_id = restored
+        .grid
+        .try_place_internal(BuildingKind::Superblock2x2, TileCoord::new(0, 0), 0, 0)
+        .unwrap();
+    restored.grid.building_mut(sb_id).unwrap().owner = BuildingOwner::Player;
+    restored
+        .apply_command(SimCommand::SetSpeed { speed: 1 })
+        .unwrap();
+    for id in [
+        AchievementId::GrantHunter,
+        AchievementId::CourtroomStar,
+        AchievementId::SwissBunker,
+        AchievementId::RentShark25,
+        AchievementId::MegaBlock,
+    ] {
+        assert!(has_bit(restored.achievements.unlocked_mask, id), "{id:?}");
+    }
+
+    let mut win_state = load_preset("near_victory").unwrap();
+    win_state.cash_eur = 900_000;
+    win_state.step_fast_month();
+    assert_eq!(win_state.phase, GamePhase::Victory);
+    assert!(has_bit(
+        win_state.achievements.unlocked_mask,
+        AchievementId::BerlinMogul
+    ));
+
+    let mut bank_coop = SimState::new_game(Archetype::HonestCoop, 22);
+    bank_coop.cash_eur = -150_000;
+    step_until_not_playing(&mut bank_coop, 6);
+    assert_eq!(bank_coop.phase, GamePhase::DefeatBankrupt);
+    assert!(has_bit(
+        bank_coop.achievements.unlocked_mask,
+        AchievementId::BankruptSaint
+    ));
+
+    let mut bank_shark = SimState::new_game(Archetype::RentShark, 22);
+    bank_shark.cash_eur = -150_000;
+    step_until_not_playing(&mut bank_shark, 6);
+    assert_eq!(bank_shark.phase, GamePhase::DefeatBankrupt);
+    assert!(!has_bit(
+        bank_shark.achievements.unlocked_mask,
+        AchievementId::BankruptSaint
+    ));
+}
+
+#[test]
+fn wave13_all_16_slugs_unique_and_match_serde() {
+    assert_eq!(AchievementId::ALL.len(), 16);
+    let mut seen_slugs = HashSet::new();
+    let mut seen_bits = 0_u32;
+    for (idx, id) in AchievementId::ALL.into_iter().enumerate() {
+        let expected_bit = 1_u32 << idx;
+        assert_eq!(id.bit(), expected_bit, "wrong bit for {id:?}");
+        assert_eq!(seen_bits & expected_bit, 0, "duplicate bit for {id:?}");
+        seen_bits |= expected_bit;
+
+        let slug = id.slug();
+        assert!(seen_slugs.insert(slug), "duplicate slug {slug}");
+        let serialized = serde_json::to_string(&id).unwrap();
+        assert_eq!(serialized, format!("\"{slug}\""));
+        let round_trip: AchievementId = serde_json::from_str(&serialized).unwrap();
+        assert_eq!(round_trip, id);
+    }
+    assert_eq!(seen_bits, (1_u32 << 16) - 1);
+    assert_eq!(AchievementId::RentShark25.slug(), "rent_shark_25");
+}
+
+#[test]
+fn wave13_achievements_unlock_and_persist_without_sandbox_leak() {
+    let mut state = SimState::new_game(Archetype::RentShark, 2027);
+    assert_eq!(state.achievements.unlocked_mask, 0);
+    assert_core_progression_achievements(&mut state);
+    let mut restored = assert_finance_and_persistence(&mut state);
+    assert_remaining_and_end_state_achievements(&mut restored);
+
+    let mut tenant_state = SimState::new_game(Archetype::RentShark, 2028);
+    let ts_id = tenant_state.grid.building_at(6, 6).unwrap().id.0;
+    tenant_state.unlock_stage = 2;
+    tenant_state
+        .apply_command(SimCommand::SetTenantGroup {
+            id: ts_id,
+            group: TenantGroup::Creatives,
+        })
+        .unwrap();
+    assert!(has_bit(
+        tenant_state.achievements.unlocked_mask,
+        AchievementId::OatMilkWave
+    ));
+
+    let mut sandbox = SimState::new_sandbox(Archetype::RentShark, 99);
+    let sb_house = sandbox.grid.building_at(6, 6).unwrap().id.0;
+    sandbox
+        .apply_command(SimCommand::SetRentTier {
+            id: sb_house,
+            tier: RentTier::Shark,
+        })
+        .unwrap();
+    sandbox
+        .apply_command(SimCommand::MergePreviewOrExec {
+            x: 6,
+            z: 5,
+            w: 2,
+            h: 1,
+        })
+        .unwrap();
+    sandbox.step_fast_month();
+    assert_eq!(sandbox.achievements.unlocked_mask, 0);
+
+    let mut title = SimState::new_title(7);
+    title.offshore_eur = 200_000;
+    title
+        .apply_command(SimCommand::SetSpeed { speed: 1 })
+        .unwrap();
+    assert_eq!(title.achievements.unlocked_mask, 0);
+
+    restored.apply_command(SimCommand::Restart).unwrap();
+    assert_eq!(restored.achievements.unlocked_mask, 0);
+    assert_eq!(restored.achievements.loans_taken, 0);
+    assert_eq!(restored.achievements.merges_completed, 0);
+}
+
+#[test]
+fn wave13_court_legal_scandal_below_inspect_and_loan_updates_net() {
+    let case = build_court_case(
+        "Altbau (6, 6)",
+        CourtCaseInput {
+            building_id: BuildingId(1),
+            senate_approval: 50.0,
+            eigenbedarf_express: false,
+            archetype: Archetype::RentShark,
+            judge_quirk: JudgeQuirk::CharlottenburgLandlord,
+            cousin_claims_used: 0,
+            building_condition_pct: 95,
+        },
+    );
+    let legal = case
+        .claims
+        .iter()
+        .find(|c| c.id == "eigenbedarf_cousin")
+        .unwrap();
+    let inspect = case
+        .claims
+        .iter()
+        .find(|c| c.id == "brandschutz_gutachten")
+        .unwrap();
+    assert!((legal.scandal_delta - 2.0).abs() < f32::EPSILON);
+    assert!((inspect.scandal_delta - 4.0).abs() < f32::EPSILON);
+    assert!(legal.scandal_delta < inspect.scandal_delta);
+
+    let mut state = SimState::new_sandbox(Archetype::RentShark, 404);
+    state.unlock_stage = 4;
+    state.market_phase = MarketPhase::Boom;
+    state.recompute_derived();
+    let before = state.build_hud_snapshot(ViewSnapshotMeta::default());
+    let amount = state.loan_limit_eur.min(20_000);
+    assert!(amount > 0);
+    state
+        .apply_command(SimCommand::TakeLoan { amount_eur: amount })
+        .unwrap();
+    let after_take = state.build_hud_snapshot(ViewSnapshotMeta::default());
+    assert!(after_take.monthly_debt_service_eur > 0);
+    assert_eq!(
+        after_take.monthly_net_eur,
+        before.monthly_net_eur - after_take.monthly_debt_service_eur
+    );
+
+    state
+        .apply_command(SimCommand::RepayLoan { amount_eur: amount })
+        .unwrap();
+    let after_repay = state.build_hud_snapshot(ViewSnapshotMeta::default());
+    assert_eq!(after_repay.monthly_debt_service_eur, 0);
+    assert_eq!(after_repay.monthly_net_eur, before.monthly_net_eur);
+}

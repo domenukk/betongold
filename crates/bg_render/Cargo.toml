@@ -1,0 +1,29 @@
+[package]
+name = "bg_render"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[features]
+default = []
+webgpu = []
+webgl2 = []
+
+[dependencies]
+bg_kernel = { workspace = true }
+bg_forge = { workspace = true }
+bevy = { workspace = true }
+wgsl-tmpl = { workspace = true }
+glam = { workspace = true }
+bytemuck = { workspace = true }
+image = { workspace = true }
+serde = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+naga = { workspace = true }

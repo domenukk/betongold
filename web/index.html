@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-build-version="dev" data-clean-hud="false">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="description" content="BETONGOLD — A satirical Berlin city-builder and rent-empire tycoon." />
+    <meta name="bg-build-version" content="dev" />
+    <title>BETONGOLD — Berlin</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23EAB91C'/%3E%3Ctext x='16' y='23' font-family='sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='%231D1F21'%3EB%3C/text%3E%3C/svg%3E" />
+    <link rel="preload" as="image" href="./art/portrait_hebel.webp?v=dev" fetchpriority="high" />
+    <link rel="stylesheet" href="./styles.css?v=dev" />
+    <link rel="stylesheet" href="./styles_overlays.css?v=dev" />
+    <link rel="stylesheet" href="./styles_v2.css?v=dev" />
+    <link rel="stylesheet" href="./styles_v3.css?v=dev" />
+    <link rel="stylesheet" href="./styles_v4.css?v=dev" />
+    <link rel="stylesheet" href="./styles_v5.css?v=dev" />
+    <link rel="stylesheet" href="./styles_v6.css?v=dev" />
+  </head>
+  <body>
+    <main id="app-shell">
+      <div id="viewport-wrap">
+        <canvas id="betongold-canvas" tabindex="0" aria-label="BETONGOLD 3D Berlin City"></canvas>
+      </div>
+
+      <div id="hud-root" class="hud-root" aria-live="polite">
+        <!-- Stage-1 soft warm radial edge vignette -->
+        <div id="stage1-vignette" class="stage1-vignette" aria-hidden="true"></div>
+
+        <!-- World-space projected overlays (strict GPU translate3d lockstep) -->
+        <svg id="synergy-svg" class="overlay-layer synergy-svg-layer" aria-hidden="true"></svg>
+        <div id="owner-badges" class="overlay-layer owner-badges-layer" aria-label="Building ownership"></div>
+        <div id="merge-hints" class="overlay-layer merge-hints-layer" aria-label="Merge targets"></div>
+        <div id="world-pins" class="world-pins" aria-label="City alerts"></div>
+        <div id="floating-popups" class="floating-popups" aria-hidden="true"></div>
+        <div id="beacon-layer" class="overlay-layer beacon-layer" aria-label="Current target"></div>
+        <div id="hover-tag-layer" class="overlay-layer hover-tag-layer" aria-hidden="true"></div>
+
+        <!-- Floating tile hover preview badge -->
+        <div id="hover-preview" class="hover-preview is-hidden" role="status" aria-hidden="true"></div>
+
+        <!-- Top editorial bar -->
+        <header id="top-bar" class="top-bar is-hidden" role="banner"></header>
+
+        <!-- 1-click financial breakdown popover -->
+        <div id="ledger-popover" class="ledger-popover is-hidden ui-interactive" role="dialog" aria-label="Monthly ledger"></div>
+
+        <!-- 6-step visual progression roadmap popover -->
+        <div id="roadmap-popover" class="roadmap-popover is-hidden ui-interactive" role="dialog" aria-label="Empire roadmap"></div>
+
+        <!-- Auto-fading 2.5s celebratory stage-up fanfare banner -->
+        <div id="stage-banner" class="stage-banner is-hidden" aria-live="polite" aria-hidden="true"></div>
+
+        <!-- Compact visual icon guide popover -->
+        <div id="legend-popover" class="legend-popover is-hidden ui-interactive" role="dialog" aria-label="Icon guide"></div>
+
+        <!-- Achievement unlock ribbon toast -->
+        <div id="achievement-toast" class="achievement-toast is-hidden" aria-live="polite" aria-hidden="true"></div>
+
+        <!-- Interactive bottom-center tutorial coachmark -->
+        <div id="tutorial-coach" class="tutorial-coach is-hidden" aria-live="polite"></div>
+
+        <!-- 3-beat illustrated onboarding intro overlay -->
+        <div id="intro-overlay" class="intro-overlay is-hidden"></div>
+
+        <!-- Reactive advisor banter strip (auto-fades 4.5s) -->
+        <div id="banter-strip" class="banter-strip is-hidden" aria-live="polite"></div>
+
+        <!-- Crisis & protest alert banner -->
+        <section id="crisis-banner" class="crisis-banner is-hidden" aria-label="Active crisis"></section>
+
+        <!-- Toast notifications -->
+        <div id="toast-stack" class="toast-stack" role="log" aria-live="polite"></div>
+
+        <!-- Compact Berlin U-Bahn minimap (bottom-left) -->
+        <div id="minimap-wrap" class="minimap-wrap is-hidden ui-interactive" aria-label="District minimap">
+          <div id="minimap-label" class="minimap-label is-hidden"></div>
+          <div id="minimap-heat-strip" class="minimap-heat-strip" role="group" aria-label="Heatmap overlay"></div>
+          <canvas id="minimap-canvas" class="minimap-canvas" width="148" height="148"></canvas>
+        </div>
+
+        <!-- Right context building inspector -->
+        <aside id="inspector-panel" class="inspector-panel is-hidden" aria-label="Building inspector"></aside>
+
+        <!-- Bottom layout-stable dock + floating build tray -->
+        <nav id="bottom-dock-wrap" class="bottom-dock-wrap is-hidden" aria-label="City tools">
+          <div id="dock-tooltip" class="dock-tooltip is-hidden" role="tooltip"></div>
+          <div id="build-tray" class="build-tray is-hidden" role="menu" aria-label="Build menu"></div>
+          <div id="bottom-dock" class="bottom-dock" role="toolbar" aria-label="Primary tools"></div>
+        </nav>
+
+        <!-- Modal backdrop & exclusive overlay host -->
+        <div id="modal-backdrop" class="modal-backdrop is-hidden" aria-hidden="true">
+          <div id="modal-host" class="modal-host" role="dialog" aria-modal="true"></div>
+        </div>
+
+        <!-- Berliner Miet-Echo newspaper front page (victory / defeat) -->
+        <div id="newspaper-overlay" class="newspaper-overlay is-hidden" role="dialog" aria-modal="true" aria-label="Berliner Miet-Echo"></div>
+
+        <!-- Title screen floating over live animated diorama -->
+        <section id="title-overlay" class="title-overlay is-hidden" aria-label="BETONGOLD Title Screen"></section>
+
+        <!-- Hidden file input for JSON save import -->
+        <input id="save-import-input" type="file" accept="application/json,.json" class="sr-only" />
+      </div>
+
+      <!-- Recovery banner (context loss / boot error) -->
+      <div id="recovery-banner" class="recovery-banner is-hidden" role="alert"></div>
+
+      <!-- Loading curtain (guards all hotkeys while active) -->
+      <div id="loading-curtain" class="loading-curtain" role="status" aria-busy="true">
+        <div class="curtain-inner">
+          <h1 class="curtain-title">BETONGOLD</h1>
+          <p class="curtain-tagline" id="curtain-tagline">Raise the rent. Dodge the Senate.</p>
+          <div class="curtain-progress-track" aria-hidden="true">
+            <div class="curtain-progress-fill" id="curtain-progress-fill"></div>
+          </div>
+          <p class="curtain-status" id="curtain-status">Preparing the district…</p>
+          <p class="curtain-note" id="curtain-note"></p>
+        </div>
+      </div>
+    </main>
+
+    <script type="module" src="./main.js?v=dev"></script>
+  </body>
+</html>

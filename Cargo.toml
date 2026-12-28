@@ -1,0 +1,188 @@
+[workspace]
+resolver = "3"
+members = [
+  "crates/bg_kernel",
+  "crates/bg_forge",
+  "crates/bg_audio",
+  "crates/bg_render",
+  "crates/bg_app",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97.1"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# BETONGOLD 4-Ring crates
+bg_kernel = { path = "crates/bg_kernel" }
+bg_forge = { path = "crates/bg_forge" }
+bg_audio = { path = "crates/bg_audio" }
+bg_render = { path = "crates/bg_render" }
+
+# Portable Bevy 0.20.1 (display backends enabled in bg_app only)
+bevy = { version = "0.20.1", default-features = false, features = [
+  "std",
+  "async_executor",
+  "bevy_asset",
+  "bevy_log",
+  "bevy_state",
+  "default_font",
+  "3d_bevy_render",
+  "2d_bevy_render",
+  "scene",
+  "png",
+  "jpeg",
+  "webp",
+  "smaa_luts",
+  "tonemapping_luts",
+] }
+
+# Pure-Rust audio DSP & typed shader templating stack
+tonband = { version = "=0.2.0", default-features = false, features = [
+  "game-audio",
+  "super-nodes",
+] }
+wgsl-tmpl = "0.2.2"
+naga = { version = "30.0.2", default-features = false, features = ["wgsl-in"] }
+
+# Core math, hashing, serialization, errors, logging, images
+glam = { version = "0.33.12", features = ["serde"] }
+blake3 = { version = "1.8.9", default-features = false }
+bytemuck = { version = "1.25.2", features = ["derive", "must_cast"] }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = { version = "1.0.157" }
+thiserror = "2.0.21"
+tracing = "0.1.44"
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg"] }
+clap = { version = "4.6.10", features = ["derive"] }
+
+# WASM / browser interop (pinned to installed wasm-bindgen-cli 0.2.130)
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3.107"
+console_error_panic_hook = "0.1.7"
+web-sys = { version = "0.3.107", features = [
+  "Document",
+  "Element",
+  "HtmlCanvasElement",
+  "HtmlElement",
+  "Performance",
+  "Window",
+] }
+
+[workspace.lints.rust]
+future_incompatible = { level = "deny", priority = -1 }
+rust_2024_compatibility = { level = "deny", priority = -1 }
+let_underscore = { level = "deny", priority = -1 }
+bad_style = { level = "deny", priority = -1 }
+unsafe_op_in_unsafe_fn = "deny"
+missing_docs = "deny"
+missing_debug_implementations = "deny"
+unused_must_use = "deny"
+unused_lifetimes = "deny"
+unused_qualifications = "deny"
+unused_import_braces = "deny"
+unused_macro_rules = "deny"
+unused_variables = "deny"
+unused_imports = "deny"
+dead_code = "deny"
+trivial_casts = "deny"
+trivial_numeric_casts = "deny"
+explicit_outlives_requirements = "deny"
+non_ascii_idents = "deny"
+unreachable_pub = "deny"
+improper_ctypes = "deny"
+non_shorthand_field_patterns = "deny"
+overflowing_literals = "deny"
+path_statements = "deny"
+patterns_in_fns_without_body = "deny"
+unconditional_recursion = "deny"
+unused_allocation = "deny"
+unused_assignments = "deny"
+unused_comparisons = "deny"
+unused_extern_crates = "deny"
+unused_parens = "deny"
+deprecated = "deny"
+elided_lifetimes_in_paths = "deny"
+unexpected_cfgs = "deny"
+
+[workspace.lints.rustdoc]
+broken_intra_doc_links = "deny"
+private_intra_doc_links = "deny"
+bare_urls = "deny"
+invalid_html_tags = "deny"
+
+[workspace.lints.clippy]
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+derive_partial_eq_without_eq = "deny"
+equatable_if_let = "deny"
+future_not_send = "deny"
+imprecise_flops = "deny"
+iter_with_drain = "deny"
+mutex_integer = "deny"
+needless_collect = "deny"
+or_fun_call = "deny"
+significant_drop_in_scrutinee = "deny"
+significant_drop_tightening = "deny"
+trait_duplication_in_bounds = "deny"
+type_repetition_in_bounds = "deny"
+use_self = "deny"
+useless_let_if_seq = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+todo = "deny"
+unimplemented = "deny"
+unreachable = "deny"
+let_underscore_must_use = "deny"
+float_cmp_const = "deny"
+lossy_float_literal = "deny"
+mem_forget = "deny"
+exit = "deny"
+dbg_macro = "deny"
+print_stdout = "deny"
+print_stderr = "deny"
+undocumented_unsafe_blocks = "deny"
+self_named_module_files = "deny"
+
+[profile.dev]
+opt-level = 0
+debug = 0
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.dev.package.glam]
+opt-level = 2
+
+[profile.perf-dev]
+inherits = "release"
+opt-level = 3
+lto = "off"
+codegen-units = 16
+debug = false
+
+[profile.wasm-fast]
+inherits = "release"
+opt-level = 2
+lto = "off"
+codegen-units = 16
+debug = false
+strip = "symbols"
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+panic = "abort"
+strip = "none"
+
+[profile.wasm-release.package.bg_kernel]
+opt-level = 3
+[profile.wasm-release.package.bg_render]
+opt-level = 3
+[profile.wasm-release.package.bg_audio]
+opt-level = 3

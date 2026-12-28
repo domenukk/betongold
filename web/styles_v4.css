@@ -1,0 +1,1035 @@
+/* BETONGOLD — Wave 11 (CONTRACTS_V5) Deep-Strategy & Synergy Arc Styles
+ * Cohesive with Bauhaus × Berlin U-Bahn enamel palette + #2457a6 cobalt transit blue.
+ * Stage 1 stays untouched; all top-bar chips strictly activate at Stage 4+.
+ */
+
+/* --------------------------------------------------------------------------
+ * 1. Animated SVG Synergy Arcs (0-lag lockstep, behind badges/pins)
+ * ------------------------------------------------------------------------ */
+.synergy-svg-layer {
+  z-index: 12;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+@keyframes bgSynergyFlow {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+.syn-arc-halo {
+  fill: none;
+  stroke: rgba(244, 239, 230, 0.78);
+  stroke-width: 5.5;
+  stroke-linecap: round;
+}
+
+.syn-arc-path {
+  fill: none;
+  stroke-width: 2.6;
+  stroke-dasharray: 7 5;
+  stroke-linecap: round;
+  animation: bgSynergyFlow 0.85s linear infinite;
+}
+
+.syn-arc.is-pos .syn-arc-path { stroke: #4d7c5d; }
+.syn-arc.is-neg .syn-arc-path { stroke: #c23b2b; }
+
+.syn-dot {
+  stroke: var(--paper);
+  stroke-width: 1.4;
+}
+.syn-arc.is-pos .syn-dot { fill: #4d7c5d; }
+.syn-arc.is-neg .syn-dot { fill: #c23b2b; }
+
+.syn-pill-bg {
+  stroke: var(--paper);
+  stroke-width: 1.4;
+  filter: drop-shadow(0 2px 4px rgba(29, 31, 33, 0.25));
+}
+.syn-arc.is-pos .syn-pill-bg { fill: #4d7c5d; }
+.syn-arc.is-neg .syn-pill-bg { fill: #c23b2b; }
+
+.syn-pill-text {
+  fill: var(--paper);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Compact 1-Line SVG Hover Preview Pill (replaces oversized white box)
+ * ------------------------------------------------------------------------ */
+.hover-preview {
+  min-width: 0 !important;
+  max-width: 190px !important;
+  padding: 4px 10px 4px 7px !important;
+  border-radius: 999px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  background: var(--paper-soft);
+  color: var(--ink);
+  box-shadow: var(--shadow-md), 0 0 0 1.5px rgba(29, 31, 33, 0.16) !important;
+}
+.hover-preview .ico {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.hover-preview.is-valid {
+  background: var(--sage-soft);
+  color: var(--ink);
+  box-shadow: var(--shadow-md), 0 0 0 1.5px var(--sage) !important;
+}
+.hover-preview.is-merge {
+  background: var(--yellow-soft);
+  color: var(--ink);
+  box-shadow: var(--shadow-md), 0 0 0 1.5px var(--yellow-deep) !important;
+}
+.hover-preview.is-invalid {
+  background: var(--crimson-soft);
+  color: var(--crimson);
+  box-shadow: var(--shadow-md), 0 0 0 1.5px var(--crimson) !important;
+}
+.hp-pill-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hp-pill-delta {
+  color: var(--sage);
+  font-size: 11px;
+  margin-left: 1px;
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Owner Badge Low-Occupancy Vacancy Indicator (< 65%)
+ * ------------------------------------------------------------------------ */
+.owner-badge-inner.is-low-occ {
+  box-shadow: 0 3px 10px rgba(29, 31, 33, 0.28), 0 0 0 2px #d9822b;
+}
+.owner-occ-dot {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d9822b;
+  border: 1.5px solid var(--paper);
+  pointer-events: none;
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Top Bar Stage 4+ Depth Chips (Market Cycle, Power, Vote Countdown)
+ * ------------------------------------------------------------------------ */
+.top-bar:has(.has-depth) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.top-bar:has(.has-depth) .top-metrics {
+  flex: 0 1 auto;
+  min-width: 0;
+  padding: 0 4px;
+  gap: 1px;
+}
+.top-bar:has(.has-depth) .top-controls {
+  flex: 0 0 auto;
+  gap: 5px;
+}
+.top-bar:has(.has-depth) .top-btn {
+  padding: 0 8px;
+  gap: 4px;
+  font-size: 11.5px;
+}
+.top-bar:has(.has-depth) .goal-wrap {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.top-bar:has(.has-depth) .goal-pill {
+  padding: 0 10px;
+  gap: 5px;
+  max-width: 100%;
+  white-space: nowrap;
+}
+.top-bar:has(.has-depth) .goal-bar-track { width: 46px; }
+.top-bar:has(.has-depth) .goal-label { font-size: 12px; }
+.top-bar:has(.has-depth) .speed-btn { min-width: 30px; padding: 0 5px; }
+
+.top-metrics.has-depth .metric-pill {
+  padding: 0 5px;
+  font-size: 12px;
+  gap: 3px;
+}
+.top-metrics.has-depth .metric-cash-val { font-size: 13.5px; }
+.top-metrics.has-depth .metric-delta-inline { font-size: 11px; }
+.top-metrics.has-depth .metric-unrest { min-width: 50px; gap: 3px; }
+.top-metrics.has-depth .metric-ico .ico { width: 13px; height: 13px; }
+.top-metrics.has-depth .metric-date { min-width: 0; }
+.top-metrics.has-depth .metric-date strong { font-size: 11.5px; }
+
+@keyframes bgPhasePulse {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+.metric-market strong,
+.metric-power strong,
+.metric-vote strong {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.metric-market.is-boom { color: var(--sage); }
+.metric-market.is-bubble { color: var(--yellow-deep); }
+.metric-market.is-hike { color: var(--crimson); }
+.metric-market.is-recession { color: #2457a6; }
+.metric-market.is-phase-pulse {
+  animation: bgPhasePulse 480ms cubic-bezier(0.22, 1, 0.36, 1) 2;
+}
+
+.metric-power.is-calm { color: var(--ink); }
+.metric-power.is-calm .metric-ico { color: var(--yellow-deep); }
+.metric-power.is-warn { color: var(--yellow-deep); }
+.metric-power.is-danger { color: var(--crimson); }
+
+@keyframes bgVotePulse {
+  0%, 100% { background: var(--crimson); box-shadow: 0 0 0 0 rgba(194, 59, 43, 0.6); }
+  55% { background: #a82e20; box-shadow: 0 0 0 6px rgba(194, 59, 43, 0); }
+}
+
+.metric-vote {
+  height: 28px !important;
+  margin: 0 2px;
+  padding: 0 8px !important;
+  border-radius: 999px;
+  background: var(--crimson);
+  color: var(--paper);
+  animation: bgVotePulse 1.35s ease-in-out infinite;
+}
+.metric-vote .metric-ico .ico { width: 13px; height: 13px; color: var(--paper); }
+
+/* --------------------------------------------------------------------------
+ * 5. House Card Depth Controls (Vitals, Willingness, Tenants, Courtyard)
+ * ------------------------------------------------------------------------ */
+.insp-vitals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.vital-chip {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+}
+.vital-head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+}
+.vital-head .ico { width: 13px; height: 13px; }
+.vital-track {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(29, 31, 33, 0.14);
+  overflow: hidden;
+}
+.vital-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 220ms ease;
+}
+.vital-chip.is-good .vital-head { color: var(--sage); }
+.vital-chip.is-good .vital-fill { background: var(--sage); }
+.vital-chip.is-warn .vital-head { color: var(--yellow-deep); }
+.vital-chip.is-warn .vital-fill { background: var(--yellow-deep); }
+.vital-chip.is-danger .vital-head { color: var(--crimson); }
+.vital-chip.is-danger .vital-fill { background: var(--crimson); }
+
+.insp-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.insp-subhead-lbl {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.willing-pill {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  background: var(--paper-2);
+  color: var(--ink-muted);
+}
+.willing-pill.is-good { background: var(--sage-soft); color: var(--sage); }
+.willing-pill.is-warn { background: var(--yellow-soft); color: var(--ink); }
+.willing-pill.is-danger { background: var(--crimson-soft); color: var(--crimson); }
+
+.tenant-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  padding: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-3);
+}
+.tenant-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 6px 3px;
+  border-radius: 2px;
+  background: var(--paper);
+  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.tenant-btn .ico { width: 15px; height: 15px; margin-bottom: 1px; }
+.tenant-btn small { font-size: 9.5px; font-weight: 600; opacity: 0.85; }
+.tenant-btn:hover:not(:disabled) { background: var(--paper-2); color: var(--ink); }
+.tenant-btn.is-active { background: var(--ink); color: var(--paper); }
+.tenant-btn:disabled { opacity: 0.4; }
+
+.spec-price-chip {
+  padding: 1px 6px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  background: var(--paper-3);
+  color: var(--ink);
+}
+.spec-price-chip.is-free {
+  background: var(--sage);
+  color: var(--paper);
+}
+
+.courtyard-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.courtyard-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 3px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  border: 1.5px solid transparent;
+}
+.courtyard-card .ico { width: 16px; height: 16px; }
+.courtyard-card.is-garden .ico { color: var(--sage); }
+.courtyard-card.is-concierge .ico { color: var(--yellow-deep); }
+.courtyard-card.is-lofts .ico { color: var(--ink); }
+.courtyard-card small { font-size: 9px; color: var(--ink-muted); font-weight: 600; }
+.courtyard-card:hover:not(:disabled) { background: var(--paper-3); }
+.courtyard-card.is-active {
+  background: var(--yellow-soft);
+  border-color: var(--ink);
+}
+.courtyard-card:disabled { opacity: 0.42; }
+
+/* --------------------------------------------------------------------------
+ * 6. Senate -> Empire: Market Cycle Strip & Spree-Bank Credit Line
+ * ------------------------------------------------------------------------ */
+.market-strip-card { gap: 6px; padding: 10px 14px; }
+.market-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.market-step {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 5px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--paper);
+  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.market-step .ico { width: 12px; height: 12px; }
+.market-step.is-active.is-boom { background: var(--sage); color: var(--paper); }
+.market-step.is-active.is-bubble { background: var(--yellow); color: var(--ink); }
+.market-step.is-active.is-hike { background: var(--crimson); color: var(--paper); }
+.market-step.is-active.is-recession { background: #2457a6; color: var(--paper); }
+.market-step-arrow {
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+@keyframes bgAprPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(201, 154, 11, 0.7); }
+  55% { box-shadow: 0 0 0 6px rgba(201, 154, 11, 0); }
+}
+
+.bank-apr-pill.is-hike-pulse {
+  background: var(--crimson);
+  color: var(--paper);
+  animation: bgAprPulse 1.25s ease-in-out infinite;
+}
+.bank-interest {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--crimson);
+}
+.bank-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.bank-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 7px 10px;
+  font-size: 12px;
+}
+.bank-btn .ico { width: 13px; height: 13px; }
+
+/* --------------------------------------------------------------------------
+ * 7. Title -> Options & Menu: 3-Scenario Berlin Map Picker
+ * ------------------------------------------------------------------------ */
+.scenario-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.scenario-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.scenario-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  color: var(--ink);
+  border: 1.5px solid transparent;
+  text-align: left;
+}
+.scenario-card:hover { background: var(--paper-3); }
+.scenario-card.is-selected {
+  background: var(--yellow-soft);
+  border-color: var(--ink);
+}
+.scenario-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.scenario-name .ico { width: 13px; height: 13px; color: var(--ink); }
+.scenario-tag {
+  font-size: 10px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.scenario-grid.is-compact .scenario-card {
+  align-items: center;
+  padding: 5px 6px;
+}
+.scenario-grid.is-compact .scenario-name { font-size: 11px; }
+
+/* --------------------------------------------------------------------------
+ * 8. Touch Canvas, Goal Cancel X, Neubau § Badge & Heritage Altbau Pill (#86)
+ * ------------------------------------------------------------------------ */
+#betongold-canvas {
+  touch-action: none;
+}
+
+.goal-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  justify-self: center;
+}
+.goal-cancel-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: var(--crimson);
+  color: var(--paper);
+  border: 2px solid var(--paper);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-md);
+  transition: transform 120ms ease, background-color 120ms ease;
+}
+.goal-cancel-btn:hover {
+  background: var(--ink);
+  transform: scale(1.08);
+}
+.goal-cancel-btn .ico { width: 15px; height: 15px; }
+
+.build-tile {
+  position: relative;
+}
+.build-tile-badge {
+  position: absolute;
+  top: 3px;
+  right: 4px;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: var(--sage);
+  color: var(--paper);
+  font-family: var(--font-serif);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.insp-heritage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--yellow-soft);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.insp-heritage-pill .ico { width: 11px; height: 11px; color: var(--yellow-deep); }
+
+.insp-capfree-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--sage-soft);
+  color: var(--sage);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* --------------------------------------------------------------------------
+ * 9. Thematic 28px SVG Badges on Senate Grants & Decrees (#86)
+ * ------------------------------------------------------------------------ */
+.policy-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+}
+.policy-row .policy-info {
+  flex: 1;
+  min-width: 0;
+}
+.policy-ico-badge {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid rgba(29, 31, 33, 0.12);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.policy-ico-badge .ico { width: 22px; height: 22px; }
+.policy-row.is-active-row .policy-ico-badge {
+  background: var(--yellow);
+  border-color: var(--ink);
+}
+.chip-num.chip-ico {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.chip-num.chip-ico .ico { width: 12px; height: 12px; }
+
+/* --------------------------------------------------------------------------
+ * 10. Zwangsversteigerung (Live Auction) Mini-Modal (#86)
+ * ------------------------------------------------------------------------ */
+.modal-auction {
+  width: min(390px, calc(100vw - 24px));
+}
+.auction-header {
+  background: var(--yellow-soft);
+}
+.auction-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+.auction-kicker .ico { width: 18px; height: 18px; color: var(--crimson); }
+.auction-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  text-align: center;
+}
+.auction-addr {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.auction-duel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+}
+.auction-side {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  background: var(--paper-2);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  opacity: 0.68;
+}
+.auction-side.is-leading {
+  opacity: 1;
+  background: var(--yellow-soft);
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.auction-vs {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.auction-price-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px;
+  border-radius: var(--radius-md);
+  background: var(--ink);
+  color: var(--yellow);
+}
+.auction-bid {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.05;
+}
+.auction-leader {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--paper);
+  opacity: 0.9;
+}
+.auction-timer-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.auction-timer-row .meter-track { flex: 1; }
+.auction-time {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+.auction-actions {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 8px;
+}
+.auction-bid-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 14px;
+}
+.auction-bid-btn .ico { width: 16px; height: 16px; }
+.auction-pass-btn { min-height: 44px; font-size: 14px; }
+
+/* --------------------------------------------------------------------------
+ * 11. Mobile-Friendly Responsive Layout (<= 768px, >= 44px touch targets)
+ * ------------------------------------------------------------------------ */
+@media (max-width: 768px) {
+  .top-bar,
+  .top-bar:has(.has-depth) {
+    display: grid;
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+    grid-template-columns: 1fr auto;
+    grid-template-rows: auto auto;
+  }
+  .top-metrics {
+    grid-column: 1 / -1;
+    width: 100%;
+    height: auto;
+    min-height: 40px;
+    flex-wrap: wrap;
+    padding: 4px 6px;
+    gap: 2px 4px;
+  }
+  .top-metrics .metric-pill {
+    height: 30px;
+    padding: 0 6px;
+    font-size: 12.5px;
+  }
+  .goal-wrap { justify-self: start; }
+  .goal-cancel-btn { width: 44px; height: 44px; }
+  .top-controls { justify-self: end; gap: 4px; }
+  .speed-btn,
+  .top-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 8px;
+  }
+  .top-btn span { display: none; }
+  .dock-btn {
+    min-width: 56px;
+    min-height: 48px;
+  }
+  .build-tray {
+    max-width: calc(100vw - 16px);
+    overflow-x: auto;
+  }
+  .build-tile {
+    min-width: 66px;
+    min-height: 58px;
+    flex-shrink: 0;
+  }
+  .inspector-panel {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: 72px;
+    width: auto;
+    max-height: 48vh;
+  }
+  .seg-btn,
+  .tenant-btn,
+  .courtyard-card,
+  .chip-btn,
+  .bank-btn {
+    min-height: 44px;
+  }
+  .minimap-wrap { display: none; }
+  .modal-sheet {
+    width: calc(100vw - 16px) !important;
+    max-height: 86vh;
+  }
+  .scenario-grid { grid-template-columns: 1fr; }
+}
+
+/* --------------------------------------------------------------------------
+ * 12. Always-Visible Win/Lose Gauges, Ledger Popover, Rent Chips & Saves (#88)
+ * ------------------------------------------------------------------------ */
+.metric-cash-btn {
+  border-radius: var(--radius-sm);
+  transition: background-color 120ms ease;
+}
+.metric-cash-btn:hover,
+.metric-cash-btn.is-open {
+  background: var(--paper-2);
+}
+
+.metric-gauge {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 5px;
+  min-width: 60px !important;
+}
+.metric-gauge-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 30px;
+}
+.metric-gauge-stack strong {
+  font-size: 11.5px;
+  line-height: 1;
+}
+.metric-gauge .ref-track {
+  height: 3.5px;
+}
+.ref-fill.is-gold,
+.meter-fill.is-gold {
+  background: var(--yellow-deep);
+}
+.metric-ico-crown .ico { width: 15px; height: 15px; color: var(--yellow); }
+
+@keyframes bgUnrestBump {
+  0% { transform: scale(1); background: transparent; }
+  30% { transform: scale(1.12); background: var(--crimson-soft); border-radius: var(--radius-sm); }
+  100% { transform: scale(1); background: transparent; }
+}
+.metric-unrest.is-unrest-pulse {
+  animation: bgUnrestBump 520ms cubic-bezier(0.22, 1, 0.36, 1) 2;
+}
+
+.top-metrics.has-depth .metric-gauge { min-width: 50px !important; gap: 3px; }
+.top-metrics.has-depth .metric-gauge-stack { min-width: 24px; }
+.top-metrics.has-depth .metric-gauge-stack strong { font-size: 10.5px; }
+
+.ledger-popover {
+  position: fixed;
+  top: 64px;
+  left: 14px;
+  width: min(296px, calc(100vw - 28px));
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--paper-soft);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-lg), inset 0 3px 0 var(--yellow);
+  z-index: 36;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.ledger-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+}
+.ledger-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+}
+.ledger-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ledger-row.is-total {
+  padding-top: 5px;
+  border-top: 1px solid var(--paper-3);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+}
+.ledger-row .is-good { color: var(--sage); }
+.ledger-row .is-danger { color: var(--crimson); }
+.ledger-row .is-muted { color: var(--ink-muted); }
+
+.ledger-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  padding: 7px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  text-align: center;
+}
+.ledger-stats span {
+  display: block;
+  font-size: 10px;
+  color: var(--ink-muted);
+}
+.ledger-stats strong {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+
+.ledger-gauges {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.ledger-gauge-row {
+  display: grid;
+  grid-template-columns: 52px 1fr auto;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.lg-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.lg-lbl .ico { width: 12px; height: 12px; }
+.lg-lbl .ico-crown { color: var(--yellow); }
+.lg-val { color: var(--ink-muted); white-space: nowrap; }
+
+/* Rent button instant impact micro-chips */
+.rent-delta-val {
+  font-weight: 700;
+  font-size: 10px;
+}
+.rent-impact-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  margin-top: 2px;
+}
+.rent-chip {
+  padding: 0 3.5px;
+  border-radius: 3px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.35;
+  background: rgba(29, 31, 33, 0.08);
+  color: var(--ink);
+}
+.rent-chip.is-good { background: var(--sage-soft); color: var(--sage); }
+.rent-chip.is-warn { background: var(--yellow-soft); color: var(--ink); }
+.rent-chip.is-danger { background: var(--crimson-soft); color: var(--crimson); }
+.seg-btn.is-active .rent-chip {
+  background: rgba(244, 239, 230, 0.22);
+  color: currentColor;
+}
+.seg-btn.is-active.seg-greedy .rent-chip {
+  background: rgba(29, 31, 33, 0.14);
+}
+.seg-control.seg-4 .rent-chip { font-size: 8px; padding: 0 2px; }
+
+.insp-boost-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+.insp-boost-hint .ico { width: 13px; height: 13px; }
+
+/* 3-slot manual Save / Load rows in Menu */
+.save-slots-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-bottom: 8px;
+}
+.save-slot-row {
+  display: grid;
+  grid-template-columns: 26px 1fr auto auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+}
+.save-slot-num {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  text-align: center;
+}
+.save-slot-meta {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.save-slot-meta.is-empty {
+  color: var(--ink-soft);
+  font-style: italic;
+  font-weight: 400;
+}
+.btn-slot {
+  padding: 4px 8px;
+  font-size: 11px;
+  min-height: 28px;
+}
+
+/* Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  .syn-arc-path,
+  .metric-vote,
+  .metric-market.is-phase-pulse,
+  .metric-unrest.is-unrest-pulse,
+  .bank-apr-pill.is-hike-pulse {
+    animation: none !important;
+  }
+}

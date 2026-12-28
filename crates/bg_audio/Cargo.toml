@@ -1,0 +1,24 @@
+[package]
+name = "bg_audio"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "bg_audio_dump"
+path = "src/bin/bg_audio_dump.rs"
+required-features = ["cli"]
+
+[features]
+default = []
+cli = ["dep:clap"]
+
+[dependencies]
+tonband = { workspace = true }
+thiserror = { workspace = true }
+serde = { workspace = true }
+clap = { workspace = true, optional = true }

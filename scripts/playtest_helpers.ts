@@ -1,0 +1,664 @@
+import { spawn, type ChildProcess } from "node:child_process";
+import { existsSync, writeFileSync } from "node:fs";
+import { request as httpRequest } from "node:http";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+export interface PlaytestOptions {
+  readonly dir: string;
+  readonly outDir: string;
+  readonly timeoutMs: number;
+  readonly chromeBin: string;
+}
+
+export interface CdpResponse {
+  readonly id?: number;
+  readonly result?: Record<string, unknown>;
+  readonly error?: { readonly message?: string };
+  readonly method?: string;
+  readonly params?: Record<string, unknown>;
+}
+
+export interface UiSummaryLike {
+  readonly stage: number;
+  readonly visibleDockButtons: readonly string[];
+  readonly visibleTopButtons: readonly string[];
+  readonly unlabeledButtons: readonly string[];
+  readonly goalText: string;
+  readonly modal: string | null;
+  readonly tickerVisible: boolean;
+  readonly minimapVisible: boolean;
+  readonly cash: number;
+  readonly monthlyNet: number;
+  readonly playerBuildings: number;
+  readonly phase: string | null;
+  readonly maxDilemmaWords: number;
+}
+
+export interface CheckResult {
+  readonly name: string;
+  readonly ok: boolean;
+  readonly detail: string;
+}
+
+export const TICKS_PER_MONTH = 960;
+export const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = existsSync(join(resolve(SCRIPT_DIR, ".."), "Cargo.toml"))
+  ? resolve(SCRIPT_DIR, "..")
+  : resolve(SCRIPT_DIR, "..", "..");
+
+export function parseArgs(argv: readonly string[]): PlaytestOptions {
+  let dir = join(REPO_ROOT, "dist", "web");
+  let outDir = join(REPO_ROOT, "dist", "playtest");
+  let timeoutMs = 35_000;
+  let chromeBin = "/usr/bin/google-chrome";
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === "--dir" && argv[i + 1] !== undefined) {
+      dir = resolve(argv[i + 1] ?? dir);
+      i += 1;
+    } else if (arg === "--out-dir" && argv[i + 1] !== undefined) {
+      outDir = resolve(argv[i + 1] ?? outDir);
+      i += 1;
+    } else if (arg === "--timeout-ms" && argv[i + 1] !== undefined) {
+      timeoutMs = Math.max(8_000, Number(argv[i + 1]) || timeoutMs);
+      i += 1;
+    } else if (arg === "--chrome" && argv[i + 1] !== undefined) {
+      chromeBin = argv[i + 1] ?? chromeBin;
+      i += 1;
+    } else if (arg === "-h" || arg === "--help") {
+      console.log(
+        "Usage: node scripts/playtest_e2e.ts [--dir dist/web] [--out-dir dist/playtest] [--timeout-ms 35000] [--chrome /usr/bin/google-chrome]",
+      );
+      process.exit(0);
+    }
+  }
+  return { dir, outDir, timeoutMs, chromeBin };
+}
+
+export function sleep(ms: number): Promise<void> {
+  return new Promise((resolveFn) => {
+    setTimeout(resolveFn, ms);
+  });
+}
+
+export async function terminateChild(proc: ChildProcess): Promise<void> {
+  if (proc.exitCode !== null) return;
+  await new Promise<void>((resolveFn) => {
+    const timer = setTimeout(() => {
+      proc.kill("SIGKILL");
+      resolveFn();
+    }, 2_000);
+    proc.on("exit", () => {
+      clearTimeout(timer);
+      resolveFn();
+    });
+    proc.kill("SIGTERM");
+  });
+}
+
+export function fetchJson(url: string, method: "GET" | "PUT" = "GET"): Promise<unknown> {
+  return new Promise((resolveFn, rejectFn) => {
+    const req = httpRequest(url, { method }, (res) => {
+      const chunks: Uint8Array[] = [];
+      res.on("data", (chunk) => {
+        chunks.push(typeof chunk === "string" ? Buffer.from(chunk, "utf8") : chunk);
+      });
+      res.on("end", () => {
+        try {
+          const text = Buffer.concat(chunks).toString("utf8");
+          if (text.length === 0 || (!text.startsWith("{") && !text.startsWith("["))) {
+            resolveFn(text);
+            return;
+          }
+          resolveFn(JSON.parse(text));
+        } catch (err: unknown) {
+          rejectFn(err);
+        }
+      });
+      res.on("error", rejectFn);
+    });
+    req.on("error", rejectFn);
+    req.end();
+  });
+}
+
+export class CdpClient {
+  private readonly ws: InstanceType<typeof WebSocket>;
+  private nextId = 1;
+  private readonly pending = new Map<
+    number,
+    { resolve: (v: Record<string, unknown>) => void; reject: (e: Error) => void }
+  >();
+  private readonly listeners = new Map<string, ((params: Record<string, unknown>) => void)[]>();
+
+  private constructor(ws: InstanceType<typeof WebSocket>) {
+    this.ws = ws;
+    ws.addEventListener("message", (ev) => {
+      const raw = typeof ev.data === "string" ? ev.data : String(ev.data);
+      let msg: CdpResponse;
+      try {
+        msg = JSON.parse(raw) as CdpResponse;
+      } catch (err: unknown) {
+        console.warn("[playtest_e2e] Malformed CDP message:", err);
+        return;
+      }
+      if (typeof msg.id === "number") {
+        const entry = this.pending.get(msg.id);
+        if (entry !== undefined) {
+          this.pending.delete(msg.id);
+          if (msg.error !== undefined) {
+            entry.reject(new Error(msg.error.message ?? "CDP error"));
+          } else {
+            entry.resolve(msg.result ?? {});
+          }
+        }
+      } else if (typeof msg.method === "string") {
+        const cbs = this.listeners.get(msg.method);
+        if (cbs !== undefined) {
+          const params = msg.params ?? {};
+          for (const cb of cbs) cb(params);
+        }
+      }
+    });
+  }
+
+  public static connect(wsUrl: string): Promise<CdpClient> {
+    return new Promise((resolveFn, rejectFn) => {
+      const ws = new WebSocket(wsUrl);
+      let settled = false;
+      ws.addEventListener("open", () => {
+        if (!settled) {
+          settled = true;
+          resolveFn(new CdpClient(ws));
+        }
+      });
+      ws.addEventListener("error", (ev) => {
+        if (!settled) {
+          settled = true;
+          rejectFn(new Error(`CDP WebSocket error: ${String(ev)}`));
+        }
+      });
+    });
+  }
+
+  public on(method: string, cb: (params: Record<string, unknown>) => void): void {
+    const existing = this.listeners.get(method) ?? [];
+    existing.push(cb);
+    this.listeners.set(method, existing);
+  }
+
+  public send(
+    method: string,
+    params: Readonly<Record<string, unknown>> = {},
+  ): Promise<Record<string, unknown>> {
+    const id = this.nextId;
+    this.nextId += 1;
+    return new Promise((resolveFn, rejectFn) => {
+      this.pending.set(id, { resolve: resolveFn, reject: rejectFn });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+
+  public async evalValue(expression: string): Promise<unknown> {
+    const res = await this.send("Runtime.evaluate", {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    const exc = res["exceptionDetails"] as { readonly text?: string } | undefined;
+    if (exc !== undefined) {
+      throw new Error(`JS evaluation error: ${exc.text ?? "unknown"}`);
+    }
+    const inner = res["result"] as { readonly value?: unknown } | undefined;
+    return inner?.value;
+  }
+
+  public async moveMouse(x: number, y: number): Promise<void> {
+    await this.send("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      x: Math.round(x),
+      y: Math.round(y),
+      buttons: 0,
+    });
+  }
+
+  public async clickMouse(x: number, y: number): Promise<void> {
+    const rx = Math.round(x);
+    const ry = Math.round(y);
+    await this.send("Input.dispatchMouseEvent", {
+      type: "mouseMoved",
+      x: rx,
+      y: ry,
+      buttons: 0,
+    });
+    await sleep(60);
+    await this.send("Input.dispatchMouseEvent", {
+      type: "mousePressed",
+      x: rx,
+      y: ry,
+      button: "left",
+      buttons: 1,
+      clickCount: 1,
+    });
+    await sleep(40);
+    await this.send("Input.dispatchMouseEvent", {
+      type: "mouseReleased",
+      x: rx,
+      y: ry,
+      button: "left",
+      buttons: 0,
+      clickCount: 1,
+    });
+  }
+
+  public async pressKey(key: string, code: string, windowsVirtualKeyCode: number): Promise<void> {
+    await this.send("Input.dispatchKeyEvent", {
+      type: "keyDown",
+      key,
+      code,
+      windowsVirtualKeyCode,
+      nativeVirtualKeyCode: windowsVirtualKeyCode,
+    });
+    await sleep(30);
+    await this.send("Input.dispatchKeyEvent", {
+      type: "keyUp",
+      key,
+      code,
+      windowsVirtualKeyCode,
+      nativeVirtualKeyCode: windowsVirtualKeyCode,
+    });
+  }
+
+  public async wheel(x: number, y: number, deltaY: number): Promise<void> {
+    await this.send("Input.dispatchMouseEvent", {
+      type: "mouseWheel",
+      x,
+      y,
+      deltaX: 0,
+      deltaY,
+    });
+  }
+
+  public async screenshot(path: string): Promise<void> {
+    const res = await this.send("Page.captureScreenshot", { format: "png" });
+    const data = res["data"];
+    if (typeof data !== "string" || data.length === 0) {
+      throw new Error("Empty screenshot payload from CDP");
+    }
+    writeFileSync(path, Buffer.from(data, "base64"));
+  }
+
+  public close(): void {
+    this.ws.close();
+  }
+}
+
+export function attachErrorCollectors(
+  cdp: CdpClient,
+  consoleErrors: string[],
+  pageErrors: string[],
+  httpErrors: string[],
+): void {
+  cdp.on("Runtime.consoleAPICalled", (params) => {
+    if (params["type"] === "error") {
+      const args = Array.isArray(params["args"]) ? params["args"] : [];
+      const text = args
+        .map((a) => {
+          const rec = a as { readonly value?: unknown; readonly description?: string };
+          return rec.description ?? String(rec.value ?? "");
+        })
+        .join(" ");
+      consoleErrors.push(text);
+    }
+  });
+  cdp.on("Runtime.exceptionThrown", (params) => {
+    const details = params["exceptionDetails"] as
+      | { readonly text?: string; readonly exception?: { readonly description?: string } }
+      | undefined;
+    pageErrors.push(details?.exception?.description ?? details?.text ?? "Uncaught exception");
+  });
+  cdp.on("Network.responseReceived", (params) => {
+    const resp = params["response"] as { readonly status?: number; readonly url?: string } | undefined;
+    if ((resp?.status ?? 0) >= 400) {
+      httpErrors.push(`${resp?.status ?? 0} ${resp?.url ?? ""}`);
+    }
+  });
+}
+
+export async function startServer(
+  dir: string,
+): Promise<{ readonly proc: ChildProcess; readonly port: number }> {
+  const serveJs = join(SCRIPT_DIR, "serve.js");
+  const serveEntry = existsSync(serveJs) ? serveJs : join(SCRIPT_DIR, "serve.ts");
+  const proc = spawn(process.execPath, [serveEntry, "--port", "0", "--dir", dir], {
+    cwd: REPO_ROOT,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+
+  const port = await new Promise<number>((resolveFn, rejectFn) => {
+    let buf = "";
+    const timer = setTimeout(() => {
+      rejectFn(new Error("Timed out waiting for serve.ts port"));
+    }, 8_000);
+    proc.stdout?.on("data", (chunk) => {
+      buf += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+      const match = buf.match(/http:\/\/[^:\s]+:(\d+)\//);
+      if (match !== null && match[1] !== undefined) {
+        clearTimeout(timer);
+        resolveFn(Number(match[1]));
+      }
+    });
+    proc.stderr?.on("data", (chunk) => {
+      console.warn("[serve stderr]", String(chunk).trim());
+    });
+    proc.on("exit", (code) => {
+      clearTimeout(timer);
+      rejectFn(new Error(`serve.ts exited early with code ${String(code)}`));
+    });
+  });
+  return { proc, port };
+}
+
+export async function startChrome(
+  chromeBin: string,
+  userDataDir: string,
+): Promise<{ readonly proc: ChildProcess; readonly debugPort: number }> {
+  const args = [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    "--no-proxy-server",
+    "--ozone-platform=headless",
+    "--disable-dev-shm-usage",
+    "--use-gl=angle",
+    "--use-angle=swiftshader",
+    "--enable-unsafe-swiftshader",
+    "--ignore-gpu-blocklist",
+    "--no-first-run",
+    "--no-default-browser-check",
+    "--window-size=1280,720",
+    `--user-data-dir=${userDataDir}`,
+    "about:blank",
+  ];
+  const proc = spawn(chromeBin, args, { stdio: ["ignore", "pipe", "pipe"] });
+  const debugPort = await new Promise<number>((resolveFn, rejectFn) => {
+    let buf = "";
+    const timer = setTimeout(() => {
+      rejectFn(new Error("Timed out waiting for Chrome DevTools endpoint"));
+    }, 12_000);
+    proc.stderr?.on("data", (chunk) => {
+      buf += typeof chunk === "string" ? chunk : Buffer.from(chunk).toString("utf8");
+      const match = buf.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)\//);
+      if (match !== null && match[1] !== undefined) {
+        clearTimeout(timer);
+        resolveFn(Number(match[1]));
+      }
+    });
+    proc.on("exit", (code) => {
+      clearTimeout(timer);
+      rejectFn(new Error(`Chrome exited early (${String(code)}): ${buf.slice(-400)}`));
+    });
+  });
+  return { proc, debugPort };
+}
+
+export async function getSummary(cdp: CdpClient): Promise<UiSummaryLike | null> {
+  const val = await cdp.evalValue(`(() => {
+    const api = window.__BETONGOLD__;
+    if (!api) return null;
+    api.pollForce();
+    return api.getUiSummary();
+  })()`);
+  return (val as UiSummaryLike | null) ?? null;
+}
+
+export async function waitForCondition(
+  cdp: CdpClient,
+  expr: string,
+  maxMs: number,
+): Promise<boolean> {
+  const deadline = Date.now() + maxMs;
+  while (Date.now() < deadline) {
+    const ok = await cdp.evalValue(`(() => {
+      const api = window.__BETONGOLD__;
+      if (api) api.pollForce();
+      return Boolean(${expr});
+    })()`);
+    if (ok === true) return true;
+    await sleep(160);
+  }
+  return false;
+}
+
+export async function clickSelector(cdp: CdpClient, selector: string): Promise<boolean> {
+  const ok = await cdp.evalValue(`(() => {
+    const el = document.querySelector(${JSON.stringify(selector)});
+    if (el instanceof HTMLElement) { el.click(); return true; }
+    return false;
+  })()`);
+  return ok === true;
+}
+
+export async function runMobileViewportCheck(
+  debugPort: number,
+  baseUrl: string,
+  outDir: string,
+  timeoutMs: number,
+): Promise<{ readonly check: CheckResult; readonly screenshots: readonly string[] }> {
+  const mTarget = (await fetchJson(
+    `http://127.0.0.1:${debugPort}/json/new?about:blank`,
+    "PUT",
+  )) as { readonly id?: string; readonly webSocketDebuggerUrl?: string };
+  if (typeof mTarget.webSocketDebuggerUrl !== "string") {
+    return {
+      check: { name: "mobile_viewport_390x844", ok: false, detail: "Could not open mobile target" },
+      screenshots: [],
+    };
+  }
+  const cdp = await CdpClient.connect(mTarget.webSocketDebuggerUrl);
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+  const httpErrors: string[] = [];
+  const shots: string[] = [];
+  try {
+    await cdp.send("Page.enable");
+    await cdp.send("Runtime.enable");
+    await cdp.send("Network.enable");
+    await cdp.send("Emulation.setDeviceMetricsOverride", {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 2,
+      mobile: true,
+      screenWidth: 390,
+      screenHeight: 844,
+    });
+    await cdp.send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 5 });
+    attachErrorCollectors(cdp, consoleErrors, pageErrors, httpErrors);
+
+    await cdp.send("Page.navigate", { url: `${baseUrl}?renderer=webgl2&skip_intro=1` });
+    const ready = await waitForCondition(
+      cdp,
+      `window.__BETONGOLD__?.ready && !window.__BETONGOLD__?.curtainActive`,
+      timeoutMs,
+    );
+    if (!ready) {
+      return {
+        check: { name: "mobile_viewport_390x844", ok: false, detail: "mobile boot timeout" },
+        screenshots: shots,
+      };
+    }
+    await sleep(250);
+    const titleOverflow = (await cdp.evalValue(`(() => {
+      const panel = document.querySelector(".title-panel");
+      const r = panel ? panel.getBoundingClientRect() : null;
+      return {
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+        panelH: r ? Math.round(r.height) : 0,
+        innerH: window.innerHeight,
+        personaChips: document.querySelectorAll(".title-persona-chip").length,
+      };
+    })()`)) as {
+      readonly scrollW: number;
+      readonly innerW: number;
+      readonly panelH: number;
+      readonly innerH: number;
+      readonly personaChips: number;
+    };
+
+    const clickedPlay = await clickSelector(cdp, '[data-action="start-game"]');
+    const enteredPlay =
+      clickedPlay &&
+      (await waitForCondition(cdp, `window.__BETONGOLD__?.lastSnapshot?.phase === "playing"`, 10_000));
+    if (enteredPlay) {
+      await waitForCondition(
+        cdp,
+        `(window.__BETONGOLD__?.lastOverlay?.owner_badges?.length ?? 0) >= 1 && Boolean(window.__BETONGOLD__?.lastOverlay?.beacon_pin?.visible) && document.querySelector(".beacon-pin") !== null`,
+        8_000,
+      );
+    }
+    await sleep(300);
+
+    const measureHeaderExpr = `(() => {
+      const innerW = window.innerWidth;
+      const scrollW = document.documentElement.scrollWidth;
+      const clipped = [];
+      for (const el of document.querySelectorAll("#top-bar > *, #top-bar .metric-pill, #top-bar .top-controls button")) {
+        const cs = window.getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden") continue;
+        const r = el.getBoundingClientRect();
+        if (r.width > 0 && (r.left < -1 || r.right > innerW + 1)) {
+          clipped.push({ cls: el.className, left: Math.round(r.left), right: Math.round(r.right) });
+        }
+      }
+      const row2Btns = [];
+      for (const btn of document.querySelectorAll("#top-bar .top-controls button")) {
+        const cs = window.getComputedStyle(btn);
+        if (cs.display === "none" || cs.visibility === "hidden") continue;
+        const r = btn.getBoundingClientRect();
+        if (r.width > 0) row2Btns.push(Math.round(r.width));
+      }
+      const topBar = document.getElementById("top-bar");
+      const beacon = document.querySelector(".beacon-head") ?? document.querySelector(".beacon-pin");
+      const topBarRect = topBar ? topBar.getBoundingClientRect() : null;
+      const beaconRect = beacon ? beacon.getBoundingClientRect() : null;
+      const introOpen = window.__BETONGOLD__?.isIntroOpen?.() ?? false;
+      const textCloseCount = document.querySelectorAll(".btn-close-text").length;
+      const goalLbl = document.querySelector(".goal-pill .goal-label");
+      const goalLabelEllipsized =
+        goalLbl instanceof HTMLElement &&
+        goalLbl.offsetWidth > 0 &&
+        goalLbl.scrollWidth > goalLbl.clientWidth + 1;
+      const unlabeled = window.__BETONGOLD__?.getUiSummary()?.unlabeledButtons ?? [];
+      return {
+        scrollW,
+        innerW,
+        clipped,
+        row2BtnCount: row2Btns.length,
+        minRow2BtnW: row2Btns.length > 0 ? Math.min(...row2Btns) : 0,
+        introOpen,
+        textCloseCount,
+        goalLabelEllipsized,
+        unlabeledCount: unlabeled.length,
+        topBarBottom: topBarRect ? Math.round(topBarRect.bottom) : null,
+        topBarHeight: topBarRect ? Math.round(topBarRect.height) : null,
+        beaconTop: beaconRect ? Math.round(beaconRect.top) : null,
+      };
+    })()`;
+
+    interface MobileHeaderMetrics {
+      readonly scrollW: number;
+      readonly innerW: number;
+      readonly clipped: readonly unknown[];
+      readonly row2BtnCount: number;
+      readonly minRow2BtnW: number;
+      readonly introOpen: boolean;
+      readonly textCloseCount: number;
+      readonly goalLabelEllipsized: boolean;
+      readonly unlabeledCount: number;
+      readonly topBarBottom: number | null;
+      readonly topBarHeight: number | null;
+      readonly beaconTop: number | null;
+    }
+
+    const playMetrics = (await cdp.evalValue(measureHeaderExpr)) as MobileHeaderMetrics;
+    const shot1 = join(outDir, "10_mobile_stage1.png");
+    await cdp.screenshot(shot1);
+    shots.push(shot1);
+
+    // Verify mobile speed cycler cycles 1× -> 2× cleanly
+    const clickedCycle = await clickSelector(cdp, '[data-action="cycle-speed"]');
+    const speedCycled =
+      clickedCycle &&
+      (await waitForCondition(cdp, `window.__BETONGOLD__?.lastSnapshot?.speed === 2`, 4_000));
+
+    // Step into Stage 4+ (sandbox) on mobile 390x844 to verify zero overflow, zero clipping & >= 32px Row-2 buttons
+    await cdp.evalValue(
+      `window.__BETONGOLD__?.dispatch({ cmd: "start_game", archetype: "rent_shark", seed: 2027, sandbox: true })`,
+    );
+    const enteredStage4 = await waitForCondition(
+      cdp,
+      `(window.__BETONGOLD__?.lastSnapshot?.unlock_stage ?? 0) >= 4`,
+      10_000,
+    );
+    await sleep(300);
+    const stage4Metrics = (await cdp.evalValue(measureHeaderExpr)) as MobileHeaderMetrics;
+    const shot4 = join(outDir, "10b_mobile_stage4.png");
+    await cdp.screenshot(shot4);
+    shots.push(shot4);
+
+    const headerClearsBeacon =
+      playMetrics.topBarBottom !== null &&
+      playMetrics.beaconTop !== null &&
+      playMetrics.topBarBottom <= playMetrics.beaconTop + 2;
+    const ok =
+      ready &&
+      enteredPlay &&
+      enteredStage4 &&
+      speedCycled &&
+      !playMetrics.introOpen &&
+      playMetrics.textCloseCount === 0 &&
+      !playMetrics.goalLabelEllipsized &&
+      playMetrics.unlabeledCount === 0 &&
+      titleOverflow.personaChips === 4 &&
+      titleOverflow.scrollW <= titleOverflow.innerW + 1 &&
+      titleOverflow.panelH <= titleOverflow.innerH &&
+      playMetrics.scrollW <= playMetrics.innerW + 1 &&
+      playMetrics.clipped.length === 0 &&
+      playMetrics.minRow2BtnW >= 32 &&
+      stage4Metrics.scrollW <= stage4Metrics.innerW + 1 &&
+      stage4Metrics.clipped.length === 0 &&
+      stage4Metrics.minRow2BtnW >= 32 &&
+      stage4Metrics.unlabeledCount === 0 &&
+      headerClearsBeacon &&
+      consoleErrors.length === 0 &&
+      pageErrors.length === 0 &&
+      httpErrors.length === 0;
+    return {
+      check: {
+        name: "mobile_viewport_390x844",
+        ok,
+        detail: JSON.stringify({
+          titleOverflow,
+          speedCycled,
+          playMetrics,
+          stage4Metrics,
+          consoleErrors: consoleErrors.length,
+          pageErrors: pageErrors.length,
+          httpErrors: httpErrors.length,
+        }),
+      },
+      screenshots: shots,
+    };
+  } finally {
+    cdp.close();
+    if (typeof mTarget.id === "string") {
+      try {
+        await fetchJson(`http://127.0.0.1:${debugPort}/json/close/${mTarget.id}`);
+      } catch (err: unknown) {
+        console.warn("[playtest_e2e] Mobile target close warning:", err);
+      }
+    }
+  }
+}

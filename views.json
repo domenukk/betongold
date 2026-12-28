@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "game": "betongold",
+  "resolution": [1280, 720],
+  "views": [
+    {
+      "name": "hero_kreuzkiez_day",
+      "gamestate": "hero_kreuzkiez",
+      "description": "Hero establishing 3/4 isometric-diorama shot of the sunlit Berlin riverfront Kiez: pastel Gruenderzeit Altbauten, Spree river with arched twin-tower brick bridge, yellow tram crossing, Rotes Rathaus, and Alex-Turm silhouette on the distant skyline.",
+      "camera_pos": [52.0, 42.0, 56.0],
+      "camera_target": [32.0, 4.0, 32.0],
+      "fov_deg": 42.0,
+      "mood": "midday",
+      "clean_hud": true
+    },
+    {
+      "name": "superblock_merge_golden",
+      "gamestate": "superblock_luxury",
+      "description": "Golden-hour medium shot showcasing a merged 2x2 Luxus-Quartier courtyard block with rooftop terrace, glass penthouses, and rising tower crane beside traditional 1x1 Altbauten and a glowing corner Spaeti.",
+      "camera_pos": [44.0, 24.0, 48.0],
+      "camera_target": [26.0, 6.0, 26.0],
+      "fov_deg": 40.0,
+      "mood": "golden",
+      "clean_hud": true
+    },
+    {
+      "name": "street_closeup_diorama",
+      "gamestate": "hero_kreuzkiez",
+      "description": "Low tilt-shift street-level close-up inspecting chamfered Altbau cornices, recessed pierced windows, Spaeti striped awning, linden trees, cobblestone/asphalt transition, and grounded commuter figures.",
+      "camera_pos": [29.0, 10.5, 42.0],
+      "camera_target": [24.0, 4.5, 28.0],
+      "fov_deg": 38.0,
+      "mood": "golden",
+      "clean_hud": true
+    },
+    {
+      "name": "squatter_protest_rain",
+      "gamestate": "crisis_protest",
+      "description": "Moody Berlin rain crisis view: squatted Altbau draped in colorful banners, marching protesters with picket signs near the Rathaus, flashing blue police van, steam plume from a burst pipe, and wet reflective streets.",
+      "camera_pos": [46.0, 26.0, 50.0],
+      "camera_target": [28.0, 4.0, 30.0],
+      "fov_deg": 42.0,
+      "mood": "rain",
+      "clean_hud": true
+    },
+    {
+      "name": "spaeti_dusk_night",
+      "gamestate": "hero_kreuzkiez",
+      "description": "Dusk/night lighting check verifying warm glowing recessed apartment windows, real local PointLight streetlamp and Klangwerk-Club pools, lit Spree bridge reflection, illuminated tram, and readable shadow fill (zero crushed black voids).",
+      "camera_pos": [50.0, 34.0, 52.0],
+      "camera_target": [32.0, 5.0, 30.0],
+      "fov_deg": 44.0,
+      "mood": "night",
+      "clean_hud": true
+    },
+    {
+      "name": "strategic_spree_overview",
+      "gamestate": "endgame_empire",
+      "description": "High strategic zoom overview showing the full 16x16 Berlin district with the golden Kaltmiete-Spitze mega-tower, multiple merged super-blocks, Plattenbau cluster, Spree river bend, and sealed surrounding skyline ring.",
+      "camera_pos": [68.0, 68.0, 72.0],
+      "camera_target": [32.0, 6.0, 32.0],
+      "fov_deg": 46.0,
+      "mood": "midday",
+      "clean_hud": true
+    },
+    {
+      "name": "behind_curtain_reverse",
+      "gamestate": "hero_kreuzkiez",
+      "description": "Behind-the-curtain 180-degree reverse angle from north-west looking south-east across the Spree verifying sealed perimeter, surrounding horizon buildings, zero floating fixtures, zero void slab edges, and consistent back-side craft.",
+      "camera_pos": [10.0, 30.0, 8.0],
+      "camera_target": [38.0, 8.0, 40.0],
+      "fov_deg": 48.0,
+      "mood": "golden",
+      "clean_hud": true
+    }
+  ]
+}

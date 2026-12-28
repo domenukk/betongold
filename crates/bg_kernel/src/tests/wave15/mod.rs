@@ -1,0 +1,499 @@
+//! Wave 15 Tropico faction lobbying, *Amtsgericht* judge quirks, achievement pacing,
+//! bespoke `HonestCoop` bankruptcy headline, and subsidy audit teeth tests.
+
+use crate::{
+    AchievementId, AdvisorId, Archetype, AudioCue, BuildingCondition, CourtCaseInput,
+    FACTION_LOBBY_COOLDOWN_MONTHS, FactionId, GamePhase, JudgeQuirk, SimCommand, SimError,
+    SimState, ToastSeverity, ToolMode, ViewSnapshotMeta,
+    events::build_court_case,
+    faction_lobby_cost_eur,
+    ids::BuildingId,
+    judge_quirk_for_case,
+    politics::{PoliticsMonthInput, PoliticsState},
+};
+
+fn has_bit(mask: u32, id: AchievementId) -> bool {
+    (mask & id.bit()) != 0
+}
+
+fn assert_all_four_lobby_effects(state: &mut SimState) {
+    // 1. Tenants: +12 Tenants, -5 Referendum, +2 Scandal, StampDecree, Baerbel banter.
+    let t0 = state.politics.approval(FactionId::Tenants);
+    let _drained = state.drain_audio();
+    state.floating_popups.clear();
+    state
+        .apply_command(SimCommand::LobbyFaction {
+            faction: FactionId::Tenants,
+        })
+        .unwrap();
+    assert_eq!(state.cash_eur, 45_500);
+    assert!((state.politics.approval(FactionId::Tenants) - (t0 + 12.0)).abs() < 1.0e-4);
+    assert!((state.politics.referendum_pct - 25.0).abs() < 1.0e-4);
+    assert!((state.politics.scandal_pct - 12.0).abs() < 1.0e-4);
+    assert_eq!(state.politics.lobby_cooldown(FactionId::Tenants), 3);
+    assert_eq!(
+        state
+            .active_banter
+            .as_ref()
+            .map(|b| (b.advisor, b.key.as_str())),
+        Some((AdvisorId::Baerbel, "banter_lobby_tenants"))
+    );
+    assert!(state.floating_popups.iter().any(|p| p.text == "-€4500"));
+    assert!(state.drain_audio().contains(&AudioCue::StampDecree));
+    assert!(matches!(
+        state.apply_command(SimCommand::LobbyFaction {
+            faction: FactionId::Tenants
+        }),
+        Err(SimError::InvalidCommand("lobby_cooldown"))
+    ));
+
+    // 2. Senate: +14 Senate, +6 Scandal, StampDecree, Faxmann banter.
+    let s0 = state.politics.approval(FactionId::Senate);
+    state
+        .apply_command(SimCommand::LobbyFaction {
+            faction: FactionId::Senate,
+        })
+        .unwrap();
+    assert!((state.politics.approval(FactionId::Senate) - (s0 + 14.0)).abs() < 1.0e-4);
+    assert!((state.politics.scandal_pct - 18.0).abs() < 1.0e-4);
+    assert_eq!(
+        state
+            .active_banter
+            .as_ref()
+            .map(|b| (b.advisor, b.key.as_str())),
+        Some((AdvisorId::Faxmann, "banter_lobby_senate"))
+    );
+    assert!(state.drain_audio().contains(&AudioCue::StampDecree));
+
+    // 3. Investors: +12 Investors, +4 bonus_hype (<=25), -3 Tenants, CoinPayout, Hebel banter.
+    let i0 = state.politics.approval(FactionId::Investors);
+    let t1 = state.politics.approval(FactionId::Tenants);
+    state
+        .apply_command(SimCommand::LobbyFaction {
+            faction: FactionId::Investors,
+        })
+        .unwrap();
+    assert!((state.politics.approval(FactionId::Investors) - (i0 + 12.0)).abs() < 1.0e-4);
+    assert!((state.politics.approval(FactionId::Tenants) - (t1 - 3.0)).abs() < 1.0e-4);
+    assert!((state.bonus_hype - 4.0).abs() < 1.0e-4);
+    assert_eq!(
+        state
+            .active_banter
+            .as_ref()
+            .map(|b| (b.advisor, b.key.as_str())),
+        Some((AdvisorId::Hebel, "banter_lobby_investors"))
+    );
+    assert!(state.drain_audio().contains(&AudioCue::CoinPayout));
+
+    // 4. Creatives: +14 Creatives, +6 bonus_hype (<=25), +3 Referendum, BuildPlace, Matti banter.
+    state.bonus_hype = 22.0;
+    let c0 = state.politics.approval(FactionId::Creatives);
+    let r0 = state.politics.referendum_pct;
+    state
+        .apply_command(SimCommand::LobbyFaction {
+            faction: FactionId::Creatives,
+        })
+        .unwrap();
+    assert!((state.politics.approval(FactionId::Creatives) - (c0 + 14.0)).abs() < 1.0e-4);
+    assert!((state.bonus_hype - 25.0).abs() < 1.0e-4);
+    assert!((state.politics.referendum_pct - (r0 + 3.0)).abs() < 1.0e-4);
+    assert_eq!(
+        state
+            .active_banter
+            .as_ref()
+            .map(|b| (b.advisor, b.key.as_str())),
+        Some((AdvisorId::Matti, "banter_lobby_creatives"))
+    );
+    assert!(state.drain_audio().contains(&AudioCue::BuildPlace));
+}
+
+#[test]
+fn wave15_faction_lobby_effects_and_cooldown() {
+    assert_eq!(FACTION_LOBBY_COOLDOWN_MONTHS, 3);
+    assert_eq!(faction_lobby_cost_eur(Archetype::SubsidyBaron), 3_500);
+    assert_eq!(faction_lobby_cost_eur(Archetype::RentShark), 4_500);
+    assert_eq!(faction_lobby_cost_eur(Archetype::HipsterFlipper), 4_500);
+    assert_eq!(faction_lobby_cost_eur(Archetype::HonestCoop), 4_500);
+
+    let raw = r#"{"cmd":"lobby_faction","faction":"tenants"}"#;
+    let parsed: SimCommand = serde_json::from_str(raw).unwrap();
+    assert_eq!(
+        parsed,
+        SimCommand::LobbyFaction {
+            faction: FactionId::Tenants
+        }
+    );
+
+    let mut locked = SimState::new_game(Archetype::RentShark, 1501);
+    assert!(
+        locked
+            .apply_command(SimCommand::LobbyFaction {
+                faction: FactionId::Tenants
+            })
+            .is_err()
+    );
+
+    let mut state = SimState::new_game(Archetype::RentShark, 1502);
+    state.unlock_stage = 4;
+    state.cash_eur = 2_000;
+    assert!(matches!(
+        state.apply_command(SimCommand::LobbyFaction {
+            faction: FactionId::Tenants
+        }),
+        Err(SimError::InsufficientFunds {
+            required_eur: 4_500,
+            available_eur: 2_000
+        })
+    ));
+
+    state.cash_eur = 50_000;
+    state.politics.referendum_pct = 30.0;
+    state.politics.scandal_pct = 10.0;
+    state.bonus_hype = 0.0;
+    assert_all_four_lobby_effects(&mut state);
+
+    let snap = state.build_hud_snapshot(ViewSnapshotMeta::default());
+    for f in &snap.factions {
+        assert_eq!(f.lobby_cooldown_months, 3);
+        assert_eq!(f.lobby_cost_eur, 4_500);
+    }
+
+    state.step_fast_month();
+    assert_eq!(state.politics.lobby_cooldown(FactionId::Tenants), 2);
+    state.step_fast_month();
+    assert_eq!(state.politics.lobby_cooldown(FactionId::Tenants), 1);
+    state.step_fast_month();
+    assert_eq!(state.politics.lobby_cooldown(FactionId::Tenants), 0);
+    state
+        .apply_command(SimCommand::LobbyFaction {
+            faction: FactionId::Tenants,
+        })
+        .unwrap();
+    assert_eq!(state.politics.lobby_cooldown(FactionId::Tenants), 3);
+}
+
+fn assert_court_end_to_end() {
+    let mut state = SimState::new_sandbox(Archetype::RentShark, 1515);
+    state.cash_eur = 80_000;
+    let bid = state.grid.building_at(6, 5).unwrap().id;
+    let bldg = state.grid.building_mut(bid).unwrap();
+    bldg.condition = BuildingCondition::Squatted;
+    bldg.condition_pct = 55;
+    state.recompute_derived();
+
+    state
+        .apply_command(SimCommand::OpenCourtCase { building_id: bid.0 })
+        .unwrap();
+    let snap1 = state
+        .build_hud_snapshot(ViewSnapshotMeta::default())
+        .active_court
+        .unwrap();
+    assert_eq!(
+        snap1.judge_quirk,
+        judge_quirk_for_case(state.seed, bid, state.elapsed_months)
+    );
+    assert_eq!(snap1.cousin_claims_used, 0);
+    assert!(snap1.hazard_bonus_active);
+    let first_win = snap1.claims[0].win_pct;
+
+    state
+        .apply_command(SimCommand::ResolveCourtChoice { choice_index: 0 })
+        .unwrap();
+    assert_eq!(state.cousin_claims_used, 1);
+
+    state.active_court = None;
+    state.grid.building_mut(bid).unwrap().condition = BuildingCondition::Squatted;
+    state
+        .apply_command(SimCommand::OpenCourtCase { building_id: bid.0 })
+        .unwrap();
+    let snap2 = state
+        .build_hud_snapshot(ViewSnapshotMeta::default())
+        .active_court
+        .unwrap();
+    assert_eq!(snap2.cousin_claims_used, 1);
+    assert_eq!(
+        snap2.claims[0].win_pct,
+        first_win.saturating_sub(12).max(15)
+    );
+}
+
+#[test]
+fn wave15_court_judge_quirk_repeat_cousin_and_hazard_bonus() {
+    assert_eq!(
+        serde_json::to_string(&JudgeQuirk::CharlottenburgLandlord).unwrap(),
+        "\"charlottenburg_landlord\""
+    );
+    assert_eq!(
+        serde_json::to_string(&JudgeQuirk::FireCodeStickler).unwrap(),
+        "\"fire_code_stickler\""
+    );
+    assert_eq!(
+        serde_json::to_string(&JudgeQuirk::SymposiumFan).unwrap(),
+        "\"symposium_fan\""
+    );
+    assert_eq!(
+        serde_json::to_string(&JudgeQuirk::CargoBikeActivist).unwrap(),
+        "\"cargo_bike_activist\""
+    );
+
+    // Determinism and full coverage of all 4 quirks.
+    let q1 = judge_quirk_for_case(2027, BuildingId(7), 12);
+    let q2 = judge_quirk_for_case(2027, BuildingId(7), 12);
+    assert_eq!(q1, q2);
+    let mut seen = [false; 4];
+    for m in 0..40_u32 {
+        let idx = match judge_quirk_for_case(42, BuildingId(3), m) {
+            JudgeQuirk::CharlottenburgLandlord => 0,
+            JudgeQuirk::FireCodeStickler => 1,
+            JudgeQuirk::SymposiumFan => 2,
+            JudgeQuirk::CargoBikeActivist => 3,
+        };
+        seen[idx] = true;
+    }
+    assert!(seen.iter().all(|&ok| ok));
+
+    // Quirk odds & scandal modifiers + base Round-1 scandal order 2.0 < 4.0 < 11.0.
+    let mk = |quirk: JudgeQuirk, used: u8, cond: u8| {
+        build_court_case(
+            "Altbau (6, 6)",
+            CourtCaseInput {
+                building_id: BuildingId(1),
+                senate_approval: 50.0,
+                eigenbedarf_express: false,
+                archetype: Archetype::RentShark,
+                judge_quirk: quirk,
+                cousin_claims_used: used,
+                building_condition_pct: cond,
+            },
+        )
+    };
+    let landlord = mk(JudgeQuirk::CharlottenburgLandlord, 0, 90);
+    assert_eq!(landlord.claims[0].win_pct, 68);
+    assert_eq!(landlord.claims[1].win_pct, 76);
+    assert_eq!(landlord.claims[2].win_pct, 90);
+    assert!((landlord.claims[0].scandal_delta - 2.0).abs() < f32::EPSILON);
+    assert!((landlord.claims[1].scandal_delta - 4.0).abs() < f32::EPSILON);
+    assert!((landlord.claims[2].scandal_delta - 11.0).abs() < f32::EPSILON);
+    assert!(!landlord.hazard_bonus_active);
+
+    let fire = mk(JudgeQuirk::FireCodeStickler, 0, 90);
+    assert_eq!(fire.claims[1].win_pct, 86);
+    assert!((fire.claims[1].scandal_delta - 3.0).abs() < f32::EPSILON);
+
+    let symp = mk(JudgeQuirk::SymposiumFan, 0, 90);
+    assert_eq!(symp.claims[2].win_pct, 96);
+    assert!((symp.claims[2].scandal_delta - 7.0).abs() < f32::EPSILON);
+
+    let bike = mk(JudgeQuirk::CargoBikeActivist, 0, 90);
+    assert_eq!(bike.claims[0].win_pct, 50);
+    assert_eq!(bike.claims[1].win_pct, 71);
+    assert_eq!(bike.claims[2].win_pct, 88);
+
+    // Repeat-lie skepticism: -12% per prior cousin claim, clamped >= 15%.
+    let used1 = mk(JudgeQuirk::CharlottenburgLandlord, 1, 90);
+    assert_eq!(used1.claims[0].win_pct, 56);
+    let used2 = mk(JudgeQuirk::CharlottenburgLandlord, 2, 90);
+    assert_eq!(used2.claims[0].win_pct, 44);
+    let used_many = mk(JudgeQuirk::CargoBikeActivist, 10, 90);
+    assert_eq!(used_many.claims[0].win_pct, 15);
+
+    // Neglect irony: condition < 70 grants +10% to brandschutz_gutachten & flags hazard_bonus_active.
+    let neglected = mk(JudgeQuirk::CargoBikeActivist, 0, 69);
+    assert!(neglected.hazard_bonus_active);
+    assert_eq!(neglected.claims[1].win_pct, 81);
+    let borderline = mk(JudgeQuirk::CargoBikeActivist, 0, 70);
+    assert!(!borderline.hazard_bonus_active);
+    assert_eq!(borderline.claims[1].win_pct, 71);
+
+    assert_court_end_to_end();
+}
+
+#[test]
+fn wave15_debt_free_requires_month_held_and_coop_bankrupt_headline() {
+    let mut state = SimState::new_game(Archetype::RentShark, 1520);
+    state.unlock_stage = 4;
+    state.cash_eur = 100_000;
+    let n76 = state.grid.building_at(7, 6).unwrap().id.0;
+    state
+        .apply_command(SimCommand::BuyNeutral { id: n76 })
+        .unwrap();
+    let n46 = state.grid.building_at(4, 6).unwrap().id.0;
+    state
+        .apply_command(SimCommand::BuyNeutral { id: n46 })
+        .unwrap();
+    state.recompute_derived();
+    assert!(state.loan_limit_eur >= 10_000);
+
+    // Same-tick borrow + repay MUST NOT unlock DebtFree.
+    state
+        .apply_command(SimCommand::TakeLoan { amount_eur: 10_000 })
+        .unwrap();
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::Leveraged
+    ));
+    assert!(!has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::DebtFree
+    ));
+    state
+        .apply_command(SimCommand::RepayLoan { amount_eur: 10_000 })
+        .unwrap();
+    assert_eq!(state.loan_balance_eur, 0);
+    assert_eq!(state.achievements.loan_months_held, 0);
+    assert!(!has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::DebtFree
+    ));
+
+    // Holding a loan across one completed month then repaying unlocks DebtFree.
+    state
+        .apply_command(SimCommand::TakeLoan { amount_eur: 10_000 })
+        .unwrap();
+    state.step_fast_month();
+    assert_eq!(state.achievements.loan_months_held, 1);
+    state
+        .apply_command(SimCommand::RepayLoan { amount_eur: 10_000 })
+        .unwrap();
+    assert_eq!(state.loan_balance_eur, 0);
+    assert!(has_bit(
+        state.achievements.unlocked_mask,
+        AchievementId::DebtFree
+    ));
+
+    // KiezCollector requires 5 non-road player buildings (not 3 or 4).
+    let mut kc = SimState::new_game(Archetype::RentShark, 1521);
+    kc.unlock_stage = 3;
+    kc.cash_eur = 200_000;
+    kc.apply_command(SimCommand::SetTool {
+        tool: ToolMode::BuildNeubau,
+    })
+    .unwrap();
+    for (x, z) in [(6_u8, 5_u8), (4, 4), (3, 5)] {
+        kc.apply_command(SimCommand::TileAction { x, z }).unwrap();
+    }
+    assert_eq!(kc.grid.count_player_non_road(), 4);
+    assert!(!has_bit(
+        kc.achievements.unlocked_mask,
+        AchievementId::KiezCollector
+    ));
+    kc.apply_command(SimCommand::TileAction { x: 8, z: 2 })
+        .unwrap();
+    assert_eq!(kc.grid.count_player_non_road(), 5);
+    assert!(has_bit(
+        kc.achievements.unlocked_mask,
+        AchievementId::KiezCollector
+    ));
+
+    // HonestCoop bankruptcy emits bespoke defeat_bankrupt_coop headline; other archetypes keep defeat_bankrupt.
+    let mut coop = SimState::new_game(Archetype::HonestCoop, 1522);
+    coop.cash_eur = -150_000;
+    for _ in 0..6 {
+        if coop.phase != GamePhase::Playing {
+            break;
+        }
+        coop.step_fast_month();
+    }
+    assert_eq!(coop.phase, GamePhase::DefeatBankrupt);
+    let coop_news = coop.newspaper.as_ref().unwrap();
+    assert_eq!(coop_news.headline_key, "defeat_bankrupt_coop");
+    assert_eq!(coop_news.sub_key, "defeat_bankrupt_coop");
+    assert!(has_bit(
+        coop.achievements.unlocked_mask,
+        AchievementId::BankruptSaint
+    ));
+
+    let mut shark = SimState::new_game(Archetype::RentShark, 1522);
+    shark.cash_eur = -150_000;
+    for _ in 0..6 {
+        if shark.phase != GamePhase::Playing {
+            break;
+        }
+        shark.step_fast_month();
+    }
+    assert_eq!(shark.phase, GamePhase::DefeatBankrupt);
+    let shark_news = shark.newspaper.as_ref().unwrap();
+    assert_eq!(shark_news.headline_key, "defeat_bankrupt");
+    assert_eq!(shark_news.sub_key, "defeat_bankrupt");
+}
+
+#[test]
+fn wave15_subsidy_audit_teeth_and_high_scandal_drift() {
+    // Low scandal (< 52) never triggers audit clawback.
+    for seed in 0..30_u64 {
+        let mut s = SimState::new_game(Archetype::SubsidyBaron, seed);
+        s.unlock_stage = 4;
+        s.politics.scandal_pct = 51.0;
+        let cash_pre = s.cash_eur;
+        s.apply_command(SimCommand::ClaimSubsidy {
+            subsidy_id: String::from("klima_fassade"),
+        })
+        .unwrap();
+        assert_eq!(s.cash_eur, cash_pre + 5_460);
+        assert!(!s.toasts.iter().any(|t| t.key == "subsidy_audit_hit"));
+    }
+
+    // High scandal (>= 52) triggers Rechnungshof-Pruefung 45% clawback on ~35% of seeds.
+    let mut saw_audit = false;
+    for seed in 0..40_u64 {
+        let mut s = SimState::new_game(Archetype::SubsidyBaron, seed);
+        s.unlock_stage = 5;
+        s.politics.scandal_pct = 55.0;
+        s.politics.referendum_pct = 20.0;
+        let cash_pre = s.cash_eur;
+        let _drained = s.drain_audio();
+        s.apply_command(SimCommand::ClaimSubsidy {
+            subsidy_id: String::from("klima_fassade"),
+        })
+        .unwrap();
+        if let Some(toast) = s.toasts.iter().find(|t| t.key == "subsidy_audit_hit") {
+            saw_audit = true;
+            let expected_clawback = (5_460 * 4_500 + 5_000) / 10_000;
+            assert_eq!(toast.severity, ToastSeverity::Warning);
+            assert_eq!(toast.param_i64, -expected_clawback);
+            assert_eq!(s.cash_eur, cash_pre + (5_460 - expected_clawback));
+            assert!((s.politics.referendum_pct - 25.0).abs() < 1.0e-4);
+            assert_eq!(
+                s.active_banter
+                    .as_ref()
+                    .map(|b| (b.advisor, b.key.as_str())),
+                Some((AdvisorId::Faxmann, "banter_subsidy_audit"))
+            );
+            assert!(s.drain_audio().contains(&AudioCue::DisasterAlert));
+            break;
+        }
+    }
+    assert!(
+        saw_audit,
+        "expected at least one subsidy audit across 40 seeds"
+    );
+
+    // Politics monthly step adds extra +0.8 referendum drift and -1.2 Senate approval when scandal >= 65.
+    let input = PoliticsMonthInput {
+        archetype: Archetype::RentShark,
+        month_number: 6,
+        avg_unrest_pct: 40.0,
+        avg_hype_pct: 40.0,
+        avg_rent_eur_sqm: 18.0,
+        squatted_count: 0,
+        active_protest_count: 0,
+        creative_venue_count: 0,
+        vacation_scandal_delta: 0.0,
+        referendum_mult: 1.0,
+        kiez_creatives_drain: 0.0,
+        kiez_investors_delta: 0.0,
+        has_oma_erna: false,
+    };
+    let mut below = PoliticsState::new_for_archetype(Archetype::RentShark);
+    below.scandal_pct = 64.9;
+    below.referendum_pct = 20.0;
+    below.step_month(input);
+
+    let mut above = PoliticsState::new_for_archetype(Archetype::RentShark);
+    above.scandal_pct = 65.0;
+    above.referendum_pct = 20.0;
+    above.step_month(input);
+
+    assert!(above.referendum_pct - below.referendum_pct >= 0.79);
+    assert!(below.approval(FactionId::Senate) - above.approval(FactionId::Senate) >= 1.19);
+}

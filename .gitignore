@@ -1,0 +1,9 @@
+/target
+/dist
+/web/dist
+/web/pkg
+/pkg
+/assets/models/*.glb
+/node_modules
+*.log
+.DS_Store

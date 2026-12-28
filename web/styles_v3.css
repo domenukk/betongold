@@ -1,0 +1,1008 @@
+/* BETONGOLD — Wave 10 SVG-First, Animated, Tactile UX Styles
+ * Strict 5-token palette: paper (#F4EFE6), ink (#1D1F21), gold (#EAB91C), crimson (#C23B2B), sage (#4D7C5D).
+ * CRITICAL: Outer projected overlay nodes use ONLY GPU translate3d(...) scale(...) with transition: none !important.
+ * All bounce, pulse, ripple, and pop animations run strictly on inner child elements.
+ */
+
+/* --------------------------------------------------------------------------
+ * Interactive 3D Canvas Cursor
+ * ------------------------------------------------------------------------ */
+#betongold-canvas.is-interactive {
+  cursor: pointer;
+}
+
+/* --------------------------------------------------------------------------
+ * Stage-1 Soft Warm Vignette (guides eye straight to starter house)
+ * ------------------------------------------------------------------------ */
+.stage1-vignette {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 11;
+  background: radial-gradient(
+    ellipse 62% 58% at 50% 52%,
+    rgba(29, 31, 33, 0) 0%,
+    rgba(29, 31, 33, 0.04) 56%,
+    rgba(29, 31, 33, 0.22) 100%
+  );
+  opacity: 0;
+  transition: opacity 420ms ease;
+}
+.stage1-vignette.is-active {
+  opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+ * Shared Animated SVG Micro-Keyframes
+ * ------------------------------------------------------------------------ */
+@keyframes bgTapHand {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  28% { transform: translate(0, -1.6px) scale(1.04); }
+  48% { transform: translate(0, 1.4px) scale(0.94); }
+  68% { transform: translate(0, 0) scale(1); }
+}
+@keyframes bgTapRing {
+  0%, 40% { opacity: 0; transform: scale(0.35); }
+  52% { opacity: 0.9; transform: scale(0.9); }
+  100% { opacity: 0; transform: scale(1.75); }
+}
+.ico-click-hand .svg-hand-body {
+  transform-box: fill-box;
+  transform-origin: 50% 70%;
+  animation: bgTapHand 1.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+}
+.ico-click-hand .svg-tap-ring {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: bgTapRing 1.45s ease-out infinite;
+}
+.ico-click-hand .svg-tap-ring.r2 {
+  animation-delay: 0.14s;
+}
+
+@keyframes bgMergeLeft {
+  0%, 100% { transform: translateX(0); }
+  45%, 60% { transform: translateX(2.4px); }
+}
+@keyframes bgMergeRight {
+  0%, 100% { transform: translateX(0); }
+  45%, 60% { transform: translateX(-2.4px); }
+}
+@keyframes bgMergeArrow {
+  0%, 100% { opacity: 0.95; }
+  45%, 60% { opacity: 0.2; }
+}
+.ico-merge-anim .svg-merge-left { animation: bgMergeLeft 1.6s ease-in-out infinite; }
+.ico-merge-anim .svg-merge-right { animation: bgMergeRight 1.6s ease-in-out infinite; }
+.ico-merge-anim .svg-merge-arrow-l,
+.ico-merge-anim .svg-merge-arrow-r { animation: bgMergeArrow 1.6s ease-in-out infinite; }
+
+@keyframes bgBounceUp {
+  0%, 100% { transform: translateY(1.2px); }
+  50% { transform: translateY(-2.4px); }
+}
+.ico-arrow-up .svg-bounce-up {
+  animation: bgBounceUp 0.95s ease-in-out infinite;
+}
+
+@keyframes bgGavelSwing {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-22deg); }
+  45% { transform: rotate(10deg); }
+  60% { transform: rotate(0deg); }
+}
+.ico-gavel.is-swing .svg-gavel-arm {
+  transform-box: fill-box;
+  transform-origin: 20% 82%;
+  animation: bgGavelSwing 1.5s ease-in-out infinite;
+}
+
+@keyframes bgSoundWave {
+  0%, 100% { opacity: 0.3; transform: translateX(-0.6px); }
+  45% { opacity: 1; transform: translateX(0.9px); }
+}
+.ico-megaphone.is-wave .svg-wave.w1 { animation: bgSoundWave 1.1s ease-in-out infinite; }
+.ico-megaphone.is-wave .svg-wave.w2 { animation: bgSoundWave 1.1s ease-in-out 0.22s infinite; }
+
+/* --------------------------------------------------------------------------
+ * World-Space Overlay Layer Containers (strictly non-blocking, z-ordered)
+ * ------------------------------------------------------------------------ */
+.overlay-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.owner-badges-layer { z-index: 13; }
+.merge-hints-layer { z-index: 14; }
+/* .world-pins is z-index: 15 (styles.css) */
+/* .floating-popups is z-index: 16 (styles_v2.css) */
+.beacon-layer { z-index: 17; }
+.hover-tag-layer { z-index: 19; }
+
+/* Shared lockstep outer rule: NEVER transition or animate outer transform! */
+.owner-badge,
+.merge-hint,
+.beacon-pin,
+.hover-tag,
+.world-pin,
+.float-popup {
+  position: fixed;
+  top: 0;
+  left: 0;
+  will-change: transform;
+  transition: none !important;
+  animation: none !important;
+}
+
+/* --------------------------------------------------------------------------
+ * 1. Owner Badges (floating above every Player & Rival roof peak)
+ * ------------------------------------------------------------------------ */
+.owner-badge {
+  transform-origin: 50% 100%;
+  background: transparent;
+  padding: 0;
+}
+
+.owner-badge-inner {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px 0 6px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  white-space: nowrap;
+  border: 2px solid var(--sage);
+  box-shadow: 0 3px 10px rgba(29, 31, 33, 0.28), 0 0 0 1px rgba(244, 239, 230, 0.85);
+  transition: transform 140ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease;
+}
+
+.owner-badge-inner::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -6px;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 5px solid var(--ink);
+  opacity: 0.72;
+  pointer-events: none;
+}
+
+.owner-badge-inner .ico {
+  width: 12px;
+  height: 12px;
+}
+
+/* Rent-tier ring colors on player badge */
+.owner-badge-inner.tier-fair { border-color: var(--sage); }
+.owner-badge-inner.tier-greedy { border-color: var(--yellow-deep); }
+.owner-badge-inner.tier-shark { border-color: var(--crimson); }
+.owner-badge-inner.tier-ultra { border-color: var(--ink); box-shadow: 0 3px 12px rgba(194, 59, 43, 0.45), 0 0 0 1.5px var(--crimson); }
+
+/* Compact circular pip when zoomed far out (>= 46 m) */
+.owner-badge-inner.is-compact {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+}
+.owner-badge-inner.is-compact .owner-badge-rent {
+  display: none;
+}
+
+/* Rival burgundy-crimson badge */
+.owner-badge-inner.is-rival {
+  background: var(--crimson);
+  color: var(--paper);
+  border-color: var(--ink);
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  box-shadow: 0 3px 10px rgba(29, 31, 33, 0.32), 0 0 0 1px rgba(244, 239, 230, 0.65);
+}
+.owner-badge-inner.is-rival .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.owner-badge-inner.is-hovered,
+.owner-badge:hover .owner-badge-inner {
+  transform: translateY(-2px) scale(1.1);
+}
+.owner-badge-inner.is-selected {
+  transform: translateY(-2px) scale(1.12);
+  box-shadow: 0 0 0 2.5px var(--ink), 0 0 0 4.5px var(--paper), 0 6px 16px rgba(29, 31, 33, 0.32);
+}
+
+/* Circular SVG upgrade progress ring */
+.owner-upgrade-ring {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+  transform: rotate(-90deg);
+}
+.owner-upgrade-ring circle {
+  fill: none;
+  stroke-width: 2.6;
+}
+.owner-upgrade-ring .ring-bg {
+  stroke: rgba(29, 31, 33, 0.22);
+}
+.owner-upgrade-ring .ring-fg {
+  stroke: var(--ink);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 180ms linear;
+}
+.owner-badge-inner.is-compact .owner-upgrade-ring {
+  position: absolute;
+  inset: -4px;
+  width: calc(100% + 8px);
+  height: calc(100% + 8px);
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Hero Beacon Pin (Stage 1-3 impossible-to-miss animated teardrop CTA)
+ * ------------------------------------------------------------------------ */
+.beacon-pin {
+  transform-origin: 50% 100%;
+  background: transparent;
+  padding: 0;
+}
+
+@keyframes bgBeaconBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-9px); }
+}
+@keyframes bgBeaconRipple {
+  0% { transform: translate(-50%, -50%) scale(0.75); opacity: 0.88; }
+  100% { transform: translate(-50%, -50%) scale(2.15); opacity: 0; }
+}
+
+.beacon-pin-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-bottom: 10px;
+}
+.beacon-pin.has-owner-badge .beacon-pin-wrap {
+  padding-bottom: 36px;
+}
+.beacon-pin.has-hover-tag .beacon-pin-wrap {
+  padding-bottom: 48px;
+}
+.beacon-pin.has-owner-badge.has-hover-tag .beacon-pin-wrap {
+  padding-bottom: 66px;
+}
+
+.beacon-pin-inner {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  animation: bgBeaconBob 1.35s cubic-bezier(0.45, 0.05, 0.55, 0.95) infinite;
+}
+
+.beacon-ripple {
+  position: absolute;
+  left: 50%;
+  top: 28px;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 2.5px solid var(--yellow);
+  pointer-events: none;
+  animation: bgBeaconRipple 1.9s ease-out infinite;
+}
+.beacon-ripple.r2 {
+  animation-delay: 0.95s;
+}
+.beacon-pin.kind-buy_neighbor .beacon-ripple {
+  border-color: var(--sage);
+}
+
+.beacon-head {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 3px solid var(--paper);
+  box-shadow: 0 8px 24px rgba(29, 31, 33, 0.38), inset 0 -3px 0 rgba(29, 31, 33, 0.16);
+  transition: transform 140ms ease;
+}
+.beacon-pin:hover .beacon-head {
+  transform: scale(1.08);
+}
+
+.beacon-head .ico-house-filled {
+  width: 22px;
+  height: 22px;
+  color: var(--paper);
+  margin-left: -4px;
+}
+.beacon-head .ico-click-hand {
+  width: 22px;
+  height: 22px;
+  color: var(--ink);
+  margin-right: -3px;
+}
+.beacon-head .ico-key {
+  width: 22px;
+  height: 22px;
+  color: var(--paper);
+}
+.beacon-head .ico-merge-anim {
+  width: 26px;
+  height: 26px;
+  color: var(--ink);
+}
+
+.beacon-plus-badge {
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--sage);
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--sage);
+  box-shadow: var(--shadow-sm);
+}
+.beacon-plus-badge .ico { width: 11px; height: 11px; }
+
+.beacon-pin.kind-buy_neighbor .beacon-head {
+  background: var(--sage);
+  color: var(--paper);
+}
+
+.beacon-tail {
+  width: 0;
+  height: 0;
+  margin-top: -2px;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-top: 12px solid var(--paper);
+  filter: drop-shadow(0 3px 3px rgba(29, 31, 33, 0.25));
+  position: relative;
+}
+.beacon-tail::after {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: -12px;
+  width: 0;
+  height: 0;
+  border-left: 6px solid transparent;
+  border-right: 6px solid transparent;
+  border-top: 9px solid var(--yellow);
+}
+.beacon-pin.kind-buy_neighbor .beacon-tail::after {
+  border-top-color: var(--sage);
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Hover Tag (instant show-don't-tell cursor feedback)
+ * ------------------------------------------------------------------------ */
+.hover-tag {
+  transform-origin: 50% 100%;
+  pointer-events: none;
+}
+
+@keyframes bgTagPop {
+  0% { opacity: 0; transform: translateY(5px) scale(0.9); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.hover-tag-wrap {
+  padding-bottom: 12px;
+}
+
+.hover-tag-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--paper-soft);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md), 0 0 0 1.5px rgba(29, 31, 33, 0.14);
+  animation: bgTagPop 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.hover-tag-inner .ico { width: 15px; height: 15px; }
+
+.hover-tag-inner.kind-buy {
+  background: var(--sage);
+  color: var(--paper);
+  box-shadow: var(--shadow-md), 0 0 0 2px var(--paper);
+}
+.hover-tag-inner.kind-buy_locked {
+  background: var(--paper-soft);
+  color: var(--ink-muted);
+  padding: 5px 8px;
+}
+.hover-tag-inner.kind-merge {
+  background: var(--yellow);
+  color: var(--ink);
+  box-shadow: var(--shadow-md), 0 0 0 2px var(--ink);
+}
+.hover-tag-inner.kind-demolish {
+  background: var(--crimson);
+  color: var(--paper);
+  padding: 6px 8px;
+  box-shadow: var(--shadow-md), 0 0 0 2px var(--paper);
+}
+.hover-tag-inner.kind-rival {
+  background: var(--crimson);
+  color: var(--paper);
+  box-shadow: var(--shadow-md), 0 0 0 2px var(--paper);
+}
+.hover-tag-inner.kind-player {
+  background: var(--paper-soft);
+  color: var(--ink);
+  box-shadow: var(--shadow-sm), inset 0 0 0 2px var(--yellow);
+}
+.hover-tag-inner.kind-player .ico-house-filled { color: var(--yellow); }
+
+/* --------------------------------------------------------------------------
+ * 4. Merge Hints (pulsing golden circular buttons over mergeable clusters)
+ * ------------------------------------------------------------------------ */
+.merge-hint {
+  transform-origin: 50% 50%;
+  background: transparent;
+  padding: 0;
+}
+
+@keyframes bgMergePulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(234, 185, 28, 0.65), var(--shadow-md); }
+  55% { transform: scale(1.09); box-shadow: 0 0 0 11px rgba(234, 185, 28, 0), var(--shadow-lg); }
+}
+
+.merge-hint-inner {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.merge-hint-circle {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2.5px solid var(--paper);
+  display: grid;
+  place-items: center;
+  animation: bgMergePulse 1.4s ease-in-out infinite;
+}
+.merge-hint:hover .merge-hint-circle {
+  background: var(--ink);
+  color: var(--yellow);
+}
+.merge-hint-circle .ico { width: 22px; height: 22px; }
+
+.merge-hint-cost {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--paper-soft);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Pulsing Circular Crisis World Pins (outer lockstep, inner pulse)
+ * ------------------------------------------------------------------------ */
+.world-pin {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 0 !important;
+  transform-origin: 50% 100%;
+}
+
+@keyframes bgCrisisPulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(194, 59, 43, 0.55), var(--shadow-md); }
+  55% { transform: scale(1.08); box-shadow: 0 0 0 10px rgba(194, 59, 43, 0), var(--shadow-md); }
+}
+
+.world-pin-inner {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.world-pin-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--paper);
+  box-shadow: var(--shadow-md);
+}
+.world-pin-circle .ico { width: 17px; height: 17px; }
+
+.world-pin.pin-danger .world-pin-circle {
+  background: var(--crimson);
+  color: var(--paper);
+  animation: bgCrisisPulse 1.35s ease-in-out infinite;
+}
+.world-pin.pin-warn .world-pin-circle {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.world-pin.pin-info .world-pin-circle {
+  background: var(--paper-soft);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+.world-pin-tag {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--paper-soft);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  box-shadow: var(--shadow-sm);
+  white-space: nowrap;
+}
+.world-pin.pin-danger .world-pin-tag {
+  background: var(--crimson);
+  color: var(--paper);
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Action Floating Popups (outer lockstep, inner SVG pill + pop-in)
+ * ------------------------------------------------------------------------ */
+.float-popup {
+  background: transparent !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+
+@keyframes bgPopupEnter {
+  0% { transform: translateY(8px) scale(0.76); opacity: 0; }
+  65% { transform: translateY(-2px) scale(1.06); opacity: 1; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+
+.float-popup-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px 3px 6px;
+  border-radius: 999px;
+  background: var(--paper-soft);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  animation: bgPopupEnter 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.float-popup-inner .ico { width: 15px; height: 15px; }
+.float-popup-inner .ico-house-filled { color: var(--yellow); }
+.float-popup.pop-income .float-popup-inner { color: var(--sage); }
+.float-popup.pop-expense .float-popup-inner { color: var(--crimson); }
+.float-popup.pop-hype .float-popup-inner { color: var(--yellow-deep); }
+.float-popup.pop-unrest .float-popup-inner,
+.float-popup.pop-alert .float-popup-inner { background: var(--crimson); color: var(--paper); }
+.float-popup.pop-offshore .float-popup-inner { background: var(--yellow); color: var(--ink); }
+
+/* --------------------------------------------------------------------------
+ * 7. Animated Visual Storyboard Goal Strip (top-center)
+ * ------------------------------------------------------------------------ */
+.goal-pill {
+  gap: 8px;
+  padding: 0 15px;
+  height: 42px;
+}
+
+.goal-seq {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.goal-seq .ico { width: 18px; height: 18px; }
+.goal-seq .ico-arrow-right { width: 13px; height: 13px; color: var(--ink-muted); }
+.goal-seq .ico-house-filled { color: var(--yellow); }
+.goal-seq .ico-crown { color: var(--yellow); }
+.goal-seq .ico-arrow-up { color: var(--sage); width: 16px; height: 16px; }
+.goal-seq .ico-merge-anim { width: 20px; height: 20px; }
+
+.goal-plus {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sage);
+  margin-left: -2px;
+}
+
+.goal-label {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+.goal-slots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+@keyframes bgSlotPop {
+  0% { transform: scale(0.55); }
+  65% { transform: scale(1.2); }
+  100% { transform: scale(1); }
+}
+
+.goal-slot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+}
+.goal-slot .ico { width: 19px; height: 19px; }
+.goal-slot.is-filled {
+  color: var(--yellow);
+  animation: bgSlotPop 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.goal-slot.is-empty {
+  color: var(--ink-soft);
+}
+
+.goal-count {
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-left: 2px;
+}
+
+.goal-bar-track {
+  width: 82px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--paper-3);
+  overflow: hidden;
+  border: 1px solid rgba(29, 31, 33, 0.14);
+}
+.goal-bar-fill {
+  height: 100%;
+  background: var(--yellow);
+  border-radius: 999px;
+  transition: width 280ms ease;
+}
+.goal-pill:hover .goal-bar-fill {
+  background: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+ * 8. Icon-First Top Bar & Radial Month Progress Ring
+ * ------------------------------------------------------------------------ */
+.metric-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.metric-ico .ico { width: 18px; height: 18px; }
+.metric-ico-house .ico { color: var(--yellow); width: 17px; height: 17px; }
+.metric-ico-unrest .ico { width: 15px; height: 15px; color: var(--ink); }
+.metric-ico-unrest.is-warn .ico { color: var(--yellow-deep); }
+.metric-ico-unrest.is-danger .ico { color: var(--crimson); }
+
+.metric-delta-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.metric-delta-inline .ico-delta { width: 9px; height: 9px; }
+.metric-delta-inline.is-pos { color: var(--sage); }
+.metric-delta-inline.is-neg { color: var(--crimson); }
+
+@keyframes bgCashPop {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+.metric-cash-val.is-pop {
+  display: inline-block;
+  animation: bgCashPop 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.metric-houses strong {
+  font-size: 15.5px;
+}
+
+.metric-unrest {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  min-width: 96px;
+}
+.metric-unrest-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+}
+.metric-unrest-stack strong {
+  font-size: 12px;
+  line-height: 1;
+}
+
+/* Speed strip with SVG icons + radial/rounded-rect month progress ring */
+.speed-btn {
+  position: relative;
+  height: 36px;
+  min-width: 34px;
+  padding: 0 7px;
+  gap: 3px;
+  border-radius: var(--radius-sm);
+}
+.speed-btn .ico-speed { width: 13px; height: 13px; }
+.speed-lbl {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+.speed-ring {
+  position: absolute;
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  pointer-events: none;
+}
+.speed-ring rect {
+  fill: none;
+  stroke-width: 2.2;
+}
+.speed-ring .sr-track {
+  stroke: rgba(29, 31, 33, 0.14);
+}
+.speed-ring .sr-fg {
+  stroke: var(--ink);
+  stroke-linecap: round;
+  transition: stroke-dashoffset 90ms linear;
+}
+.speed-btn.is-active.is-paused .speed-ring .sr-fg {
+  stroke: var(--ink-muted);
+}
+
+/* --------------------------------------------------------------------------
+ * 9. Dock & Button Pulse Guidance (Stages 1-4)
+ * ------------------------------------------------------------------------ */
+@keyframes bgGoldPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(234, 185, 28, 0.72), inset 0 0 0 2px var(--yellow); }
+  60% { box-shadow: 0 0 0 9px rgba(234, 185, 28, 0), inset 0 0 0 2px var(--yellow); }
+}
+@keyframes bgSagePulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(77, 124, 93, 0.65); }
+  60% { box-shadow: 0 0 0 10px rgba(77, 124, 93, 0); }
+}
+
+.dock-btn.is-pulse-guide {
+  background: var(--yellow-soft);
+  animation: bgGoldPulse 1.5s ease-in-out infinite;
+}
+
+.seg-btn.is-pulse-cta {
+  position: relative;
+  background: var(--yellow-soft);
+  color: var(--ink);
+  animation: bgGoldPulse 1.3s ease-in-out infinite;
+  z-index: 2;
+}
+.seg-cta-arrow {
+  position: absolute;
+  top: -11px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 1.5px solid var(--ink);
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  box-shadow: var(--shadow-sm);
+}
+.seg-cta-arrow .ico { width: 12px; height: 12px; }
+
+.btn-buy.is-pulse-sage {
+  animation: bgSagePulse 1.45s ease-in-out infinite;
+}
+
+/* --------------------------------------------------------------------------
+ * 10. Icon-First House Card Refinements
+ * ------------------------------------------------------------------------ */
+.seg-btn {
+  gap: 2px;
+  padding: 7px 4px;
+}
+.seg-btn .ico-face {
+  width: 19px;
+  height: 19px;
+  margin-bottom: 1px;
+}
+.seg-btn.tier-fair:not(.is-active) .ico-face { color: var(--sage); }
+.seg-btn.tier-greedy:not(.is-active) .ico-face { color: var(--yellow-deep); }
+.seg-btn.tier-shark:not(.is-active) .ico-face { color: var(--crimson); }
+.seg-btn.tier-ultra:not(.is-active) .ico-face { color: var(--ink); }
+.seg-btn.is-active .ico-face { color: currentColor; }
+
+.seg-control.seg-4 .seg-btn .ico-face { width: 16px; height: 16px; }
+
+/* Tactic icon chips (Stage 5+) */
+.chip-btn {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 7px 4px;
+  font-size: 11px;
+  transition: background-color 120ms ease, transform 100ms ease;
+}
+.chip-btn .ico { width: 16px; height: 16px; }
+.chip-btn:hover:not(:disabled) { transform: translateY(-1px); }
+
+/* Active upgrade progress bar */
+@keyframes bgStripeMove {
+  0% { background-position: 0 0; }
+  100% { background-position: 24px 0; }
+}
+.insp-upgrade-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--yellow-soft);
+}
+.insp-upgrade-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.insp-upgrade-head .ico { width: 15px; height: 15px; }
+.insp-upgrade-pct { margin-left: auto; font-variant-numeric: tabular-nums; }
+.insp-upgrade-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(29, 31, 33, 0.14);
+  overflow: hidden;
+}
+.insp-upgrade-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--yellow-deep),
+    var(--yellow-deep) 6px,
+    var(--yellow) 6px,
+    var(--yellow) 12px
+  );
+  background-size: 24px 24px;
+  animation: bgStripeMove 0.8s linear infinite;
+  transition: width 200ms ease;
+}
+
+.insp-ico.is-gold .ico-house-filled { color: var(--yellow); width: 21px; height: 21px; }
+.insp-section:has(.is-pulse-cta) { margin-top: 6px; }
+
+.insp-ico.is-dashed {
+  background: var(--paper-2);
+  color: var(--ink-muted);
+}
+.insp-ico.is-dashed .ico { width: 21px; height: 21px; }
+
+.insp-locked-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+}
+.insp-locked-row .ico { width: 15px; height: 15px; }
+
+.insp-btn .ico-key,
+.btn-buy .ico-key,
+.btn-ghost-sell .ico-key { width: 15px; height: 15px; }
+
+.insp-rival-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.insp-rival-badge .ico { width: 13px; height: 13px; color: var(--crimson); }
+
+.insp-applicants {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--ink);
+}
+.insp-applicants .ico { width: 12px; height: 12px; color: var(--ink-muted); }
+
+/* Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  .beacon-pin-inner,
+  .beacon-ripple,
+  .ico-click-hand .svg-hand-body,
+  .ico-click-hand .svg-tap-ring,
+  .ico-merge-anim .svg-merge-left,
+  .ico-merge-anim .svg-merge-right,
+  .ico-arrow-up .svg-bounce-up,
+  .ico-gavel.is-swing .svg-gavel-arm,
+  .ico-megaphone.is-wave .svg-wave,
+  .merge-hint-circle,
+  .world-pin.pin-danger .world-pin-circle,
+  .dock-btn.is-pulse-guide,
+  .seg-btn.is-pulse-cta,
+  .btn-buy.is-pulse-sage,
+  .insp-upgrade-fill {
+    animation: none !important;
+  }
+}

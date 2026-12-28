@@ -1,0 +1,564 @@
+/* BETONGOLD — Wave 12 Surgical UX Polish & Mobile-Responsive Refinement
+ * Margin Call badges, 6-step roadmap popover, 2.5s stage-up fanfare banner,
+ * courtroom win-odds progress bars + role chips, vacancy popups, synergy clarity.
+ */
+
+/* --------------------------------------------------------------------------
+ * 1. Margin Call Pulsing Crimson Badge (Spree-Bank Card & Top-Bar Market Pill)
+ * ------------------------------------------------------------------------ */
+@keyframes bgMarginCallPulse {
+  0%, 100% {
+    background: var(--crimson);
+    box-shadow: 0 0 0 0 rgba(194, 59, 43, 0.65);
+  }
+  55% {
+    background: #9f291c;
+    box-shadow: 0 0 0 6px rgba(194, 59, 43, 0);
+  }
+}
+
+.bank-card.is-margin-call {
+  box-shadow: inset 0 0 0 2px var(--crimson);
+  background: var(--crimson-soft);
+}
+.bank-margin-row {
+  display: flex;
+  align-items: center;
+  margin-top: -2px;
+}
+.margin-call-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--crimson);
+  color: var(--paper);
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  animation: bgMarginCallPulse 1.2s ease-in-out infinite;
+}
+.margin-call-badge .ico {
+  width: 12px;
+  height: 12px;
+  color: var(--paper);
+  flex-shrink: 0;
+}
+.margin-call-badge.is-topbar {
+  padding: 1px 6px;
+  gap: 3px;
+  font-size: 9px;
+  margin-left: 3px;
+  line-height: 1.35;
+}
+.margin-call-badge.is-topbar .ico {
+  width: 10px;
+  height: 10px;
+}
+.metric-market.is-margin-call {
+  gap: 3px;
+}
+
+/* --------------------------------------------------------------------------
+ * 2. Synergy Arc Midpoint Pill Clarity
+ * ------------------------------------------------------------------------ */
+.syn-arc-halo {
+  stroke: rgba(244, 239, 230, 0.88);
+  stroke-width: 6;
+}
+.syn-pill-bg {
+  stroke: var(--paper);
+  stroke-width: 1.8;
+  filter: drop-shadow(0 3px 6px rgba(29, 31, 33, 0.34));
+}
+
+/* --------------------------------------------------------------------------
+ * 3. Goal Chip + Compact 1/6 Roadmap Toggle & 6-Step Popover
+ * ------------------------------------------------------------------------ */
+.goal-pill-group {
+  display: inline-flex;
+  align-items: stretch;
+  height: 42px;
+  border-radius: 999px;
+  background: var(--paper-soft);
+  backdrop-filter: blur(12px);
+  box-shadow: var(--shadow-md), inset 0 0 0 2px var(--yellow);
+  overflow: hidden;
+  max-width: 100%;
+}
+.goal-pill-group .goal-pill {
+  height: 100%;
+  border-radius: 999px 0 0 999px;
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  padding: 0 11px 0 14px;
+}
+.goal-pill-group .goal-pill:hover {
+  background: var(--yellow);
+}
+.goal-stage-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 100%;
+  padding: 0 10px 0 8px;
+  border-left: 1px solid rgba(29, 31, 33, 0.14);
+  background: rgba(234, 185, 28, 0.18);
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.goal-stage-btn:hover,
+.goal-stage-btn.is-open {
+  background: var(--ink);
+  color: var(--yellow);
+}
+.goal-stage-btn .ico-chevron {
+  width: 12px;
+  height: 12px;
+  transition: transform 150ms ease;
+}
+.goal-stage-btn.is-open .ico-chevron {
+  transform: rotate(180deg);
+}
+
+.top-bar:has(.has-depth) .goal-pill-group .goal-pill {
+  padding: 0 8px 0 10px;
+}
+.top-bar:has(.has-depth) .goal-stage-btn {
+  padding: 0 7px 0 6px;
+  font-size: 10.5px;
+}
+
+.roadmap-popover {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(468px, calc(100vw - 24px));
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--paper-soft);
+  backdrop-filter: blur(14px);
+  box-shadow: var(--shadow-lg), inset 0 3px 0 var(--yellow);
+  z-index: 37;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.roadmap-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+}
+.roadmap-head .btn-close-text {
+  margin-left: auto;
+}
+.roadmap-progress-tag {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.roadmap-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+.roadmap-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  border: 1.5px solid transparent;
+  min-width: 0;
+}
+.roadmap-step .rm-ico .ico {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+.roadmap-step .rm-lbl {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rm-mark {
+  width: 14px;
+  height: 14px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.rm-mark .ico {
+  width: 13px;
+  height: 13px;
+}
+.rm-dot-filled {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 0 3px rgba(29, 31, 33, 0.2);
+}
+.rm-dot-open {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  border: 1.8px solid var(--ink-soft);
+}
+
+.roadmap-step.is-done {
+  background: var(--sage-soft);
+  color: var(--sage);
+}
+.roadmap-step.is-done .rm-ico {
+  color: var(--sage);
+}
+.roadmap-step.is-current {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--ink);
+  box-shadow: var(--shadow-sm);
+}
+.roadmap-step.is-upcoming {
+  opacity: 0.78;
+}
+.roadmap-step.is-finale:not(.is-done) .rm-mark {
+  color: var(--yellow-deep);
+}
+.roadmap-step.is-finale.is-current .rm-mark {
+  color: var(--ink);
+}
+
+.roadmap-win-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--paper-2);
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.rm-win-kicker {
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 10px;
+  color: var(--ink-muted);
+  margin-right: 2px;
+}
+.rm-win-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  white-space: nowrap;
+}
+.rm-win-chip .ico {
+  width: 13px;
+  height: 13px;
+}
+.rm-win-chip .ico-crown {
+  color: var(--yellow);
+}
+.rm-win-sep {
+  color: var(--ink-soft);
+}
+
+/* --------------------------------------------------------------------------
+ * 4. Celebratory 2.5s SVG Stage-Up Fanfare Banner
+ * ------------------------------------------------------------------------ */
+@keyframes bgStageFanfare {
+  0% {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.88);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1.03);
+  }
+  18% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+
+.stage-banner {
+  position: fixed;
+  top: 66px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 34;
+  pointer-events: none;
+  max-width: calc(100vw - 24px);
+}
+.stage-banner-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px 7px 12px;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--ink);
+  border: 2px solid var(--paper);
+  box-shadow: var(--shadow-lg), 0 0 0 3px rgba(234, 185, 28, 0.36);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  animation: bgStageFanfare 2.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.stage-banner-ico {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.stage-banner-ico .ico {
+  width: 14px;
+  height: 14px;
+}
+
+/* --------------------------------------------------------------------------
+ * 5. Upgraded Courtroom Win-Odds Bar & Role SVG Chips
+ * ------------------------------------------------------------------------ */
+.court-choice-title-wrap {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+}
+.court-role-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.court-role-chip .ico {
+  width: 12px;
+  height: 12px;
+}
+.court-role-chip.is-legal {
+  background: var(--ink);
+  color: var(--paper);
+}
+.court-role-chip.is-inspect {
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px rgba(29, 31, 33, 0.22);
+}
+.court-role-chip.is-bribe {
+  background: var(--yellow-soft);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--yellow-deep);
+}
+.court-choice:hover:not(:disabled) .court-role-chip.is-bribe {
+  background: var(--paper);
+}
+
+.court-odds-track {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(29, 31, 33, 0.14);
+  overflow: hidden;
+  margin: 0 0 6px;
+}
+.court-odds-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 220ms ease;
+}
+.court-odds-fill.is-amber { background: #d97706; }
+.court-odds-fill.is-gold { background: var(--yellow-deep); }
+.court-odds-fill.is-sage { background: var(--sage); }
+
+.court-odds-lbl.is-amber { color: #b45309; }
+.court-odds-lbl.is-gold { color: #8f6b04; }
+.court-odds-lbl.is-sage { color: var(--sage); }
+.court-choice:hover:not(:disabled) .court-odds-lbl,
+.court-choice:hover:not(:disabled) .court-choice-meta .meta-danger {
+  color: var(--ink);
+}
+
+/* --------------------------------------------------------------------------
+ * 6. Vacancy Floating Popup (Crimson Suitcase Pill)
+ * ------------------------------------------------------------------------ */
+.float-popup.pop-vacancy .float-popup-inner {
+  background: var(--crimson);
+  color: var(--paper);
+  box-shadow: var(--shadow-md), 0 0 0 1.5px var(--paper);
+}
+.float-popup.pop-vacancy .float-popup-inner .ico {
+  color: var(--paper);
+}
+
+/* --------------------------------------------------------------------------
+ * 7. Narrow Phone Responsive Layout (<= 560px, e.g. 390x844 — zero overflow!)
+ * ------------------------------------------------------------------------ */
+@media (max-width: 1080px) {
+  .goal-pill-group .goal-pill {
+    grid-column: auto;
+    order: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .goal-pill-group {
+    height: 44px;
+  }
+  .goal-stage-btn {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .roadmap-popover {
+    top: 112px;
+  }
+  .stage-banner {
+    top: 112px;
+  }
+}
+
+@media (max-width: 560px) {
+  .top-bar,
+  .top-bar:has(.has-depth) {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 5px;
+    left: 6px;
+    right: 6px;
+    top: 6px;
+  }
+  .top-metrics {
+    justify-content: space-between;
+    padding: 3px 5px;
+    gap: 2px;
+  }
+  .top-metrics .metric-pill {
+    padding: 0 4px;
+    font-size: 11.5px;
+  }
+  .top-metrics .metric-cash-val {
+    font-size: 12.5px;
+  }
+  .top-metrics .metric-delta-inline {
+    font-size: 10.5px;
+  }
+  .top-metrics .top-sep {
+    height: 16px;
+  }
+  .top-controls {
+    grid-column: 1 / -1;
+    justify-self: center;
+    height: 46px;
+    padding: 2px 3px;
+    gap: 2px;
+    max-width: 100%;
+  }
+  .speed-strip {
+    gap: 2px;
+  }
+  .speed-btn,
+  .top-btn {
+    min-width: 44px;
+    min-height: 42px;
+    padding: 0 6px;
+  }
+  .speed-lbl {
+    font-size: 10.5px;
+  }
+  .goal-wrap {
+    grid-column: 1 / -1;
+    justify-self: center;
+    max-width: 100%;
+  }
+  .goal-pill-group {
+    height: 40px;
+  }
+  .goal-pill-group .goal-pill {
+    padding: 0 9px 0 12px;
+    font-size: 12.5px;
+  }
+  .goal-stage-btn {
+    min-width: 44px;
+    padding: 0 8px 0 6px;
+    font-size: 11px;
+  }
+  .ledger-popover {
+    top: 56px;
+    left: 8px;
+    width: calc(100vw - 16px);
+  }
+  .roadmap-popover {
+    top: 148px;
+    width: calc(100vw - 16px);
+    padding: 10px 11px;
+  }
+  .roadmap-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .stage-banner {
+    top: 148px;
+  }
+  .stage-banner-pill {
+    font-size: 12.5px;
+    padding: 6px 13px 6px 10px;
+  }
+}
+
+/* Reduced motion safety */
+@media (prefers-reduced-motion: reduce) {
+  .margin-call-badge,
+  .stage-banner-pill {
+    animation: none !important;
+  }
+}
