@@ -188,6 +188,19 @@ pub fn build_quay_pier() -> BuiltMesh {
     let mut b = ForgeBuilder::new("quay_pier");
     let deck_y = 2.26;
 
+    // Solid dark-timber sub-deck fascia and stone abutment anchoring the pier into the brick quay.
+    b.rect_box(
+        MaterialSlot::WoodBark,
+        PlanRect::at(-0.44, 0.0, 0.92, 1.38),
+        deck_y - 0.14,
+        deck_y - 0.03,
+    );
+    b.rect_box(
+        MaterialSlot::StonePlinth,
+        PlanRect::at(-1.48, 0.0, 0.16, 0.58),
+        0.0,
+        deck_y + 0.28,
+    );
     for px in [-1.24, -0.44, 0.36] {
         for pz in [-1.28_f64, -0.42, 0.44, 1.24] {
             if px > 0.0 && pz.abs() < 0.9 {

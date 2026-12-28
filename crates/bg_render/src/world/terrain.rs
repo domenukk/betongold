@@ -387,14 +387,14 @@ fn append_road_tile(b: &mut TerrainBatches, grid: &CityGrid, tx: u8, tz: u8, r: 
 
     if n.is_straight_ns() || (count == 1 && (n.north || n.south)) {
         b.marking
-            .push_top_quad(cx - 0.055, cx + 0.055, z0 + 0.45, z0 + 1.55, mark_y, 1.0);
+            .push_top_quad(cx - 0.036, cx + 0.036, z0 + 0.50, z0 + 1.48, mark_y, 1.0);
         b.marking
-            .push_top_quad(cx - 0.055, cx + 0.055, z0 + 2.45, z0 + 3.55, mark_y, 1.0);
+            .push_top_quad(cx - 0.036, cx + 0.036, z0 + 2.50, z0 + 3.48, mark_y, 1.0);
     } else if n.is_straight_ew() || (count == 1 && (n.east || n.west)) {
         b.marking
-            .push_top_quad(x0 + 0.45, x0 + 1.55, cz - 0.055, cz + 0.055, mark_y, 1.0);
+            .push_top_quad(x0 + 0.50, x0 + 1.48, cz - 0.036, cz + 0.036, mark_y, 1.0);
         b.marking
-            .push_top_quad(x0 + 2.45, x0 + 3.55, cz - 0.055, cz + 0.055, mark_y, 1.0);
+            .push_top_quad(x0 + 2.50, x0 + 3.48, cz - 0.036, cz + 0.036, mark_y, 1.0);
     } else if count >= 3 {
         append_crosswalk_stripes(b, n, x0, z0, x1, z1, mark_y);
     }

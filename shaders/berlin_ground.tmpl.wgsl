@@ -148,15 +148,19 @@ fn ground_eval(world_pos: vec3<f32>, view_dir: vec3<f32>, base_roughness: f32, f
     var tint_mul = vec3<f32>(1.0, 1.0, 1.0);
 
     if (kind < 0.5) {
-        // Gentle asphalt tonal wear patches (512x512 tex_asphalt carries the crisp aggregate & cracks).
-        micro = micro + n_broad * 0.07;
-        bump_w = 0.012 * fine_w;
+        // Tactile asphalt wear patches + subtle tire-track lane polish.
+        let lane_u = abs(fract(xz.x / tile_size) - 0.5);
+        let lane_v = abs(fract(xz.y / tile_size) - 0.5);
+        let rut = (1.0 - smoothstep(0.08, 0.22, abs(lane_u - 0.18)))
+            + (1.0 - smoothstep(0.08, 0.22, abs(lane_v - 0.18)));
+        micro = micro + n_broad * 0.10 - rut * 0.045 * mid_w;
+        bump_w = 0.048 * fine_w;
     } else if (kind > 0.5 && kind < 1.5) {
-        // Gentle sidewalk tonal variation (512x512 tex_cobble carries the granite Kleinsteinpflaster).
+        // Crisp Berlin granite Kleinsteinpflaster sidewalk relief & joint darkening.
         let fs = ground_eval_flagstone(xz);
-        micro = micro + fs.albedo_delta * 0.25 * fine_w + n_broad * 0.06;
-        height = fs.height * 0.4;
-        bump_w = 0.016 * fine_w;
+        micro = micro + fs.albedo_delta * 0.36 * fine_w + n_broad * 0.08;
+        height = fs.height * 0.65;
+        bump_w = 0.056 * fine_w;
     } else if (kind > 1.5 && kind < 2.5) {
         // Soft sunlit moss/clover macro variation atop 512x512 tex_grass.
         let moss = ground_noise2d(xz * 0.16 + vec2<f32>(6.4, -12.1));
@@ -219,7 +223,8 @@ fn ground_eval(world_pos: vec3<f32>, view_dir: vec3<f32>, base_roughness: f32, f
     let streak_b = ground_noise2d(vec2<f32>(xz.x * 1.85, xz.y * 0.45 + rz * 4.0));
     let streak = smoothstep(0.52, 0.90, max(streak_a, streak_b));
     let warm_refl = vec3<f32>(1.00, 0.58, 0.18) * (streak * puddle_mask * (0.50 + 0.55 * puddle_fresnel));
-    let puddle_emissive = (sky_grad * puddle_mask * puddle_fresnel * 0.85 + warm_refl * 0.92) * sheen_gain;
+    let puddle_raw = (sky_grad * puddle_mask * puddle_fresnel * 0.72 + warm_refl * 0.68) * sheen_gain;
+    let puddle_emissive = puddle_raw / (vec3<f32>(1.0) + puddle_raw * 0.95);
 
     let fade_start = max(ground.fog_fade_color.w, 95.0);
     let horizon_fade = smoothstep(fade_start, fade_start + 180.0, dist_center);

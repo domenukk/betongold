@@ -139,6 +139,8 @@ pub struct BerlinMaterialPalette {
     pub window_dark: Handle<BerlinWindowMaterial>,
     /// Warm-lit 3D interior parallax window material.
     pub window_lit: Handle<BerlinWindowMaterial>,
+    /// Calm-by-day, warmly-lit-by-night 3D parallax window material for neutral Berlin neighbors.
+    pub window_neutral_lit: Handle<BerlinWindowMaterial>,
     /// Moody pulsing `KlangwerkClub` 3D interior parallax window material.
     pub window_club: Handle<BerlinWindowMaterial>,
     /// Sleek reflective penthouse/skyscraper 3D interior parallax curtain-wall material.
@@ -607,6 +609,7 @@ pub fn init_materials_and_meshes_system(
 
     let window_dark = build_window_mat(&mut assets.windows, 0.0, 0.0);
     let window_lit = build_window_mat(&mut assets.windows, 1.0, 1.0);
+    let window_neutral_lit = build_window_mat(&mut assets.windows, 1.0, 0.0);
     let window_club = build_window_mat(&mut assets.windows, 2.0, 1.0);
     let window_crown = build_window_mat(&mut assets.windows, 3.0, 0.5);
 
@@ -833,7 +836,7 @@ pub fn init_materials_and_meshes_system(
             ..StandardMaterial::default()
         }),
         railing_iron: add_pbr(&mut assets.standard, srgb_u8(46, 50, 56), 0.48, 0.55),
-        road_marking: add_pbr(&mut assets.standard, srgb_u8(182, 178, 170), 0.84, 0.0),
+        road_marking: add_pbr(&mut assets.standard, srgb_u8(150, 146, 138), 0.86, 0.0),
         tram_rail: assets.standard.add(StandardMaterial {
             base_color: srgb_u8(42, 45, 50),
             perceptual_roughness: 0.62,
@@ -1064,8 +1067,8 @@ pub fn init_materials_and_meshes_system(
         vfx_protest_ring: add_unlit_decal(
             &mut assets.standard,
             Some(decals.protest_ring.clone()),
-            Color::WHITE,
-            LinearRgba::rgb(0.75, 0.24, 0.14),
+            Color::srgba(1.0, 1.0, 1.0, 0.55),
+            LinearRgba::rgb(0.45, 0.14, 0.06),
             AlphaMode::Blend,
         ),
         barge_wake: add_unlit_decal(
@@ -1087,6 +1090,7 @@ pub fn init_materials_and_meshes_system(
         facade_slots,
         window_dark,
         window_lit,
+        window_neutral_lit,
         window_club,
         window_crown,
         standard_slots,

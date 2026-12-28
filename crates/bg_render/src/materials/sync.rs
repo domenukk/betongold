@@ -65,7 +65,16 @@ pub fn spawn_forge_mesh_children(
     style: SpawnMeshStyle,
 ) {
     for sub in &cached.submeshes {
-        let mut child = if style.neutral_maquette && is_window_slot(sub.slot) {
+        let mut child = if style.neutral_maquette
+            && !style.simple_windows
+            && sub.slot == MaterialSlot::WindowLit
+        {
+            parent.spawn((
+                Mesh3d(sub.mesh.clone()),
+                MeshMaterial3d(palette.window_neutral_lit.clone()),
+                style.local_transform,
+            ))
+        } else if style.neutral_maquette && is_window_slot(sub.slot) {
             parent.spawn((
                 Mesh3d(sub.mesh.clone()),
                 MeshMaterial3d(palette.neutral_window.clone()),
@@ -283,6 +292,17 @@ pub fn sync_dynamic_materials(
             mat.extension.uniforms = preset.to_window_uniforms(kind, base_lit, time_secs);
         }
     }
+    if let Some(mut mat) = storages.windows.get_mut(&palette.window_neutral_lit) {
+        let neutral_lit = if preset.local_lamp_scale > 0.15 {
+            1.0
+        } else {
+            0.0
+        };
+        let mut u = preset.to_window_uniforms(1.0, neutral_lit, time_secs);
+        let scaled = u.warm_lamp_color.truncate() * 0.72;
+        u.warm_lamp_color = scaled.extend(u.warm_lamp_color.w);
+        mat.extension.uniforms = u;
+    }
 
     let maint_f = f32::from(maintenance_pct.clamp(40, 120));
     let global_grime = ((100.0 - maint_f) / 60.0).clamp(0.0, 1.0);
@@ -454,10 +474,10 @@ fn sync_emissive_and_wet_slots(
 
     let warm_s = preset.light_pool_scale;
     if let Some(mut mat) = standard.get_mut(&palette.light_pool_warm) {
-        mat.base_color = Color::linear_rgba(0.88 * warm_s, 0.46 * warm_s, 0.12 * warm_s, 1.0);
+        mat.base_color = Color::linear_rgba(0.76 * warm_s, 0.36 * warm_s, 0.08 * warm_s, 1.0);
     }
     if let Some(mut mat) = standard.get_mut(&palette.light_pool_club) {
-        mat.base_color = Color::linear_rgba(0.95 * warm_s, 0.22 * warm_s, 0.50 * warm_s, 1.0);
+        mat.base_color = Color::linear_rgba(0.68 * warm_s, 0.16 * warm_s, 0.34 * warm_s, 1.0);
     }
     let blue_s = (0.20 + 0.95 * preset.light_pool_scale) * beacon_flash;
     if let Some(mut mat) = standard.get_mut(&palette.light_pool_blue) {

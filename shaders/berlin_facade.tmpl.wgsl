@@ -124,8 +124,8 @@ fn facade_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, base_roughness: f3
     let wall_v = world_pos.y;
     let wall_p = vec2<f32>(wall_u, wall_v);
 
-    // Crisp tactile triplanar stucco mottling + horizontal masonry courses (gentle fwidth fade).
-    let aa_grain = 1.0 - smoothstep(0.28, 1.25, footprint_m);
+    // Crisp tactile triplanar stucco mottling + horizontal masonry courses (tight fwidth anti-aliasing).
+    let aa_grain = 1.0 - smoothstep(0.14, 0.65, footprint_m);
     let mottle_broad = facade_noise2d(wall_p * 0.48 + vec2<f32>(4.7, 19.3)) - 0.5;
     let grain_coarse = facade_noise2d(wall_p * 1.95) - 0.5;
     var height = mottle_broad * 0.42 + grain_coarse * 0.36;
@@ -158,7 +158,7 @@ fn facade_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, base_roughness: f3
     let story_c = cos(story_angle);
     let inv_story = 1.0 - abs(story_s);
     let under_ledge = inv_story * inv_story * (1.0 - smoothstep(-0.55, 0.15, story_s * story_c));
-    let cornice_ao = 1.0 - under_ledge * 0.075 * wall_weight * smoothstep(0.45, 0.95, h_above) * aa_grain;
+    let cornice_ao = 1.0 - under_ledge * 0.15 * wall_weight * smoothstep(0.45, 0.95, h_above) * aa_grain;
     let ao_ground = clamp((1.0 - ground_band * ao_strength * (0.38 + 0.62 * wall_weight)) * eave_ao, 0.58, 1.0);
 
     // Gentle maintenance-driven weathering & vertical rain-runoff streaks.
@@ -192,8 +192,8 @@ fn facade_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, base_roughness: f3
     let grime_tint = mix(vec3<f32>(1.0, 1.0, 1.0), vec3<f32>(0.60, 0.58, 0.54), grime_amt);
     let albedo_mul = hemi_tint * mottle_hue * lot_hue * grime_tint * patina_tint * (grain_mul * lot_lum * wet_darken * (1.0 - extra_dark));
 
-    let rough_var = (mottle_broad * 0.20 + grain * 0.10) * aa_grain;
-    let rough_grime = clamp(base_roughness + grime_amt * 0.10 - rough_var, max(rough_floor, 0.60), 0.96);
+    let rough_var = (mottle_broad * 0.36 + grain * 0.14) * aa_grain;
+    let rough_grime = clamp(base_roughness + grime_amt * 0.10 - rough_var, max(rough_floor, 0.44), 0.96);
     let rough_wet = mix(rough_grime, max(rough_floor * 0.72, 0.16), wet_local * 0.86);
 
     let sel_emissive = vec3<f32>(0.24, 0.18, 0.04) * sel_glow;
@@ -205,7 +205,7 @@ fn facade_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, base_roughness: f3
     out.emissive_add = sel_emissive;
     out.height = height;
     // Gentle micro-bump complement so 512x512 Scharr normal maps carry crisp brick/stucco relief.
-    out.bump_weight = 0.024 * aa_grain * wall_weight;
+    out.bump_weight = 0.068 * aa_grain * wall_weight;
     out.desaturate = clamp(facade.style_params.x, 0.0, 1.0);
     out.sat_boost = clamp(facade.style_params.y, 0.5, 1.5);
     return out;

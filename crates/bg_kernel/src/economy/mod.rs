@@ -637,7 +637,12 @@ fn compute_building_upkeep(
     };
     let mut upkeep = scale_bps(base_upkeep, slider_bps);
     if matches!(bldg.owner, BuildingOwner::Player) && ctx.unlock_stage >= 5 {
-        upkeep = scale_bps(upkeep, 17_200);
+        let stage_bps = if ctx.unlock_stage >= 6 {
+            20_600
+        } else {
+            18_800
+        };
+        upkeep = scale_bps(upkeep, stage_bps);
     }
     if bldg.luxury {
         upkeep = scale_bps(upkeep, 21_500);

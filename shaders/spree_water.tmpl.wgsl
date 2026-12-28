@@ -108,25 +108,26 @@ fn spree_eval_lamp_ribbons(world_xz: vec2<f32>, shore_depth: f32, gx: f32, time_
     let n_fine = spree_noise2d(vec2<f32>(world_xz.x * 2.15 + 7.2, world_xz.y * 5.8 - time_s * 1.85));
     let wobble = gx * 7.8 + (n_soft - 0.5) * 0.85 + (n_fine - 0.5) * 0.32;
     // Smooth horizontal-dominant ripple bands breaking amber light into liquid shimmering bars.
-    let band_a = 0.5 + 0.5 * sin(world_xz.y * 6.8 - time_s * 2.6 + n_soft * 4.2);
-    let band_b = 0.5 + 0.5 * sin(world_xz.y * 11.4 - time_s * 3.4 - n_fine * 3.6);
-    let bands = smoothstep(0.24, 0.82, band_a * 0.62 + band_b * 0.38);
+    let band_a = 0.5 + 0.5 * sin(world_xz.y * 10.5 - time_s * 2.8 + n_soft * 4.8);
+    let band_b = 0.5 + 0.5 * sin(world_xz.y * 18.2 - time_s * 3.9 - n_fine * 4.2);
+    let band_raw = smoothstep(0.32, 0.88, band_a * 0.58 + band_b * 0.42);
+    let bands = pow(band_raw, 2.3);
 
-    // Twin arch ribbons under hero bridge (x=22) & single under tram bridge (x=50).
-    let d_hero_a = abs((world_xz.x - 21.15) + wobble * 0.88);
-    let d_hero_b = abs((world_xz.x - 22.85) + wobble * 0.88);
-    let hero_ribbon = (exp(-d_hero_a * d_hero_a * 1.45) + exp(-d_hero_b * d_hero_b * 1.45))
-        * (0.32 + 0.88 * bands) * 1.22;
-    let d_tram = abs((world_xz.x - 50.0) + wobble * 0.88);
-    let tram_ribbon = exp(-d_tram * d_tram * 1.25) * (0.28 + 0.82 * bands) * 0.98;
+    // Crisp shimmering vertical sparkle shafts under hero bridge (x=22) & tram bridge (x=50).
+    let d_hero_a = abs((world_xz.x - 21.15) + wobble * 0.52);
+    let d_hero_b = abs((world_xz.x - 22.85) + wobble * 0.52);
+    let hero_ribbon = (exp(-d_hero_a * d_hero_a * 4.8) + exp(-d_hero_b * d_hero_b * 4.8))
+        * (0.14 + 1.35 * bands) * 1.45;
+    let d_tram = abs((world_xz.x - 50.0) + wobble * 0.52);
+    let tram_ribbon = exp(-d_tram * d_tram * 4.2) * (0.12 + 1.25 * bands) * 1.20;
 
-    // Gentle shimmering waterfront streetlamp reflections tucked near both embankments.
+    // Crisp waterfront streetlamp sparkle reflections tucked near both embankments.
     let lamp_phase = fract((world_xz.x + 2.0) / 8.0) - 0.5;
-    let d_lamp = abs(lamp_phase * 8.0 + wobble * 0.65);
+    let d_lamp = abs(lamp_phase * 8.0 + wobble * 0.42);
     let near_bank = 1.0 - smoothstep(0.05, 0.62, shore_depth);
-    let lamp_pool = exp(-d_lamp * d_lamp * 2.15) * near_bank * (0.26 + 0.86 * bands) * 0.84;
+    let lamp_pool = exp(-d_lamp * d_lamp * 6.2) * near_bank * (0.12 + 1.28 * bands) * 1.08;
 
-    return clamp((hero_ribbon + tram_ribbon + lamp_pool) * in_playable, 0.0, 1.48);
+    return clamp((hero_ribbon + tram_ribbon + lamp_pool) * in_playable, 0.0, 1.65);
 }
 
 fn spree_eval_surface(world_xz: vec2<f32>, uv: vec2<f32>, view_dir: vec3<f32>, footprint_m: f32) -> WaterEval {
@@ -146,9 +147,9 @@ fn spree_eval_surface(world_xz: vec2<f32>, uv: vec2<f32>, view_dir: vec3<f32>, f
     let ph1 = dot(world_xz, d1) * 1.45 - time_s * 0.92;
     let ph2 = dot(world_xz, d2) * 2.25 + time_s * 0.68;
     let ph3 = dot(world_xz, d3) * 3.45 - time_s * 0.52;
-    let g1 = d1 * (cos(ph1) * 0.038);
-    let g2 = d2 * (cos(ph2) * 0.026);
-    let g3 = d3 * (cos(ph3) * 0.018);
+    let g1 = d1 * (cos(ph1) * 0.052);
+    let g2 = d2 * (cos(ph2) * 0.036);
+    let g3 = d3 * (cos(ph3) * 0.026);
     var gx = g1.x + g2.x + g3.x;
     var gz = g1.y + g2.y + g3.y;
 
@@ -188,16 +189,10 @@ fn spree_eval_surface(world_xz: vec2<f32>, uv: vec2<f32>, view_dir: vec3<f32>, f
     let deep_rgb = max(water.deep_color_time.rgb, vec3<f32>(0.0));
     let shallow_rgb = max(water.shallow_color_foam.rgb, vec3<f32>(0.0));
     // Deep wet waterline algae/AO contact band along stone embankments & bridge piers.
-    let bank_ao = mix(0.28, 1.0, smoothstep(0.0, 0.34, shore_depth));
-    let algae_tint = mix(vec3<f32>(0.54, 0.72, 0.58), vec3<f32>(1.0, 1.0, 1.0), smoothstep(0.0, 0.26, shore_depth));
-    let bank_refl_ao = mix(0.45, 1.0, smoothstep(0.0, 0.22, shore_depth));
-    var base_rgb = mix(shallow_rgb, deep_rgb, depth_t) * bank_ao * algae_tint;
-
-//!if QUALITY_TIER >= 1
-    let caustic_n = spree_noise2d(world_xz * 1.15 + vec2<f32>(-time_s * 0.30, time_s * 0.18));
-    let caustic_band = smoothstep(0.58, 0.88, caustic_n) * (1.0 - depth_t) * 0.14 * ripple_atten;
-    base_rgb = base_rgb + shallow_rgb * caustic_band;
-//!endif
+    let bank_ao = mix(0.38, 1.0, smoothstep(0.0, 0.42, shore_depth));
+    let algae_tint = mix(vec3<f32>(0.68, 0.78, 0.68), vec3<f32>(1.0, 1.0, 1.0), smoothstep(0.0, 0.28, shore_depth));
+    let bank_refl_ao = mix(0.42, 1.0, smoothstep(0.0, 0.28, shore_depth));
+    let base_rgb = mix(shallow_rgb, deep_rgb, depth_t) * bank_ao * algae_tint;
 
     // Soft organic feathered shoreline foam along embankments and bridge piers.
     let foam_n1 = spree_noise2d(vec2<f32>(uv.x * 1.25 - time_s * 0.32, shore_depth * 6.5 + time_s * 0.16));

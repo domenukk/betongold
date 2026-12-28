@@ -83,7 +83,7 @@ pub fn build_spaeti() -> BuiltMesh {
                     stripes: 7,
                 },
             );
-            storefront::add_spaeti_display_face(&mut b, face, fi == 1 || fi == 3);
+            storefront::add_spaeti_display_face(&mut b, face, true);
         }
         if fi == 1 {
             add_geranium_box(&mut b, face, 0.0, 2.02, 0.44, 0.07);

@@ -243,13 +243,7 @@ pub fn build_rathaus() -> BuiltMesh {
         );
     }
 
-    b.hip_roof(
-        MaterialSlot::RoofSlate,
-        MaterialSlot::CopperPatina,
-        hall.expand(-0.16, -0.16),
-        5.32,
-        1.18,
-    );
+    add_rathaus_roof_details(&mut b, hall);
     for pt in symmetric_corners(3.32, 3.06) {
         let turret = PlanRect::at(pt.x, pt.z, 0.42, 0.42);
         b.chamfered_slab(MaterialSlot::BrickRed, turret, 0.54, 6.10, 0.06);
@@ -265,6 +259,54 @@ pub fn build_rathaus() -> BuiltMesh {
 
     add_rathaus_clock_tower(&mut b);
     b.finish(1.6, 0.50)
+}
+
+fn add_rathaus_roof_details(b: &mut ForgeBuilder, hall: PlanRect) {
+    let roof_rect = hall.expand(-0.16, -0.16);
+    b.hip_roof(
+        MaterialSlot::RoofSlate,
+        MaterialSlot::CopperPatina,
+        roof_rect,
+        5.32,
+        1.18,
+    );
+    for (idx, face) in rect_facades(roof_rect).into_iter().enumerate() {
+        let dormers: &[f64] = match idx {
+            0 => &[-1.95, 0.0, 1.95],
+            1 => &[-2.05, 2.05],
+            _ => &[-1.05, 1.05],
+        };
+        for &du in dormers {
+            b.dormer(
+                face,
+                DormerSpec {
+                    lat_u: du,
+                    y_base: 5.60,
+                    out_offset: -0.34,
+                    width: 0.44,
+                    height: 0.40,
+                    depth: 0.54,
+                    wall: MaterialSlot::BrickRed,
+                    roof: MaterialSlot::CopperPatina,
+                    trim: MaterialSlot::BrickRed,
+                    lit: (idx == 1) || du.abs() < 0.1,
+                },
+            );
+        }
+    }
+    for cx in [-1.85_f64, 1.85] {
+        b.chimney(
+            MaterialSlot::BrickRed,
+            MaterialSlot::StonePlinth,
+            ChimneySpec {
+                cx,
+                cz: -1.55,
+                y0: 5.95,
+                y1: 6.72,
+                half_w: 0.16,
+            },
+        );
+    }
 }
 
 fn add_rathaus_clock_tower(b: &mut ForgeBuilder) {

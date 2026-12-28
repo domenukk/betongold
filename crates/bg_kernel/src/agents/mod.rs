@@ -220,8 +220,7 @@ impl AgentPool {
             self.spawn_tram(frac);
         }
         for idx in 0..target.barges {
-            let frac =
-                f32::from(usize_to_u8_sat(idx)) / f32::from(usize_to_u8_sat(target.barges.max(1)));
+            let frac = (f32::from(usize_to_u8_sat(idx)) * 0.60 + 0.01).fract();
             self.spawn_barge(frac);
         }
         for idx in 0..target.police_vans {

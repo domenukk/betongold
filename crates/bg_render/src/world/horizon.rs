@@ -37,7 +37,7 @@ const ALEX_TURM_CLEAR_RADIUS_M: f32 = 9.2;
 /// Iconic northern Berlin skyline `AlexTurm` placement (`m`) directly behind *Rotes Rathaus*
 /// so its gleaming sphere & red-and-white spire sit cleanly inside `strategic_spree_overview`
 /// without clipping the top frame edge (scaled `0.68` of the `32 m` mesh -> `~21.8 m`).
-pub const ALEX_TURM_WORLD_POS: Vec3 = Vec3::new(42.0, 0.0, -7.0);
+pub const ALEX_TURM_WORLD_POS: Vec3 = Vec3::new(48.0, 0.0, -14.0);
 
 /// Uniform scale applied to [`AssetMeshId::AlexTurm`].
 const ALEX_TURM_SCALE: f32 = 0.68;
@@ -282,7 +282,7 @@ fn spawn_continuous_outer_avenues(
             }
             let mut z = seg[0] + 1.0;
             while z + 1.6 < seg[1] {
-                marking.push_top_quad(ax - 0.055, ax + 0.055, z, z + 1.6, mark_y, 1.0);
+                marking.push_top_quad(ax - 0.036, ax + 0.036, z, z + 1.4, mark_y, 1.0);
                 z += 4.0;
             }
         }
@@ -307,7 +307,7 @@ fn spawn_continuous_outer_avenues(
             }
             let mut x = seg[0] + 1.0;
             while x + 1.6 < seg[1] {
-                marking.push_top_quad(x, x + 1.6, az - 0.055, az + 0.055, mark_y, 1.0);
+                marking.push_top_quad(x, x + 1.4, az - 0.036, az + 0.036, mark_y, 1.0);
                 x += 4.0;
             }
         }

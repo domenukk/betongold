@@ -181,9 +181,9 @@ fn win_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, raw_uv: vec2<f32>, vi
         let occ = smoothstep(0.08, 0.22, r4);
         room_lit = occ * mix(0.20, 1.08, night_f) * (0.62 + 0.48 * r2);
     } else {
-        // WindowDark: subtle ~18% softly lit occupied rooms at night for living city realism.
-        let cozy_on = step(0.82, r2) * night_f;
-        room_lit = cozy_on * (0.36 + 0.38 * r3);
+        // WindowDark: subtle ~24% softly lit occupied rooms at night for living city realism.
+        let cozy_on = step(0.76, r2) * night_f;
+        room_lit = cozy_on * (0.42 + 0.42 * r3);
     }
 
     // Warm honey-amber lamp color vs ~16% cool TV-blue flicker tint at night vs club magenta.
@@ -221,9 +221,13 @@ fn win_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, raw_uv: vec2<f32>, vi
     interior_emissive = mix(interior_emissive, curtain_col * light_col * room_lit * 0.52, drape_m * 0.68);
 //!endif
 
-    // Subtle thin dark-iron window sash mullion rim right along pane border.
+    // Subtle thin dark-iron window sash mullion rim + classic Berlin Sprossenfenster crossbars.
     let edge_uv = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
-    let frame_mask = 1.0 - smoothstep(0.015, 0.045, edge_uv);
+    let rim_mask = 1.0 - smoothstep(0.015, 0.045, edge_uv);
+    let mid_x = 1.0 - smoothstep(0.014, 0.032, abs(uv.x - 0.5));
+    let transom_y = 1.0 - smoothstep(0.014, 0.032, abs(uv.y - 0.68));
+    let is_res = select(0.0, 1.0, kind < 1.5);
+    let frame_mask = clamp(max(rim_mask, max(mid_x, transom_y) * is_res * 0.82), 0.0, 1.0);
 
     // Crisp outer glass Schlick Fresnel reflecting deep navy-slate sky gradient (glossy architectural glass!).
     let ndotv = clamp(dot(n, view_dir), 0.0, 1.0);
@@ -250,7 +254,7 @@ fn win_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, raw_uv: vec2<f32>, vi
 
     var out: WindowEval;
     out.albedo = clamp(final_albedo, vec3<f32>(0.02), vec3<f32>(0.90));
-    out.emissive = min(max(final_emissive, vec3<f32>(0.0)), vec3<f32>(4.2));
+    out.emissive = min(max(final_emissive, vec3<f32>(0.0)), vec3<f32>(5.8));
     out.roughness = mix(select(0.07, 0.04, is_crown), 0.45, frame_mask);
     return out;
 }

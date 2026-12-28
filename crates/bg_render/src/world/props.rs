@@ -19,10 +19,7 @@ use crate::{
     },
 };
 
-/// Spawns cohesive `CafeSet` street-life props tagged [`TerrainScopedEntity`].
-///
-/// Noisy clutter props (`Litfass`, `Ampel`, `BikeRack`) are intentionally omitted so the city
-/// reads as one calm, unified architectural maquette.
+/// Spawns cohesive `CafeSet`, `BikeRack`, and `Litfass` street-life props tagged [`TerrainScopedEntity`].
 pub fn spawn_street_furniture(
     commands: &mut Commands<'_, '_>,
     grid: &CityGrid,
@@ -30,6 +27,7 @@ pub fn spawn_street_furniture(
     catalog: &ForgeMeshCatalog,
 ) {
     spawn_cafe_sets(commands, grid, palette, catalog);
+    spawn_berlin_sidewalk_accents(commands, grid, palette, catalog);
 }
 
 #[expect(
@@ -138,6 +136,49 @@ fn spawn_cafe_sets(
         palette,
         catalog,
     );
+}
+
+fn spawn_berlin_sidewalk_accents(
+    commands: &mut Commands<'_, '_>,
+    grid: &CityGrid,
+    palette: &BerlinMaterialPalette,
+    catalog: &ForgeMeshCatalog,
+) {
+    let base_y = SIDEWALK_CURB_M;
+    for bldg in &grid.buildings {
+        if bldg.w != 1 || bldg.h != 1 {
+            continue;
+        }
+        let c = tile_center_world(bldg.x, bldg.z, bldg.w, bldg.h);
+        let yaw = building_facing_yaw(grid, bldg.x, bldg.z, bldg.w, bldg.h);
+        let fwd = Quat::from_rotation_y(yaw) * Vec3::NEG_Z;
+        let right = Quat::from_rotation_y(yaw) * Vec3::X;
+        if matches!(bldg.kind, BuildingKind::Spaeti | BuildingKind::MatchaBistro) {
+            spawn_prop(
+                commands,
+                AssetMeshId::BikeRack,
+                Vec3::new(c.x, base_y, c.z) + fwd * 1.94 - right * 1.48,
+                yaw,
+                0.85,
+                0.95,
+                palette,
+                catalog,
+            );
+        } else if matches!(bldg.kind, BuildingKind::Altbau | BuildingKind::Neubau)
+            && (u16::from(bldg.x) * 7 + u16::from(bldg.z) * 13) % 7 == 0
+        {
+            spawn_prop(
+                commands,
+                AssetMeshId::Litfass,
+                Vec3::new(c.x, base_y, c.z) + fwd * 2.02 + right * 1.56,
+                yaw,
+                0.82,
+                0.92,
+                palette,
+                catalog,
+            );
+        }
+    }
 }
 
 fn is_single_residential_at(grid: &CityGrid, x: u8, z: u8) -> bool {

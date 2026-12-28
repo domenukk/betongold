@@ -406,14 +406,14 @@ fn spawn_building_mood_light(
         BuildingKind::Spaeti | BuildingKind::MatchaBistro => {
             parent.spawn((
                 PointLight {
-                    color: Color::srgb(1.0, 0.72, 0.34),
+                    color: Color::srgb(1.0, 0.68, 0.28),
                     intensity: 0.0,
-                    range: 18.0,
+                    range: 11.5,
                     shadow_maps_enabled: false,
                     ..PointLight::default()
                 },
                 LocalMoodLight {
-                    base_intensity_lm: 240_000.0,
+                    base_intensity_lm: 82_000.0,
                     is_beacon: false,
                     is_club: false,
                     phase_rad: phase,
@@ -425,20 +425,20 @@ fn spawn_building_mood_light(
                 palette,
                 palette.light_pool_warm.clone(),
                 Vec3::new(0.0, 0.12, -2.15),
-                5.4,
+                3.6,
             );
         }
         BuildingKind::KlangwerkClub => {
             parent.spawn((
                 PointLight {
-                    color: Color::srgb(1.0, 0.32, 0.60),
+                    color: Color::srgb(0.95, 0.36, 0.56),
                     intensity: 0.0,
-                    range: 20.0,
+                    range: 9.5,
                     shadow_maps_enabled: false,
                     ..PointLight::default()
                 },
                 LocalMoodLight {
-                    base_intensity_lm: 320_000.0,
+                    base_intensity_lm: 78_000.0,
                     is_beacon: false,
                     is_club: true,
                     phase_rad: phase,
@@ -450,7 +450,7 @@ fn spawn_building_mood_light(
                 palette,
                 palette.light_pool_club.clone(),
                 Vec3::new(0.0, 0.12, -2.2),
-                6.8,
+                3.4,
             );
         }
         BuildingKind::Polizeiwache => {
@@ -484,12 +484,12 @@ fn spawn_building_mood_light(
                 PointLight {
                     color: Color::srgb(1.0, 0.80, 0.42),
                     intensity: 0.0,
-                    range: 28.0,
+                    range: 20.0,
                     shadow_maps_enabled: false,
                     ..PointLight::default()
                 },
                 LocalMoodLight {
-                    base_intensity_lm: 440_000.0,
+                    base_intensity_lm: 210_000.0,
                     is_beacon: false,
                     is_club: false,
                     phase_rad: phase,
@@ -671,10 +671,10 @@ fn spawn_hero_plaza_and_bridge_lights(
     let hero_lights = [
         HeroLightSpot {
             pos: Vec3::new(rathaus_cx, 4.4, rathaus_z),
-            lm: 260_000.0,
-            range: 20.0,
+            lm: 115_000.0,
+            range: 14.5,
             pool_y: SIDEWALK_CURB_M + 0.04,
-            pool_diam: 8.4,
+            pool_diam: 5.6,
         },
         // Tucked strictly beneath the twin-tower brick arch vaults (fixes blown-out bridge deck!).
         HeroLightSpot {
@@ -914,19 +914,19 @@ fn spawn_road_streetlamps(
                             palette,
                             palette.light_pool_warm.clone(),
                             Vec3::new(0.0, 0.03, 0.0),
-                            3.6,
+                            2.8,
                         );
                         if add_light {
                             parent.spawn((
                                 PointLight {
-                                    color: Color::srgb(1.0, 0.66, 0.30),
+                                    color: Color::srgb(1.0, 0.64, 0.24),
                                     intensity: 0.0,
-                                    range: 15.0,
+                                    range: 10.5,
                                     shadow_maps_enabled: false,
                                     ..PointLight::default()
                                 },
                                 LocalMoodLight {
-                                    base_intensity_lm: 105_000.0,
+                                    base_intensity_lm: 48_000.0,
                                     is_beacon: false,
                                     is_club: false,
                                     phase_rad: f32::from(tx + tz) * 0.7,
@@ -989,7 +989,7 @@ fn spawn_parked_cars(
             }
             // Keep parked cars minimal and softly muted (warm slate/cream/charcoal/taupe).
             let hash = u16::from(tx.wrapping_mul(11) ^ tz.wrapping_mul(17));
-            if !hash.is_multiple_of(5) {
+            if !hash.is_multiple_of(3) {
                 continue;
             }
             let cx = (f32::from(tx) + 0.5) * TILE_SIZE_M;

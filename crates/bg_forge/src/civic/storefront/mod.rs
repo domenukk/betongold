@@ -27,6 +27,12 @@ pub fn add_spaeti_display_face(b: &mut ForgeBuilder, face: FacadePlane, is_front
     if !is_front {
         return;
     }
+    b.facade_box(
+        MaterialSlot::WindowLit,
+        face,
+        Vec3::new(0.0, 0.88, -0.048),
+        Vec3::new(hw - 0.06, 0.36, 0.012),
+    );
     let palette = [
         MaterialSlot::AwningRed,
         MaterialSlot::BannerAmber,
@@ -38,7 +44,7 @@ pub fn add_spaeti_display_face(b: &mut ForgeBuilder, face: FacadePlane, is_front
         b.facade_box(
             MaterialSlot::WoodOak,
             face,
-            Vec3::new(0.0, sy, -0.105),
+            Vec3::new(0.0, sy, -0.015),
             Vec3::new(hw - 0.10, 0.016, 0.038),
         );
         for k in 0..8_u32 {
@@ -48,7 +54,7 @@ pub fn add_spaeti_display_face(b: &mut ForgeBuilder, face: FacadePlane, is_front
             b.facade_box(
                 mat,
                 face,
-                Vec3::new(u, sy + 0.068, -0.105),
+                Vec3::new(u, sy + 0.068, -0.010),
                 Vec3::new(0.032, 0.052, 0.024),
             );
         }
