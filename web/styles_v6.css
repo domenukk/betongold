@@ -569,6 +569,11 @@
 .modal-menu .settings-actions button .ico,
 .btn-slot .ico { width: 14px; height: 14px; flex-shrink: 0; }
 .goal-net-mobile { display: none; }
+.top-pivot-btn {
+  border: 0; border-radius: 999px; background: var(--gold); color: var(--ink);
+  cursor: pointer; padding: 0 8px; font-weight: 800; animation: pulseGuide 1.8s ease-in-out infinite;
+}
+.top-pivot-btn:hover { filter: brightness(0.95); }
 
 /* 9. Compact 2-Row Mobile Header (<= 560px, total height <= 82px) */
 @media (max-width: 560px) {

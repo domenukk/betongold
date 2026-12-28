@@ -358,6 +358,13 @@ export class HudController {
     if (modal === "court" && (this.lastSnapshot === null || this.lastSnapshot.active_court === null)) return;
     if (modal === "dilemma" && (this.lastSnapshot === null || this.lastSnapshot.active_dilemma === null)) return;
     if (modal === "auction" && (this.lastSnapshot === null || this.lastSnapshot.active_auction === null)) return;
+    if (
+      modal === "pivot" &&
+      (this.lastSnapshot === null ||
+        !(this.lastSnapshot.reserve?.pending_pivots ?? []).some((p) => p !== null))
+    ) {
+      return;
+    }
     if (modal === null) {
       if (this.activeModal === "court" && this.lastSnapshot?.active_court != null) this.suppressed.courtId = this.lastSnapshot.active_court.building_id;
       if (this.activeModal === "dilemma" && this.lastSnapshot?.active_dilemma != null) this.suppressed.dilemmaId = this.lastSnapshot.active_dilemma.id;

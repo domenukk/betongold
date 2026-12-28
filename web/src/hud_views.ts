@@ -191,7 +191,7 @@ function renderGoalChipContent(snap: HudSnapshot, locale: Locale): { readonly ht
     const lbl = formatCompactEur(target, locale);
     return {
       title: `${formatCompactEur(snap.net_worth_eur, locale)} / ${lbl} · ${netShort}`,
-      html: `<span class="goal-seq">${svgCrown()}</span><span class="goal-bar-track"><span class="goal-bar-fill" style="width:${pct.toFixed(1)}%"></span></span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span><span class="goal-label tabular">${escapeHtml(lbl)}</span>`,
+      html: `<span class="goal-seq">${svgCrown()}</span><span class="goal-bar-track"><span class="goal-bar-fill" style="width:${pct.toFixed(1)}%"></span></span><span class="goal-net-mobile tabular">${escapeHtml(lbl)}</span><span class="goal-label tabular">${escapeHtml(lbl)}</span>`,
     };
   }
 
@@ -200,7 +200,7 @@ function renderGoalChipContent(snap: HudSnapshot, locale: Locale): { readonly ht
       const lbl = locale === "de" ? "Wahrzeichen umwidmen" : "Rezone Landmark";
       return {
         title: `${lbl} · ${netShort}`,
-        html: `<span class="goal-seq">${svgSenate()}</span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span><span class="goal-label">${escapeHtml(lbl)}</span>`,
+        html: `<span class="goal-seq">${svgSenate()}</span><span class="goal-net-mobile tabular">${escapeHtml(locale === "de" ? "Wahrzeichen" : "Landmark")}</span><span class="goal-label">${escapeHtml(lbl)}</span>`,
       };
     }
     const tiers = [1_000_000, 2_500_000, 5_000_000, 10_000_000, 25_000_000];
@@ -209,7 +209,7 @@ function renderGoalChipContent(snap: HudSnapshot, locale: Locale): { readonly ht
     const elbl = formatCompactEur(nextTier, locale);
     return {
       title: `${formatCompactEur(snap.net_worth_eur, locale)} / ${elbl} · ${netShort}`,
-      html: `<span class="goal-seq">${svgCrown()}</span><span class="goal-bar-track"><span class="goal-bar-fill" style="width:${epct.toFixed(1)}%"></span></span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span><span class="goal-label tabular">${escapeHtml(elbl)}</span>`,
+      html: `<span class="goal-seq">${svgCrown()}</span><span class="goal-bar-track"><span class="goal-bar-fill" style="width:${epct.toFixed(1)}%"></span></span><span class="goal-net-mobile tabular">${escapeHtml(elbl)}</span><span class="goal-label tabular">${escapeHtml(elbl)}</span>`,
     };
   }
 
@@ -219,7 +219,7 @@ function renderGoalChipContent(snap: HudSnapshot, locale: Locale): { readonly ht
   const lbl = `${formatCompactEur(winTarget, locale)} · €${winRent}/m²`;
   return {
     title: `${lbl} · ${netShort}`,
-    html: `<span class="goal-seq">${svgCrown()}</span><span class="goal-bar-track"><span class="goal-bar-fill" style="width:${pct.toFixed(1)}%"></span></span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span><span class="goal-label tabular">${escapeHtml(lbl)}</span>`,
+    html: `<span class="goal-seq">${svgCrown()}</span><span class="goal-bar-track"><span class="goal-bar-fill" style="width:${pct.toFixed(1)}%"></span></span><span class="goal-net-mobile tabular">${escapeHtml(formatCompactEur(winTarget, locale))}</span><span class="goal-label tabular">${escapeHtml(lbl)}</span>`,
   };
 }
 

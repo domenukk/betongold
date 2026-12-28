@@ -374,6 +374,12 @@ impl SimState {
             return Ok(());
         }
         bldg.tenant_group = group;
+        // Realistic lease turnover: re-targeting a building drops occupancy by 15 pts
+        // (floored at 25%) and adds a modest displacement bump when leaving Locals.
+        bldg.occupancy_pct = bldg.occupancy_pct.saturating_sub(15).max(25);
+        if group != TenantGroup::Locals {
+            self.politics.transient_unrest = (self.politics.transient_unrest + 1.5).min(30.0);
+        }
         self.push_audio(AudioCue::UiClick);
         self.recompute_derived();
         self.bump_building_revision();

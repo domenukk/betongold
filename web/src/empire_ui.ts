@@ -308,8 +308,22 @@ export function renderBoardroomPivotModalHtml(
     </div>`;
 }
 
-export function renderActivePivotsStripHtml(mask: number, locale: Locale): string {
-  if (mask === 0) return "";
+export function renderTopBarPivotChipHtml(snap: HudSnapshot, locale: Locale): string {
+  const hasPending = (snap.reserve?.pending_pivots ?? []).some((p) => p !== null);
+  if (!hasPending) return "";
+  const de = locale === "de";
+  const lbl = de ? "Strategie!" : "Pivot!";
+  const tip = de ? "Jahres-Geschäftsmodell wählen" : "Pick your annual Boardroom Pivot";
+  return `<span class="top-sep" aria-hidden="true"></span><button type="button" class="metric-pill top-pivot-btn" data-action="open-pivot" title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}"><span class="metric-ico">${svgCrown()}</span><strong>${escapeHtml(lbl)}</strong></button>`;
+}
+
+export function renderActivePivotsStripHtml(
+  mask: number,
+  pending: readonly (BoardroomPivotId | null)[],
+  locale: Locale,
+): string {
+  const hasPending = pending.some((p) => p !== null);
+  if (mask === 0 && !hasPending) return "";
   const de = locale === "de";
   const items = (Object.keys(PIVOT_META) as BoardroomPivotId[])
     .filter((id) => (mask & PIVOT_META[id].bit) !== 0)
@@ -319,5 +333,8 @@ export function renderActivePivotsStripHtml(mask: number, locale: Locale): strin
       return `<span class="chip-num chip-ico is-gold" title="${escapeHtml(tip)}">${m.icon()}<span>${escapeHtml(de ? m.nameDe : m.nameEn)}</span></span>`;
     })
     .join("");
-  return `<div class="empire-card"><div class="empire-card-head"><strong>${escapeHtml(de ? "Aktive Geschäftsmodelle" : "Active Boardroom Pivots")}</strong></div><div class="policy-chips">${items}</div></div>`;
+  const pickBtn = hasPending
+    ? `<button type="button" class="btn-primary btn-policy" data-action="open-pivot">${escapeHtml(de ? "Strategie wählen" : "Pick Pivot")}</button>`
+    : "";
+  return `<div class="empire-card"><div class="empire-card-head"><strong>${escapeHtml(de ? "Aktive Geschäftsmodelle" : "Active Boardroom Pivots")}</strong>${pickBtn}</div>${items.length > 0 ? `<div class="policy-chips">${items}</div>` : ""}</div>`;
 }

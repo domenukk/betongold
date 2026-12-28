@@ -1067,3 +1067,48 @@ fn wave25_annual_boardroom_pivot_draft_and_build_effects() {
     assert!(b.renovate_cost(&starter) < reno_before);
     assert!(b.compute_quarterly_grundsteuer() > tax_before);
 }
+
+#[test]
+fn wave26_tenant_switch_turnover_and_distinct_district_layouts() {
+    // 1. Switching tenant group incurs realistic -15% occupancy turnover + unrest bump.
+    let mut state = SimState::new_sandbox(Archetype::HipsterFlipper, 2027);
+    let b66 = state.grid.building_at(6, 6).unwrap().id;
+    let occ_before = state.grid.building(b66).unwrap().occupancy_pct;
+    let unrest_before = state.politics.transient_unrest;
+    state
+        .apply_command(SimCommand::SetTenantGroup {
+            id: b66.0,
+            group: crate::TenantGroup::Expats,
+        })
+        .unwrap();
+    let occ_after = state.grid.building(b66).unwrap().occupancy_pct;
+    assert!(
+        occ_after <= occ_before.saturating_sub(15),
+        "tenant switch must drop occupancy by ~15 pts: before={occ_before}, after={occ_after}"
+    );
+    assert!(state.politics.transient_unrest > unrest_before);
+
+    // 2. Each of the 3 Berlin districts has a distinct road/park/landmark layout.
+    let kreuz =
+        SimState::new_game_with_scenario(Archetype::RentShark, 2027, crate::ScenarioId::KreuzKiez);
+    let mitte = SimState::new_game_with_scenario(
+        Archetype::RentShark,
+        2027,
+        crate::ScenarioId::MitteSpitze,
+    );
+    let ost =
+        SimState::new_game_with_scenario(Archetype::RentShark, 2027, crate::ScenarioId::OstPlatte);
+    let kreuz_roads = kreuz.grid.count_kind(crate::BuildingKind::Road);
+    let mitte_roads = mitte.grid.count_kind(crate::BuildingKind::Road);
+    let ost_roads = ost.grid.count_kind(crate::BuildingKind::Road);
+    assert_ne!(
+        kreuz_roads, mitte_roads,
+        "MitteSpitze must have distinct boulevard layout"
+    );
+    assert_ne!(
+        kreuz_roads, ost_roads,
+        "OstPlatte must have distinct supergrid layout"
+    );
+    assert!(mitte.grid.count_kind(crate::BuildingKind::CityPark) >= 4);
+    assert!(ost.grid.count_kind(crate::BuildingKind::KlangwerkClub) >= 1);
+}

@@ -559,6 +559,10 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       }
       break;
     }
+    case "open-pivot": {
+      ctx.openModal("pivot");
+      break;
+    }
     case "select-pivot": {
       const p = btn.dataset["pivot"];
       if (

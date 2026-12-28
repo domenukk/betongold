@@ -2,6 +2,7 @@
 // Strictly stage-gated (Stages 2–6) so Stage 1 stays completely serene and uncluttered.
 // Bilingual EN / DE parity with ultra-short labels (zero raw snake_case keys).
 
+import { renderTopBarPivotChipHtml } from "./empire_ui.js";
 import {
   escapeHtml,
   formatCompactEur,
@@ -171,7 +172,7 @@ export function renderTopBarDepthHtml(
         })()
       : "";
 
-  return `${marketPill}${powerPill}${votePill}`;
+  return `${marketPill}${powerPill}${votePill}${renderTopBarPivotChipHtml(snap, locale)}`;
 }
 
 function vitalTone(pct: number, warnBelow: number, dangerBelow: number): string {
@@ -281,7 +282,7 @@ export function renderTenantGroupSelectorHtml(
     <div class="insp-section">
       <div class="insp-subhead">
         <span class="insp-subhead-lbl">${escapeHtml(heading)}</span>
-        <span class="insp-subhead-hint">${escapeHtml(de ? "Wechsel gratis" : "Free switch")}</span>
+        <span class="insp-subhead-hint">${escapeHtml(de ? "−15 % Wechsel" : "−15% turnover")}</span>
       </div>
       <div class="tenant-seg" role="group" aria-label="${escapeHtml(heading)}">
         ${groups
@@ -333,10 +334,10 @@ export function renderCourtyardSpecHtml(
       id: "concierge",
       icon: svgCrown(),
       label: "Concierge",
-      tagHtml: `<span class="cy-chip">${svgCoin()}+45%</span><span class="cy-chip is-warn">+50%€</span>`,
+      tagHtml: `<span class="cy-chip">${svgCoin()}+45%</span><span class="cy-chip is-warn">+40%€</span>`,
       tip: de
-        ? "Concierge: +45 % Miete, +20 % Tech-Nachfrage — aber +50 % Unterhalt & +20 % Unruhe."
-        : "Concierge: +45% rent, +20% Tech appeal — costs +50% upkeep & +20% unrest.",
+        ? "Concierge: +45 % Miete, +20 % Tech-Nachfrage — aber +40 % Unterhalt & +20 % Unruhe."
+        : "Concierge: +45% rent, +20% Tech appeal — costs +40% upkeep & +20% unrest.",
       tone: "is-concierge",
     },
     {
@@ -379,7 +380,7 @@ export function renderCourtyardSpecHtml(
 export function renderMarketCycleStripHtml(snap: HudSnapshot, locale: Locale): string {
   if ((snap.unlock_stage || 1) < 4) return "";
   const de = locale === "de";
-  const title = de ? "Marktzyklus" : "Market Cycle";
+  const title = de ? "Marktzyklus · Kreditlimit" : "Market Cycle · Credit limit";
   const monthsLeft = Math.max(0, Math.round(snap.market_months_left));
   const leftLabel = de ? `${monthsLeft} Mo` : `${monthsLeft} mo left`;
   const stepInfo = (phase: MarketPhase): { readonly mult: string; readonly tip: string } => {
@@ -387,7 +388,7 @@ export function renderMarketCycleStripHtml(snap: HudSnapshot, locale: Locale): s
       case "boom":
         return { mult: "×1.0", tip: de ? "Boom: 5% Zins · 1,0× Kredit" : "Boom: 5% APR · 1.0× credit" };
       case "bubble":
-        return { mult: "×1.45", tip: de ? "Blase: 6% Zins · 1,45× Kredit" : "Bubble: 6% APR · 1.45× credit" };
+        return { mult: "×1.45", tip: de ? "Blase: 7% Zins · 1,45× Kredit" : "Bubble: 7% APR · 1.45× credit" };
       case "rate_hike":
         return { mult: "×0.85", tip: de ? "Zins: 14% Zins · 0,85× Kredit" : "Rates: 14% APR · 0.85× credit" };
       case "recession":
@@ -425,7 +426,16 @@ export function renderBankCreditCardHtml(snap: HudSnapshot, locale: Locale): str
   const step = Math.min(LOAN_STEP_EUR, avail);
   const pct = limit > 0 ? Math.max(0, Math.min(100, (balance / limit) * 100)) : 0;
   const rateHike = snap.market_phase === "rate_hike" || apr >= 12 || marginCall;
-  const repayAmt = Math.min(LOAN_STEP_EUR, balance);
+  const fullStep = Math.min(LOAN_STEP_EUR, balance);
+  const partialStep = Math.min(balance, Math.floor(Math.max(0, snap.cash_eur) / 1_000) * 1_000);
+  const repayAmt =
+    balance <= 0
+      ? 0
+      : snap.cash_eur >= fullStep
+        ? fullStep
+        : partialStep >= 1_000
+          ? partialStep
+          : Math.min(balance, 1_000);
   const canBorrow = step > 0;
   const canRepay = repayAmt > 0 && snap.cash_eur >= repayAmt;
   const borrowLabel =
@@ -1029,9 +1039,8 @@ export function reconcileAutoModal(
   if (snap.phase === "playing" || snap.phase === "endless") {
     const pList = (snap.reserve?.pending_pivots ?? []).filter((p): p is NonNullable<typeof p> => p !== null);
     const pSig = pList.join(",");
-    const prevPSig = (prev?.reserve?.pending_pivots ?? []).filter((p): p is NonNullable<typeof p> => p !== null).join(",");
     if (pList.length > 0) {
-      if (prevPSig !== pSig && suppressed.pivotSig !== pSig && target !== "court") {
+      if (suppressed.pivotSig !== pSig && target === null) {
         target = "pivot";
       }
     } else {

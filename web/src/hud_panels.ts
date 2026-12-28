@@ -670,7 +670,7 @@ export function renderSenateModalHtml(
     body = `
       <div class="empire-panel">
         ${demandHtml}
-        ${renderActivePivotsStripHtml(snap.reserve?.pivots_mask ?? 0, locale)}
+        ${renderActivePivotsStripHtml(snap.reserve?.pivots_mask ?? 0, snap.reserve?.pending_pivots ?? [], locale)}
         <div class="cabinet-grid">${cabinetCards}</div>
         ${upkeepBlock}
         ${renderMarketCycleStripHtml(snap, locale)}

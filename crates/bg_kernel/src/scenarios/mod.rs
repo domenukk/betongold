@@ -99,9 +99,25 @@ fn place_neutral(grid: &mut CityGrid, kind: BuildingKind, x: u8, z: u8, variant:
     }
 }
 
+fn place_road_if_open(grid: &mut CityGrid, x: u8, z: u8) {
+    let origin = TileCoord::new(x, z);
+    if grid.check_placement(BuildingKind::Road, origin).valid
+        && let Err(err) = grid.try_place_internal(BuildingKind::Road, origin, 0, 0)
+    {
+        debug_assert!(false, "unexpected road placement error at ({x},{z}): {err}");
+    }
+}
+
 fn build_mitte_spitze() -> CityGrid {
     let mut grid = CityGrid::new_empty();
     grid.lay_backbone_roads();
+    // Grand embassy/museum northern boulevard along z = 1 & eastern gallery promenade at z = 5.
+    for x in 1..19_u8 {
+        place_road_if_open(&mut grid, x, 1);
+    }
+    for x in 13..17_u8 {
+        place_road_if_open(&mut grid, x, 5);
+    }
     place_player_starter(&mut grid);
 
     // Tile (6, 5) stays open buildable Land for immediate Stage-2 expansion.
@@ -113,6 +129,10 @@ fn build_mitte_spitze() -> CityGrid {
         (BuildingKind::Altbau, 4, 6, 1, true),
         (BuildingKind::Altbau, 3, 6, 2, false),
         (BuildingKind::MatchaBistro, 4, 5, 0, false),
+        (BuildingKind::CityPark, 1, 4, 0, false),
+        (BuildingKind::CityPark, 1, 5, 0, false),
+        (BuildingKind::CityPark, 13, 4, 0, false),
+        (BuildingKind::CityPark, 15, 4, 0, false),
         (BuildingKind::MatchaBistro, 10, 6, 0, false),
         (BuildingKind::Altbau, 10, 5, 2, true),
         (BuildingKind::Altbau, 11, 6, 1, true),
@@ -127,7 +147,7 @@ fn build_mitte_spitze() -> CityGrid {
         (BuildingKind::Altbau, 13, 14, 0, false),
         (BuildingKind::Altbau, 16, 6, 1, true),
         (BuildingKind::Altbau, 18, 6, 2, true),
-        (BuildingKind::MatchaBistro, 16, 5, 0, false),
+        (BuildingKind::MatchaBistro, 16, 4, 0, false),
         (BuildingKind::Altbau, 18, 12, 0, true),
         (BuildingKind::Altbau, 16, 14, 1, false),
         (BuildingKind::Altbau, 18, 17, 2, true),
@@ -142,6 +162,13 @@ fn build_mitte_spitze() -> CityGrid {
 fn build_ost_platte() -> CityGrid {
     let mut grid = CityGrid::new_empty();
     grid.lay_backbone_roads();
+    // Wide socialist supergrid arterial avenues at z = 15 (south ring) & z = 2 west.
+    for x in 1..19_u8 {
+        place_road_if_open(&mut grid, x, 15);
+    }
+    for x in 3..9_u8 {
+        place_road_if_open(&mut grid, x, 2);
+    }
     // Starter Altbau at (6, 6) stays cleanly positive (~+€850/mo) even with -12 base hype.
     place_player_starter(&mut grid);
 
@@ -154,6 +181,9 @@ fn build_ost_platte() -> CityGrid {
         (BuildingKind::Plattenbau, 4, 6, 0),
         (BuildingKind::Plattenbau, 3, 6, 1),
         (BuildingKind::Plattenbau, 4, 5, 2),
+        (BuildingKind::CityPark, 1, 4, 0),
+        (BuildingKind::CityPark, 1, 5, 0),
+        (BuildingKind::CityPark, 16, 14, 0),
         (BuildingKind::Plattenbau, 10, 6, 0),
         (BuildingKind::Plattenbau, 10, 5, 1),
         (BuildingKind::Plattenbau, 11, 6, 2),
@@ -166,6 +196,7 @@ fn build_ost_platte() -> CityGrid {
         (BuildingKind::Plattenbau, 11, 2, 1),
         (BuildingKind::Plattenbau, 13, 2, 2),
         (BuildingKind::Spaeti, 9, 8, 0),
+        (BuildingKind::KlangwerkClub, 15, 14, 0),
         (BuildingKind::Plattenbau, 3, 14, 0),
         (BuildingKind::Plattenbau, 4, 14, 1),
         (BuildingKind::Plattenbau, 6, 14, 2),
