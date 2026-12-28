@@ -820,7 +820,7 @@ impl SimState {
             return;
         }
 
-        let has_target = self.pick_normal_residential_id().is_some();
+        let has_target = self.pick_normal_residential_id(false).is_some();
         let has_upgrading = self
             .grid
             .count_player_condition(BuildingCondition::Upgrading)
@@ -850,7 +850,7 @@ impl SimState {
 
         match kind {
             DisasterKind::SquatterWave => {
-                if let Some(id) = self.pick_normal_residential_id()
+                if let Some(id) = self.pick_normal_residential_id(true)
                     && let Some(bldg) = self.grid.building_mut(id)
                 {
                     bldg.condition = BuildingCondition::Squatted;
@@ -860,7 +860,7 @@ impl SimState {
                 }
             }
             DisasterKind::PipeBurstRain => {
-                if let Some(id) = self.pick_normal_residential_id()
+                if let Some(id) = self.pick_normal_residential_id(false)
                     && let Some(bldg) = self.grid.building_mut(id)
                 {
                     bldg.condition = BuildingCondition::PipeBurst;
@@ -877,7 +877,7 @@ impl SimState {
                 self.push_audio(AudioCue::PipeBurst);
             }
             DisasterKind::SandLizard => {
-                if let Some(id) = self.pick_normal_residential_id()
+                if let Some(id) = self.pick_normal_residential_id(false)
                     && let Some(bldg) = self.grid.building_mut(id)
                 {
                     bldg.condition = BuildingCondition::LizardFrozen;
@@ -909,8 +909,9 @@ impl SimState {
         self.bump_revision();
     }
 
-    fn pick_normal_residential_id(&mut self) -> Option<BuildingId> {
-        let kiez_maezen = self.has_pivot(crate::ids::BoardroomPivotId::KiezMaezen);
+    fn pick_normal_residential_id(&mut self, exclude_kiez_maezen: bool) -> Option<BuildingId> {
+        let kiez_maezen =
+            exclude_kiez_maezen && self.has_pivot(crate::ids::BoardroomPivotId::KiezMaezen);
         let mut candidates = Vec::new();
         for bldg in &self.grid.buildings {
             if bldg.kind.is_residential()

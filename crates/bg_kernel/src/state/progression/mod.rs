@@ -351,10 +351,7 @@ impl SimState {
             if bldg.owner != BuildingOwner::Player {
                 return Err(SimError::InvalidOwner);
             }
-            if matches!(
-                bldg.kind,
-                BuildingKind::Road | BuildingKind::Rathaus | BuildingKind::MegaTower
-            ) {
+            if !bldg.kind.is_residential() || matches!(bldg.kind, BuildingKind::MegaTower) {
                 return Err(SimError::NotDemolishable);
             }
             if !matches!(

@@ -212,4 +212,11 @@
   /* Hide bottom dock while mobile Inspector sheet is open so more of the 3D city stays visible */
   #hud-root:has(#inspector-panel:not(.is-hidden)) #bottom-dock-wrap { display: none; }
   #inspector-panel { bottom: 10px; max-height: calc(100vh - 104px); }
+  #inspector-panel .insp-card::before {
+    content: ""; display: block; width: 32px; height: 3px; border-radius: 999px;
+    background: rgba(29, 31, 33, 0.20); margin: -2px auto 6px;
+  }
+  .top-metrics.has-depth .metric-cash-btn::after {
+    content: "▾"; font-size: 9px; opacity: 0.55; margin-left: 1px;
+  }
 }

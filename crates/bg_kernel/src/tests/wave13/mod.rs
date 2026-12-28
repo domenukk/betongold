@@ -359,3 +359,130 @@ fn wave13_court_legal_scandal_below_inspect_and_loan_updates_net() {
     assert_eq!(after_repay.monthly_debt_service_eur, 0);
     assert_eq!(after_repay.monthly_net_eur, before.monthly_net_eur);
 }
+
+#[test]
+fn wave28_mutators_zinsschock_and_rival_blitz() {
+    use crate::{RunMutator, ScenarioId};
+
+    // 1. Zinsschock stays locked in RateHike even during Stage 1 months.
+    let mut z = SimState::new_title(2027);
+    z.apply_command(SimCommand::StartGame {
+        archetype: Archetype::RentShark,
+        seed: 2027,
+        sandbox: false,
+        scenario: ScenarioId::KreuzKiez,
+        mutator: RunMutator::Zinsschock,
+    })
+    .unwrap();
+    z.step_fast_month();
+    z.step_fast_month();
+    assert_eq!(
+        z.market_phase,
+        MarketPhase::RateHike,
+        "Zinsschock must not reset to Boom during Stages 1-3"
+    );
+
+    // 2. RivalBlitz runs ImmoRex AG AI from Month 1 even at Stage 1.
+    let mut rb = SimState::new_title(7);
+    rb.apply_command(SimCommand::StartGame {
+        archetype: Archetype::RentShark,
+        seed: 7,
+        sandbox: false,
+        scenario: ScenarioId::KreuzKiez,
+        mutator: RunMutator::RivalBlitz,
+    })
+    .unwrap();
+    rb.rival_cash_eur = 80_000;
+    for _ in 0..8 {
+        rb.step_fast_month();
+    }
+    assert!(
+        rb.rival_buildings > 2,
+        "RivalBlitz must expand ImmoRex AG during early stages (got {})",
+        rb.rival_buildings
+    );
+}
+
+#[test]
+fn wave28_sell_exploit_kiez_maezen_and_investor_rebate_cap() {
+    use crate::{
+        BoardroomPivotId, BuildingCondition, BuildingKind, BuildingOwner, DisasterKind, FactionId,
+        TenantGroup, TileCoord,
+    };
+
+    // 3. Selling non-residential venues/infra back to Neutral is blocked, and Bubble resale never
+    //    exceeds 90% of effective discounted build+renovate cost.
+    let mut s = SimState::new_sandbox(Archetype::RentShark, 2027);
+    s.market_phase = MarketPhase::Bubble;
+    s.planner.city_charter_active = true;
+    let park_coord = (0..20_u8)
+        .flat_map(|z| (0..20_u8).map(move |x| TileCoord::new(x, z)))
+        .find(|&c| s.grid.check_placement(BuildingKind::CityPark, c).valid)
+        .unwrap();
+    let park_id = s
+        .grid
+        .try_place_internal(BuildingKind::CityPark, park_coord, 0, 0)
+        .unwrap();
+    s.grid.building_mut(park_id).unwrap().owner = BuildingOwner::Player;
+    assert!(
+        s.apply_command(SimCommand::SellBuilding { id: park_id.0 })
+            .is_err(),
+        "non-residential amenities must not be sellable back to Neutral"
+    );
+    let neubau_coord = (0..20_u8)
+        .flat_map(|z| (0..20_u8).map(move |x| TileCoord::new(x, z)))
+        .find(|&c| s.grid.check_placement(BuildingKind::Neubau, c).valid)
+        .unwrap();
+    let neubau_id = s
+        .grid
+        .try_place_internal(BuildingKind::Neubau, neubau_coord, 0, 0)
+        .unwrap();
+    s.grid.building_mut(neubau_id).unwrap().owner = BuildingOwner::Player;
+    let build_cost = s.effective_build_cost_eur(BuildingKind::Neubau);
+    let refund = s.player_sell_refund(s.grid.building(neubau_id).unwrap());
+    assert!(
+        refund < build_cost,
+        "Bubble resale refund ({refund}) must stay strictly below build cost ({build_cost})"
+    );
+
+    // 4. KiezMaezen protects Locals from SquatterWave while still allowing PipeBurstRain.
+    let mut km = SimState::new_sandbox(Archetype::RentShark, 99);
+    km.planner.pivots_mask |= BoardroomPivotId::KiezMaezen.mask_bit();
+    for b in &mut km.grid.buildings {
+        if b.owner == BuildingOwner::Player && b.kind.is_residential() {
+            b.tenant_group = TenantGroup::Locals;
+            b.condition = BuildingCondition::Normal;
+        }
+    }
+    km.trigger_disaster(DisasterKind::SquatterWave);
+    assert!(
+        km.grid
+            .buildings
+            .iter()
+            .all(|b| b.condition != BuildingCondition::Squatted),
+        "KiezMaezen must shield Locals from SquatterWave"
+    );
+    km.trigger_disaster(DisasterKind::PipeBurstRain);
+    assert!(
+        km.grid
+            .buildings
+            .iter()
+            .any(|b| b.condition == BuildingCondition::PipeBurst),
+        "KiezMaezen must not shield Locals from PipeBurstRain"
+    );
+
+    // 5. Investor Pitch rebate is capped strictly below lobby cost (no infinite-money printer).
+    let mut inv = SimState::new_sandbox(Archetype::SubsidyBaron, 123);
+    inv.cash_eur = 20_000;
+    inv.loan_balance_eur = 400_000;
+    inv.monthly_interest_eur = 9_000;
+    let cash_before = inv.cash_eur;
+    inv.apply_command(SimCommand::LobbyFaction {
+        faction: FactionId::Investors,
+    })
+    .unwrap();
+    assert!(
+        inv.cash_eur < cash_before,
+        "Investor lobbying must have a real net cash outlay even with huge interest"
+    );
+}

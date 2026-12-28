@@ -42,6 +42,10 @@ impl SimState {
         if self.unlock_stage >= 5 {
             self.check_vacation_raids(month_num);
             self.check_throttled_heat_bursts(month_num);
+        }
+        if self.unlock_stage >= 5
+            || matches!(self.planner.mutator, crate::ids::RunMutator::RivalBlitz)
+        {
             self.step_rival_ai(month_num);
         }
         if self.unlock_stage >= 4 {

@@ -58,12 +58,38 @@ impl SimState {
         )
     }
 
-    /// Computes the live resale refund for a `Player` building, applying (at Stage 4+) the active
-    /// [`crate::ids::MarketPhase`] resale multiplier.
+    /// Computes the live resale refund for a `Player` residential building, applying (at Stage 4+)
+    /// the active [`crate::ids::MarketPhase`] resale multiplier while capping below `90%` of the
+    /// player's effective build + renovate cost so Bubble/discount loops cannot print infinite cash.
     #[must_use]
     pub const fn player_sell_refund(&self, bldg: &Building) -> i64 {
         let base = player_sell_refund_eur(bldg);
-        scale_player_sell_refund(base, self.market_phase, self.unlock_stage)
+        if base <= 0 {
+            return 0;
+        }
+        let market_scaled = scale_player_sell_refund(base, self.market_phase, self.unlock_stage);
+        let build_cost = self.effective_build_cost_eur(bldg.kind);
+        let base_invested = if build_cost > 0 {
+            build_cost
+        } else {
+            // Superblocks have build_cost == 0; use canonical residential property value.
+            match bldg.kind {
+                BuildingKind::Superblock2x1 => 38_000,
+                BuildingKind::Superblock2x2 => 72_000,
+                _ => base,
+            }
+        };
+        let effective_invested = if bldg.luxury {
+            base_invested.saturating_add(self.renovate_cost(bldg))
+        } else {
+            base_invested
+        };
+        let max_refund = scale_bps(effective_invested, 9_000);
+        if market_scaled > max_refund {
+            max_refund
+        } else {
+            market_scaled
+        }
     }
 
     /// Computes the live `Luxussanierung` cost including archetype, decrees, and scenario rules.
@@ -213,6 +239,12 @@ impl SimState {
                 slug,
             );
         }
+        // Keep Zinsschock locked in RateHike even during Stages 1-3 (step_market_month resets Boom).
+        if matches!(self.planner.mutator, crate::ids::RunMutator::Zinsschock)
+            && matches!(self.market_phase, MarketPhase::Boom | MarketPhase::Bubble)
+        {
+            self.market_phase = MarketPhase::RateHike;
+        }
         if self.unlock_stage >= 5 {
             self.check_low_condition_hazards(month_num);
             if month_num.is_multiple_of(4) {
@@ -310,7 +342,8 @@ impl SimState {
         if month_num <= 2 {
             return;
         }
-        let candidates: Vec<(BuildingId, f32)> = self
+        let kiez_maezen = self.has_pivot(crate::ids::BoardroomPivotId::KiezMaezen);
+        let candidates: Vec<(BuildingId, f32, bool)> = self
             .grid
             .buildings
             .iter()
@@ -322,9 +355,15 @@ impl SimState {
                     && b.condition == BuildingCondition::Normal
                     && b.condition_pct < LOW_CONDITION_RISK_THRESHOLD
             })
-            .map(|b| (b.id, b.local_unrest))
+            .map(|b| {
+                (
+                    b.id,
+                    b.local_unrest,
+                    kiez_maezen && b.tenant_group == TenantGroup::Locals,
+                )
+            })
             .collect();
-        for (id, unrest) in candidates {
+        for (id, unrest, squat_immune) in candidates {
             if self.rng.chance(0.06) {
                 if let Some(bldg) = self.grid.building_mut(id) {
                     bldg.condition = BuildingCondition::PipeBurst;
@@ -336,7 +375,7 @@ impl SimState {
                 self.bump_building_revision();
                 break;
             }
-            if unrest >= 30.0 && self.rng.chance(0.03) {
+            if !squat_immune && unrest >= 30.0 && self.rng.chance(0.03) {
                 if let Some(bldg) = self.grid.building_mut(id) {
                     bldg.condition = BuildingCondition::Squatted;
                     bldg.condition_age_months = 0;
@@ -827,11 +866,8 @@ impl SimState {
                 self.politics.adjust_approval(FactionId::Investors, 12.0);
                 self.politics.adjust_approval(FactionId::Tenants, -5.0);
                 self.bonus_hype = (self.bonus_hype + 4.0).min(25.0);
-                let rebate = if self.monthly_interest_eur > 0 {
-                    self.monthly_interest_eur
-                } else {
-                    1_500
-                };
+                let max_rebate = cost.saturating_sub(500).max(0);
+                let rebate = self.monthly_interest_eur.max(1_500).min(max_rebate);
                 self.cash_eur = self.cash_eur.saturating_add(rebate);
                 self.push_audio(AudioCue::CoinPayout);
                 self.emit_banter(AdvisorId::Hebel, "banter_lobby_investors", rebate, "");

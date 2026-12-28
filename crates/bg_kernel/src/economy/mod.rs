@@ -208,17 +208,13 @@ pub const fn neutral_buy_price_eur(kind: BuildingKind, luxury: bool) -> i64 {
     (raw.saturating_add(250) / 500).saturating_mul(500)
 }
 
-/// Computes the resale refund in EUR when selling a player-owned building back to `Neutral`
-/// (`75%` of invested property and renovation value).
+/// Computes the resale refund in EUR when selling a player-owned residential building back to
+/// `Neutral` (`75%` of invested property and renovation value; non-residential venues/infra must
+/// be demolished rather than sold back as zero-upkeep permanent buffs).
 #[must_use]
 pub const fn player_sell_refund_eur(bldg: &Building) -> i64 {
     let base = base_property_value_eur(bldg.kind);
-    if base <= 0
-        || matches!(
-            bldg.kind,
-            BuildingKind::Road | BuildingKind::Rathaus | BuildingKind::MegaTower
-        )
-    {
+    if base <= 0 || !bldg.kind.is_residential() || matches!(bldg.kind, BuildingKind::MegaTower) {
         return 0;
     }
     let invested = if bldg.luxury {

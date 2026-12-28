@@ -773,7 +773,13 @@ export function renderOccupancyBoostHintHtml(
   stage: number,
   locale: Locale,
 ): string {
-  if (stage < 2 || Math.round(b.occupancy_pct) >= 100) return "";
+  if (
+    stage < 2 ||
+    Math.round(b.occupancy_pct) >= 100 ||
+    (b.willingness_eur_sqm > 0 && b.rent_eur_sqm <= b.willingness_eur_sqm * 0.98)
+  ) {
+    return "";
+  }
   const txt = locale === "de" ? "max € heben" : "raise € max";
   return `<div class="insp-boost-hint" aria-label="${escapeHtml(txt)}">${ICONS.city_park()}${svgCrane()}${ICONS.ubahn_station()}<span>→ ${escapeHtml(txt)}</span></div>`;
 }
@@ -917,6 +923,7 @@ export function computeTopBarKey(
     trophyCount,
     trophyPulsed ? 1 : 0,
     legendOpen ? 1 : 0,
+    (snap.reserve?.pending_pivots ?? []).filter((p) => p !== null).join(","),
   ].join("|");
 }
 

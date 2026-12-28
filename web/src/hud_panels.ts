@@ -150,8 +150,8 @@ const TITLE_PERSONAS: Readonly<Record<Archetype, TitlePersonaMeta>> = {
   honest_coop: {
     shortEn: "Honest Co-op",
     shortDe: "Genosse",
-    perkEn: "−50% unrest · fair rents only (Hard Mode)",
-    perkDe: "−50 % Unruhe · nur faire Mieten (Schwer)",
+    perkEn: "−50% unrest · fair rents only · brutal co-op upkeep (Hard Mode)",
+    perkDe: "−50 % Unruhe · faire Mieten · harter Genossenschafts-Unterhalt (Schwer)",
     icon: () => svgFaceFair(),
   },
 };
@@ -536,7 +536,11 @@ export function renderSenateModalHtml(
     const avg = Math.round((snap.budget_heating + snap.budget_transit + snap.budget_waste) / 3);
     const activePct: 50 | 85 | 115 = avg <= 67 ? 50 : avg <= 100 ? 85 : 115;
     const fixedDecrees = snap.decrees.reduce((sum, d) => sum + (d.active ? d.monthly_cost_eur : 0), 0);
-    const fixedCosts = fixedDecrees + Math.max(0, Math.round(snap.monthly_interest_eur));
+    const fixedDebt = Math.max(
+      0,
+      Math.round(snap.monthly_debt_service_eur ?? snap.monthly_interest_eur),
+    );
+    const fixedCosts = fixedDecrees + fixedDebt;
     const varUpkeep = Math.max(0, snap.monthly_upkeep_eur - fixedCosts);
     const baseVar = varUpkeep > 0 ? varUpkeep / Math.max(0.4, avg / 100) : 0;
     const stances = [
