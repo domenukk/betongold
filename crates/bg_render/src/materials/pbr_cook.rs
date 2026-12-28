@@ -324,7 +324,7 @@ fn cook_pbr_plate_from_albedo(
             // Subtle cavity AO in R, derived roughness in G, metallic=0 in B.
             let avg_nbr = (tl + tc + tr + ml + mr + bl + bc + br) * 0.125;
             let cavity = (mc - avg_nbr + 0.5).clamp(0.0, 1.0);
-            let ao = 0.72_f32.mul_add(1.0, cavity * 0.28);
+            let ao = 0.52_f32.mul_add(1.0, cavity * 0.48);
             let rt = if spec.invert_rough { 1.0 - mc } else { mc };
             let rough = spec.rough_min + (spec.rough_max - spec.rough_min) * rt;
             orm_px.extend_from_slice(&[clamp_u8(ao), clamp_u8(rough), 0, 255]);

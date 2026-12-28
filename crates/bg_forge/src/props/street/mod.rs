@@ -264,30 +264,26 @@ pub fn build_quay_pier() -> BuiltMesh {
             sy + 0.07,
         );
     }
-    add_moored_rowboat(&mut b, 1.06, 0.05, 1.72);
-    b.tube(
-        MaterialSlot::TrimCream,
-        &[
-            Vec3::new(0.36, deck_y + 0.24, -1.18),
-            Vec3::new(0.76, 2.02, -0.96),
-            Vec3::new(1.06, 2.00, -0.82),
-        ],
-        0.016,
-        4,
-    );
+    add_moored_rowboat(&mut b, 0.80, 0.05, 1.72);
+    for (pier_z, boat_z) in [(-1.18_f64, -0.82_f64), (1.18, 0.90)] {
+        b.tube(
+            MaterialSlot::TrimCream,
+            &[
+                Vec3::new(0.36, deck_y + 0.24, pier_z),
+                Vec3::new(0.60, 2.06, f64::midpoint(pier_z, boat_z)),
+                Vec3::new(0.80, 2.00, boat_z),
+            ],
+            0.018,
+            4,
+        );
+    }
     b.finish(1.0, 0.58)
 }
 
 fn add_moored_rowboat(b: &mut ForgeBuilder, cx: f64, cz: f64, y_water: f64) {
     let bot = PlanRect::at(cx, cz, 0.24, 0.72);
     let top = PlanRect::at(cx, cz, 0.38, 0.94);
-    b.rect_frustum(
-        MaterialSlot::PlasterCream,
-        bot,
-        top,
-        y_water,
-        y_water + 0.28,
-    );
+    b.rect_frustum(MaterialSlot::WoodOak, bot, top, y_water, y_water + 0.28);
     b.rect_box(
         MaterialSlot::WoodBark,
         PlanRect::at(cx, cz, 0.26, 0.76),
@@ -295,8 +291,8 @@ fn add_moored_rowboat(b: &mut ForgeBuilder, cx: f64, cz: f64, y_water: f64) {
         y_water + 0.315,
     );
     b.parapet(
+        MaterialSlot::TrimCream,
         MaterialSlot::AwningRed,
-        MaterialSlot::WoodOak,
         top,
         y_water + 0.28,
         0.06,

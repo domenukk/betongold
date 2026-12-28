@@ -346,6 +346,7 @@ fn attach_hybrid_triad(mat: &mut StandardMaterial, triad: &UploadedTextureTriad,
     mat.base_color_texture = Some(triad.albedo.clone());
     mat.normal_map_texture = Some(triad.normal.clone());
     mat.metallic_roughness_texture = Some(triad.roughness.clone());
+    mat.occlusion_texture = Some(triad.roughness.clone());
     mat.perceptual_roughness = 1.0;
     mat.uv_transform = Affine2::from_scale(Vec2::splat(tile));
 }
@@ -380,11 +381,11 @@ fn build_standard_from_spec(spec: MaterialSlotSpec, hybrid: &HybridPbrBank) -> S
         | MaterialSlot::PlasterCream
         | MaterialSlot::PlasterWhite
         | MaterialSlot::PlasterMuted
-        | MaterialSlot::PlasterLimestone => attach_hybrid_triad(&mut mat, &hybrid.stucco, 2.8),
+        | MaterialSlot::PlasterLimestone => attach_hybrid_triad(&mut mat, &hybrid.stucco, 3.6),
         MaterialSlot::BrickRed | MaterialSlot::BrickDark => {
-            attach_hybrid_triad(&mut mat, &hybrid.brick, 3.6);
+            attach_hybrid_triad(&mut mat, &hybrid.brick, 4.2);
         }
-        MaterialSlot::RoofClay => attach_hybrid_triad(&mut mat, &hybrid.roof_clay, 3.2),
+        MaterialSlot::RoofClay => attach_hybrid_triad(&mut mat, &hybrid.roof_clay, 3.8),
         MaterialSlot::RoofSlate => attach_hybrid_triad(&mut mat, &hybrid.roof_slate, 3.0),
         MaterialSlot::ConcretePanel => attach_hybrid_triad(&mut mat, &hybrid.concrete, 2.6),
         MaterialSlot::StonePlinth => attach_hybrid_triad(&mut mat, &hybrid.cobble, 3.2),
@@ -478,6 +479,7 @@ fn build_ground_material(
             base_color_texture: Some(triad.albedo.clone()),
             normal_map_texture: Some(triad.normal.clone()),
             metallic_roughness_texture: Some(triad.roughness.clone()),
+            occlusion_texture: Some(triad.roughness.clone()),
             perceptual_roughness: 1.0,
             metallic: 0.0,
             reflectance: 0.44,

@@ -679,24 +679,24 @@ fn spawn_hero_plaza_and_bridge_lights(
         // Tucked strictly beneath the twin-tower brick arch vaults (fixes blown-out bridge deck!).
         HeroLightSpot {
             pos: Vec3::new(hero_bridge_x - 0.8, -0.35, hero_bridge_z - 1.9),
-            lm: 65_000.0,
-            range: 12.0,
+            lm: 26_000.0,
+            range: 10.0,
             pool_y: -0.78,
-            pool_diam: 3.4,
+            pool_diam: 2.8,
         },
         HeroLightSpot {
             pos: Vec3::new(hero_bridge_x + 0.8, -0.35, hero_bridge_z + 1.9),
-            lm: 65_000.0,
-            range: 12.0,
+            lm: 26_000.0,
+            range: 10.0,
             pool_y: -0.78,
-            pool_diam: 3.4,
+            pool_diam: 2.8,
         },
         HeroLightSpot {
             pos: Vec3::new(tram_bridge_x, -0.35, tram_bridge_z),
-            lm: 58_000.0,
-            range: 11.0,
+            lm: 24_000.0,
+            range: 9.5,
             pool_y: -0.78,
-            pool_diam: 3.2,
+            pool_diam: 2.6,
         },
     ];
     for (idx, spot) in hero_lights.iter().enumerate() {

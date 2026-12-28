@@ -202,7 +202,7 @@ fn win_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, raw_uv: vec2<f32>, vi
         is_club,
     );
 
-    let unlit_interior = surf_col * room_ao * mix(0.014, 0.008, night_f);
+    let unlit_interior = surf_col * room_ao * mix(0.028, 0.010, night_f);
     let lit_interior = surf_col * room_ao * light_col * (0.42 + lamp_glow) * room_lit;
 
     // Sheer pleated curtains along left/right edges or subtle Venetian blinds near top.
@@ -236,8 +236,8 @@ fn win_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, raw_uv: vec2<f32>, vi
     let fresnel = fresnel_raw * fresnel_gain;
     let refl_dir = reflect(-view_dir, n);
     let sky_t = clamp(refl_dir.y * 1.45, 0.0, 1.0);
-    let day_navy_lo = vec3<f32>(0.035, 0.072, 0.13);
-    let day_navy_hi = vec3<f32>(0.16, 0.26, 0.40);
+    let day_navy_lo = vec3<f32>(0.028, 0.062, 0.12);
+    let day_navy_hi = vec3<f32>(0.26, 0.38, 0.56);
     let day_sky_refl = mix(day_navy_lo, day_navy_hi, smoothstep(0.0, 0.85, fresnel_raw + sky_t * 0.35));
     let night_sky_refl = vec3<f32>(0.02, 0.04, 0.08);
     let env_refl = mix(day_sky_refl, night_sky_refl, night_f);
@@ -245,7 +245,7 @@ fn win_eval(world_pos: vec3<f32>, world_normal: vec3<f32>, raw_uv: vec2<f32>, vi
     let sun_dir = win_safe_normalize(win.sun_dir_rain.xyz, vec3<f32>(0.45, 0.72, 0.5));
     let half_v = win_safe_normalize(sun_dir + view_dir, n);
     let ndoth = clamp(dot(n, half_v), 0.0, 1.0);
-    let sun_spec = pow(ndoth, 220.0) * glint_gain * 0.55 * (1.0 - night_f * 0.75);
+    let sun_spec = pow(ndoth, 180.0) * glint_gain * 0.88 * (1.0 - night_f * 0.75);
 
     let glass_tint = select(vec3<f32>(0.018, 0.032, 0.052), vec3<f32>(0.022, 0.052, 0.078), is_crown);
     let glass_refl = (env_refl * (0.55 + fresnel * 1.15) + vec3<f32>(1.0, 0.96, 0.88) * sun_spec) * (1.0 - frame_mask * 0.85);

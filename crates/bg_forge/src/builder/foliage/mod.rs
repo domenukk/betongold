@@ -228,19 +228,19 @@ fn add_linden_sub_crowns(b: &mut ForgeBuilder) {
     });
     let boughs = [
         LeafCrownSpec {
-            center: Vec3::new(0.60, 2.04, 0.30),
-            radii: Vec3::new(0.56, 0.40, 0.52),
+            center: Vec3::new(0.50, 2.32, 0.24),
+            radii: Vec3::new(0.48, 0.38, 0.46),
             count: 17,
-            min_size: 0.70,
-            max_size: 1.12,
+            min_size: 0.66,
+            max_size: 1.04,
             seed: 4201,
         },
         LeafCrownSpec {
-            center: Vec3::new(-0.58, 2.16, -0.28),
-            radii: Vec3::new(0.54, 0.42, 0.52),
+            center: Vec3::new(-0.48, 2.44, -0.22),
+            radii: Vec3::new(0.48, 0.38, 0.46),
             count: 16,
-            min_size: 0.68,
-            max_size: 1.08,
+            min_size: 0.64,
+            max_size: 1.02,
             seed: 4231,
         },
         LeafCrownSpec {
