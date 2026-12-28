@@ -547,4 +547,41 @@ impl ScenarioId {
             _ => None,
         }
     }
+
+    /// Bitmask bit (`1 << idx`) used to track conquered Berlin boroughs across multi-district runs.
+    #[must_use]
+    pub const fn mask_bit(self) -> u8 {
+        match self {
+            Self::KreuzKiez => 1 << 0,
+            Self::MitteSpitze => 1 << 1,
+            Self::OstPlatte => 1 << 2,
+        }
+    }
+}
+
+/// Optional replayability run challenge mutator selected on new-game start.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum RunMutator {
+    /// Classic Berlin landlord balance.
+    #[default]
+    None,
+    /// Permanent citywide rent cap on non-furnished, non-Neubau, non-Micro-Loft housing.
+    Mietendeckel,
+    /// Starts immediately in a 14% Rate Hike crunch with +35% quarterly property tax.
+    Zinsschock,
+    /// *`ImmoRex` AG* deploys early on the south bank, expands 30% faster, and runs tighter auctions.
+    RivalBlitz,
+}
+
+impl RunMutator {
+    /// Canonical ordered list of all run mutators.
+    pub const ALL: [Self; 4] = [
+        Self::None,
+        Self::Mietendeckel,
+        Self::Zinsschock,
+        Self::RivalBlitz,
+    ];
 }

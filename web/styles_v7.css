@@ -162,6 +162,13 @@
 .insp-chips .chip-btn small { font-size: 10px; font-weight: 800; opacity: 0.85; }
 .insp-chips .chip-btn.is-on { background: var(--yellow); color: var(--ink); }
 
+.mutator-btn,
+.seg-inline-btn:has(.ico) {
+  display: inline-flex; align-items: center; gap: 4px;
+}
+.mutator-btn .ico,
+.seg-inline-btn .ico { width: 12px; height: 12px; flex-shrink: 0; }
+
 /* Baseline alignment for top-bar crown/unrest gauges */
 .metric-pill.metric-gauge { align-items: center; }
 .metric-gauge-stack { justify-content: center; gap: 1px; }

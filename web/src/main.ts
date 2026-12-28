@@ -1,4 +1,5 @@
 import { AudioController } from "./audio.js";
+import { dailyBerlinSeed, rollRunSeed } from "./empire_ui.js";
 import { HudController } from "./hud.js";
 import { getCopy } from "./i18n.js";
 import { SafeStorage, type SaveSlotIndex } from "./storage.js";
@@ -27,6 +28,7 @@ import {
   type OverlayFramePayload,
   type PlayerPersona,
   type RendererBackend,
+  type RunMutator,
   type SaveSlotMeta,
   type ScenarioId,
   type SimCommand,
@@ -45,17 +47,6 @@ interface BootParams {
   readonly mood: LightingMood | null;
   readonly cleanHud: boolean;
   readonly seedOverride: number | null;
-}
-
-function dailyBerlinSeed(): number {
-  const now = new Date();
-  return now.getUTCFullYear() * 10_000 + (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
-}
-
-function rollRunSeed(override: number | null): number {
-  if (override !== null) return override;
-  const raw = (Date.now() ^ Math.floor(Math.random() * 0x7fff_ffff)) >>> 0;
-  return raw === 0 || raw === DEFAULT_SEED ? DEFAULT_SEED + 1 : raw;
 }
 
 function parseBootParams(): BootParams {
@@ -437,6 +428,8 @@ async function boot(): Promise<void> {
     difficulty: Difficulty,
     sandbox: boolean,
     scenario: ScenarioId,
+    mutator: RunMutator,
+    dailySeed: boolean,
   ): void => {
     lastAutosaveMonth = -1;
     pausedByModal = false;
@@ -446,9 +439,10 @@ async function boot(): Promise<void> {
     dispatchCommand({
       cmd: "start_game",
       archetype,
-      seed: rollRunSeed(params.seedOverride),
+      seed: rollRunSeed(params.seedOverride, dailySeed),
       sandbox,
       scenario,
+      mutator,
     });
     if (hud.maybeOpenIntro(sandbox)) {
       speedBeforeModal = 1;
@@ -466,17 +460,17 @@ async function boot(): Promise<void> {
         }
         dispatchCommand(cmd);
       },
-      onStartGame: (archetype, difficulty, sandbox, scenario) => {
+      onStartGame: (archetype, difficulty, sandbox, scenario, mutator, dailySeed) => {
         activeSlot = null;
         storage.saveActiveSlot(null);
         refreshHudSaves();
-        beginNewRun(archetype, difficulty, sandbox, scenario);
+        beginNewRun(archetype, difficulty, sandbox, scenario, mutator, dailySeed);
       },
-      onStartInSlot: (slot, archetype, difficulty, sandbox, scenario) => {
+      onStartInSlot: (slot, archetype, difficulty, sandbox, scenario, mutator, dailySeed) => {
         activeSlot = slot;
         storage.saveActiveSlot(slot);
         refreshHudSaves();
-        beginNewRun(archetype, difficulty, sandbox, scenario);
+        beginNewRun(archetype, difficulty, sandbox, scenario, mutator, dailySeed);
       },
       onPersonaChanged: (persona) => {
         activePersona = persona;

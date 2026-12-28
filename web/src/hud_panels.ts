@@ -1,3 +1,8 @@
+import {
+  renderBoroughExpandDecreeRowHtml,
+  renderMutatorAndSeedHtml,
+  renderNewspaperExpandBtnHtml,
+} from "./empire_ui.js";
 import { policyVisualMeta, renderScenarioPickerHtml, scenarioDisplayName } from "./hud_depth.js";
 import {
   renderBankCreditCardHtml,
@@ -70,6 +75,7 @@ import {
   type LightingMood,
   type Locale,
   type PlayerPersona,
+  type RunMutator,
   type SaveSlotMeta,
   type ScenarioId,
   type SenateTabId,
@@ -88,6 +94,8 @@ export interface MenuRenderState {
   readonly selectedArchetype: Archetype;
   readonly selectedDifficulty: Difficulty;
   readonly selectedScenario: ScenarioId;
+  readonly selectedMutator?: RunMutator;
+  readonly dailySeed?: boolean;
   readonly sandbox: boolean;
   readonly isFullscreen: boolean;
   readonly edgeScrollEnabled: boolean;
@@ -103,6 +111,8 @@ export interface TitleStudioState {
   readonly saveSlots: readonly (SaveSlotMeta | null)[];
   readonly activeSlot: 1 | 2 | 3 | null;
   readonly titleSavesOpen: boolean;
+  readonly selectedMutator?: RunMutator;
+  readonly dailySeed?: boolean;
 }
 
 interface TitlePersonaMeta {
@@ -194,6 +204,7 @@ export function renderTitleHtml(
               <span class="title-section-label">${escapeHtml(sat.ui.difficulty)}</span>
               <div class="seg-inline" role="group">${diffs}</div>
             </div>
+            ${renderMutatorAndSeedHtml(studio?.selectedMutator ?? "none", studio?.dailySeed === true, locale)}
             <button type="button" class="sandbox-toggle${sandbox ? " is-on" : ""}" data-action="toggle-sandbox" aria-pressed="${sandbox}">
               <span class="sandbox-box" aria-hidden="true">${sandbox ? "✓" : ""}</span>
               <span>${escapeHtml(sat.ui.sandbox)}</span>
@@ -729,6 +740,7 @@ export function renderMenuModalHtml(state: MenuRenderState): string {
             return `<button type="button" class="seg-inline-btn${active ? " is-active" : ""}" data-action="select-difficulty" data-difficulty="${d}" aria-pressed="${active}">${escapeHtml(sat.difficulties[d].label)}</button>`;
           }).join("")}
         </div>
+        ${renderMutatorAndSeedHtml(state.selectedMutator ?? "none", state.dailySeed === true, state.locale)}
         <button type="button" class="sandbox-toggle${state.sandbox ? " is-on" : ""}" data-action="toggle-sandbox" aria-pressed="${state.sandbox}">
           <span class="sandbox-box" aria-hidden="true">${state.sandbox ? "✓" : ""}</span>
           <span>${escapeHtml(sat.ui.sandbox)}</span>
@@ -969,7 +981,7 @@ function renderLandmarkReserveRowHtml(snap: HudSnapshot, locale: Locale): string
         <button type="button" class="${active ? "btn-secondary" : "btn-primary"} btn-policy" data-action="claim-city-charter" ${dis ? "disabled" : ""}>${escapeHtml(lbl)}</button>
       </div>`;
   }
-  return `${reserveRow}${plannerRows}`;
+  return `${reserveRow}${plannerRows}${renderBoroughExpandDecreeRowHtml(snap, locale)}`;
 }
 
 export function renderNewspaperHtml(snap: HudSnapshot, locale: Locale): string {
@@ -1063,8 +1075,9 @@ export function renderNewspaperHtml(snap: HudSnapshot, locale: Locale): string {
       </div>
 
       <div class="news-actions">
+        ${isVictory ? renderNewspaperExpandBtnHtml(snap, locale) : ""}
         ${isVictory ? `<button type="button" class="btn-secondary" data-action="continue-endless">${escapeHtml(c.continueEndless)}</button>` : ""}
-        <button type="button" class="btn-primary" data-action="restart-run">${escapeHtml(c.playAgain)}</button>
+        <button type="button" class="${isVictory ? "btn-secondary" : "btn-primary"}" data-action="restart-run">${escapeHtml(c.playAgain)}</button>
       </div>
     </article>`;
 }

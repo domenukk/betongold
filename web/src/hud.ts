@@ -58,6 +58,7 @@ import {
   type ModalId,
   type OverlayFramePayload,
   type PlayerPersona,
+  type RunMutator,
   type SaveSlotMeta,
   type ScenarioId,
   type SenateTabId,
@@ -71,8 +72,8 @@ const STAGE_BANNER_DURATION_MS = 2_500;
 
 export interface HudCallbacks {
   onCommand(cmd: SimCommand): void;
-  onStartGame(archetype: Archetype, difficulty: Difficulty, sandbox: boolean, scenario: ScenarioId): void;
-  onStartInSlot(slot: 1 | 2 | 3, archetype: Archetype, difficulty: Difficulty, sandbox: boolean, scenario: ScenarioId): void;
+  onStartGame(archetype: Archetype, difficulty: Difficulty, sandbox: boolean, scenario: ScenarioId, mutator: RunMutator, dailySeed: boolean): void;
+  onStartInSlot(slot: 1 | 2 | 3, archetype: Archetype, difficulty: Difficulty, sandbox: boolean, scenario: ScenarioId, mutator: RunMutator, dailySeed: boolean): void;
   onPersonaChanged(persona: PlayerPersona): void;
   onContinueGame(): void;
   onCycleHeatmap(): void;
@@ -141,7 +142,7 @@ export class HudController {
   private persistentStorage: boolean; private volumes: AudioVolumes; private muted: boolean;
   private edgeScrollEnabled: boolean; private isTouchDevice: boolean; private settingsStatus = "";
   private selectedArchetype: Archetype = "rent_shark"; private selectedDifficulty: Difficulty = "standard";
-  private selectedScenario: ScenarioId = "kreuz_kiez"; private selectedSandbox = false;
+  private selectedScenario: ScenarioId = "kreuz_kiez"; private selectedMutator: RunMutator = "none"; private dailySeed = false; private selectedSandbox = false;
   private titleOptionsOpen = false; private titleSavesOpen = false; private menuNewGameOpen = false;
   private persona: PlayerPersona; private personaEditorOpen = false; private personaRollSeq = 1;
   private activeSlot: 1 | 2 | 3 | null;
@@ -815,7 +816,7 @@ export class HudController {
   private computeTitleKey(): string {
     const metaKey = this.autosaveMeta !== null ? `${this.autosaveMeta.houses}:${this.autosaveMeta.cashEur}:${this.autosaveMeta.persona?.name ?? ""}` : "";
     const slotsKey = this.saveSlots.map((m) => (m !== null ? `${m.houses}:${m.cashEur}:${m.persona?.name ?? ""}` : "")).join(",");
-    return `${this.locale}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedSandbox ? 1 : 0}|${this.titleOptionsOpen ? 1 : 0}|${this.titleSavesOpen ? 1 : 0}|${this.personaEditorOpen ? 1 : 0}|${this.activeSlot ?? 0}|${personaRenderKey(this.persona)}|${this.hasSave ? 1 : 0}|${metaKey}|${slotsKey}|${this.onboarding.getUnlockedCount()}`;
+    return `${this.locale}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${this.titleOptionsOpen ? 1 : 0}|${this.titleSavesOpen ? 1 : 0}|${this.personaEditorOpen ? 1 : 0}|${this.activeSlot ?? 0}|${personaRenderKey(this.persona)}|${this.hasSave ? 1 : 0}|${metaKey}|${slotsKey}|${this.onboarding.getUnlockedCount()}`;
   }
 
   private renderTitle(): void {
@@ -828,7 +829,7 @@ export class HudController {
     this.titleEl.innerHTML = renderTitleHtml(
       this.locale, this.selectedArchetype, this.selectedDifficulty, this.selectedScenario,
       this.selectedSandbox, this.titleOptionsOpen, this.hasSave, this.autosaveMeta, this.onboarding.getUnlockedCount(),
-      { persona: this.persona, personaEditorOpen: this.personaEditorOpen, saveSlots: this.saveSlots, activeSlot: this.activeSlot, titleSavesOpen: this.titleSavesOpen },
+      { persona: this.persona, personaEditorOpen: this.personaEditorOpen, saveSlots: this.saveSlots, activeSlot: this.activeSlot, titleSavesOpen: this.titleSavesOpen, selectedMutator: this.selectedMutator, dailySeed: this.dailySeed },
     );
   }
 
@@ -1038,7 +1039,7 @@ export class HudController {
       const isFs = document.fullscreenElement !== null;
       const slotsKey = this.saveSlots.map((m) => (m !== null ? `${m.houses}:${m.cashEur}:${m.savedAtMs}:${m.persona?.name ?? ""}` : "")).join(",");
       const trophies = this.onboarding.getUnlockedCount();
-      const key = `menu|${this.locale}|${stage}|${mood}|${camera}|${heatmap}|${this.persistentStorage ? 1 : 0}|${this.settingsStatus}|${this.menuNewGameOpen ? 1 : 0}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedSandbox ? 1 : 0}|${isFs ? 1 : 0}|${this.edgeScrollEnabled ? 1 : 0}|${this.isTouchDevice ? 1 : 0}|${this.activeSlot ?? 0}|${slotsKey}|${trophies}`;
+      const key = `menu|${this.locale}|${stage}|${mood}|${camera}|${heatmap}|${this.persistentStorage ? 1 : 0}|${this.settingsStatus}|${this.menuNewGameOpen ? 1 : 0}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${isFs ? 1 : 0}|${this.edgeScrollEnabled ? 1 : 0}|${this.isTouchDevice ? 1 : 0}|${this.activeSlot ?? 0}|${slotsKey}|${trophies}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
       this.modalHostEl.innerHTML = renderMenuModalHtml({
@@ -1046,6 +1047,7 @@ export class HudController {
         persistentStorage: this.persistentStorage, statusMessage: this.settingsStatus,
         newGameOpen: this.menuNewGameOpen, selectedArchetype: this.selectedArchetype,
         selectedDifficulty: this.selectedDifficulty, selectedScenario: this.selectedScenario,
+        selectedMutator: this.selectedMutator, dailySeed: this.dailySeed,
         sandbox: this.selectedSandbox, isFullscreen: isFs,
         edgeScrollEnabled: this.edgeScrollEnabled, isTouchDevice: this.isTouchDevice,
         saveSlots: this.saveSlots, activeSlot: this.activeSlot, trophyCount: trophies,
@@ -1148,8 +1150,9 @@ export class HudController {
       getArchetype: () => this.selectedArchetype,
       selectDifficulty: (d) => { this.selectedDifficulty = d; refreshSelectionViews(); },
       getDifficulty: () => this.selectedDifficulty,
-      selectScenario: (s) => { this.selectedScenario = s; refreshSelectionViews(); },
-      getScenario: () => this.selectedScenario,
+      selectScenario: (s) => { this.selectedScenario = s; refreshSelectionViews(); }, getScenario: () => this.selectedScenario,
+      selectMutator: (m) => { this.selectedMutator = m; refreshSelectionViews(); }, getMutator: () => this.selectedMutator,
+      setDailySeed: (d) => { this.dailySeed = d; refreshSelectionViews(); }, getDailySeed: () => this.dailySeed,
       toggleSandbox: () => { this.selectedSandbox = !this.selectedSandbox; refreshSelectionViews(); },
       getSandbox: () => this.selectedSandbox,
       toggleTitleOptions: () => { this.titleOptionsOpen = !this.titleOptionsOpen; this.lastTitleKey = ""; this.renderTitle(); },

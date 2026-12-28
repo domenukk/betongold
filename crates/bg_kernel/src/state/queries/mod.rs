@@ -601,6 +601,9 @@ impl SimState {
             east_bridge_cost_eur: self.east_bridge_cost_eur(),
             city_charter_active: self.planner.city_charter_active,
             city_charter_cost_eur: self.city_charter_cost_eur(),
+            mutator: self.planner.mutator,
+            boroughs_conquered_mask: self.planner.boroughs_conquered_mask,
+            empire_tier: self.planner.empire_tier,
         };
         snap.run_stats = RunStatsSnapshot {
             loans_taken: self.achievements.loans_taken,

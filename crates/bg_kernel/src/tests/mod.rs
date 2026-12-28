@@ -75,6 +75,7 @@ fn command_serde_round_trip() {
             seed: 2027,
             sandbox: false,
             scenario: crate::ScenarioId::KreuzKiez,
+            mutator: crate::RunMutator::None,
         }
     );
     let raw_merge = r#"{"cmd":"merge_preview_or_exec","x":6,"z":5,"w":2,"h":2}"#;

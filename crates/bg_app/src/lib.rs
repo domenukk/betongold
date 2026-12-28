@@ -171,8 +171,14 @@ fn drain_bridge_and_step_sim_system(
 
     for cmd in inbound.commands {
         let prev_phase = sim_res.sim.phase;
-        let is_world_reset = matches!(cmd, SimCommand::StartGame { .. } | SimCommand::Restart);
-        let is_non_sandbox_start = matches!(cmd, SimCommand::StartGame { sandbox: false, .. });
+        let is_world_reset = matches!(
+            cmd,
+            SimCommand::StartGame { .. } | SimCommand::Restart | SimCommand::ExpandToBorough { .. }
+        );
+        let is_non_sandbox_start = matches!(
+            cmd,
+            SimCommand::StartGame { sandbox: false, .. } | SimCommand::ExpandToBorough { .. }
+        );
         if let Err(err) = sim_res.sim.apply_command(cmd) {
             tracing::debug!(error = %err, "simulation command rejected");
             continue;
@@ -829,6 +835,7 @@ mod tests {
                 seed: 77,
                 sandbox: true,
                 scenario: ScenarioId::KreuzKiez,
+                mutator: bg_kernel::RunMutator::None,
             }
         );
         assert_eq!(
@@ -838,6 +845,7 @@ mod tests {
                 seed: 78,
                 sandbox: false,
                 scenario: ScenarioId::KreuzKiez,
+                mutator: bg_kernel::RunMutator::None,
             }
         );
     }
@@ -881,6 +889,7 @@ mod tests {
                 seed: 99,
                 sandbox: false,
                 scenario: ScenarioId::MitteSpitze,
+                mutator: bg_kernel::RunMutator::None,
             },
             SimCommand::AuctionBid,
             SimCommand::AuctionPass,

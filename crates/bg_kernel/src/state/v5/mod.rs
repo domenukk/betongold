@@ -33,12 +33,15 @@ use super::{SimState, SimVfxEvent};
 const LOW_CONDITION_RISK_THRESHOLD: u8 = 45;
 
 impl SimState {
-    /// Returns the active `(victory_target_eur, victory_target_rent)` for the current scenario.
+    /// Returns the active `(victory_target_eur, victory_target_rent)` for the current scenario
+    /// and multi-district `empire_tier` (`+12%` net-worth target per conquered borough).
     #[inline]
     #[must_use]
     pub const fn victory_targets(&self) -> (i64, f32) {
         let cfg = scenario_config(self.scenario);
-        (cfg.victory_target_eur, cfg.victory_target_rent)
+        let tier_bps = 10_000_i64 + (self.planner.empire_tier as i64) * 1_200;
+        let target_eur = scale_bps(cfg.victory_target_eur, tier_bps);
+        (target_eur, cfg.victory_target_rent)
     }
 
     /// Computes the live purchase price for a `Neutral` building, applying the scenario buyout
@@ -653,6 +656,9 @@ impl SimState {
         }
         if self.unlock_stage >= 5 && matches!(self.market_phase, MarketPhase::RateHike) {
             tax_bps = tax_bps.saturating_add(60);
+        }
+        if matches!(self.planner.mutator, crate::ids::RunMutator::Zinsschock) {
+            tax_bps = scale_bps(tax_bps, 13_500);
         }
         let raw_tax = scale_bps(self.economy.asset_value_eur, tax_bps);
         scale_bps(raw_tax, self.difficulty.upkeep_bps())

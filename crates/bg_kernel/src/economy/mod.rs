@@ -77,6 +77,8 @@ pub struct EconomyContext {
     pub loan_balance_eur: i64,
     /// Monthly bank credit line interest in EUR (included in `monthly_upkeep_eur`).
     pub monthly_interest_eur: i64,
+    /// Active replayability run mutator.
+    pub mutator: crate::ids::RunMutator,
 }
 
 /// Aggregated district financial and social snapshot computed from the grid.
@@ -717,12 +719,14 @@ fn compute_effective_rate_sqm(
     let bypasses_freeze = is_furnished
         || bldg.kind == BuildingKind::Neubau
         || (bldg.kind.is_superblock() && bldg.courtyard_spec == CourtyardSpec::Microlofts);
-    let effective_tier =
-        if ctx.active_disaster == Some(DisasterKind::RentFreeze) && !bypasses_freeze {
-            RentTier::Fair
-        } else {
-            bldg.rent_tier
-        };
+    let effective_tier = if (ctx.active_disaster == Some(DisasterKind::RentFreeze)
+        || matches!(ctx.mutator, crate::ids::RunMutator::Mietendeckel))
+        && !bypasses_freeze
+    {
+        RentTier::Fair
+    } else {
+        bldg.rent_tier
+    };
     let mut tier_mult = effective_tier.multiplier();
     if is_player && ctx.archetype == Archetype::RentShark && tier_mult > 1.0 {
         tier_mult = (tier_mult - 1.0).mul_add(1.20, 1.0);

@@ -158,6 +158,7 @@ export const SATIRE_DE: SatireBundle = {
     reserve_annexed: "56 geschützte Wahrzeichen-Parzellen umgewidmet?! Zieh Straßen, bevor das Votum explodiert!",
     east_bridge_built: "Die Spree-Brücke Ost steht! Ost-Verkehr und Bodenwerte ziehen sofort an.",
     city_charter: "Stadtentwicklungs-Charta erlassen! Jetzt gehörst du zur Berliner Stadtplanung!",
+    borough_expanded: "Willkommen im nächsten Berliner Bezirk! Neue Straßen, neue Mieter, volle Kriegskasse.",
     lobby_senate: "Eine dezente Parteispende schob Ihren Fax-Ordner ganz nach oben!",
     lobby_investors: "Champagner-Pitch sitzt! Investoren lieben unser ‚Knappheits-Narrativ‘.",
     lobby_creatives: "Geheimer Loft-Rave voll! Niemand merkt, wer die Miete hob.",
@@ -221,6 +222,7 @@ export const SATIRE_DE: SatireBundle = {
     act_2: "Akt II: Druck steigt!",
     act_3: "Akt III: Finale!",
     subsidy_audit_hit: "Rechnungshof-Abzug!",
+    borough_expanded: "Nächsten Berliner Bezirk übernommen!",
   },
   extraHeadlines: {
     victory_offshore: {

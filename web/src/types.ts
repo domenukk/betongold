@@ -204,6 +204,8 @@ export type JudgeQuirk =
   | "symposium_fan"
   | "cargo_bike_activist";
 
+export type RunMutator = "none" | "mietendeckel" | "zinsschock" | "rival_blitz";
+
 export type SimCommand =
   | {
       readonly cmd: "start_game";
@@ -211,6 +213,7 @@ export type SimCommand =
       readonly seed: number;
       readonly sandbox?: boolean;
       readonly scenario?: ScenarioId;
+      readonly mutator?: RunMutator;
     }
   | { readonly cmd: "restart" }
   | { readonly cmd: "continue_endless" }
@@ -269,7 +272,8 @@ export type SimCommand =
   | { readonly cmd: "lobby_faction"; readonly faction: FactionId }
   | { readonly cmd: "annex_reserve" }
   | { readonly cmd: "build_east_bridge" }
-  | { readonly cmd: "claim_city_charter" };
+  | { readonly cmd: "claim_city_charter" }
+  | { readonly cmd: "expand_to_borough"; readonly scenario: ScenarioId };
 
 export interface LandmarkReserveSnapshot {
   readonly annexed: boolean;
@@ -279,6 +283,9 @@ export interface LandmarkReserveSnapshot {
   readonly east_bridge_cost_eur?: number;
   readonly city_charter_active?: boolean;
   readonly city_charter_cost_eur?: number;
+  readonly mutator?: RunMutator;
+  readonly boroughs_conquered_mask?: number;
+  readonly empire_tier?: number;
 }
 
 export interface AuctionSnapshot {

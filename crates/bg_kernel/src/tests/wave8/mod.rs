@@ -335,6 +335,7 @@ fn wave8_sandbox_and_presets_stage_6() {
             seed: 42,
             sandbox: true,
             scenario: crate::ScenarioId::KreuzKiez,
+            mutator: crate::RunMutator::None,
         })
         .unwrap();
     assert_eq!(state.unlock_stage, 6);

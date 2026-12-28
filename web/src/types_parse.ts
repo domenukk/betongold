@@ -157,6 +157,16 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
       city_charter_cost_eur: isFiniteNumber(r["city_charter_cost_eur"])
         ? Math.round(r["city_charter_cost_eur"])
         : 45_000,
+      mutator:
+        r["mutator"] === "mietendeckel" ||
+        r["mutator"] === "zinsschock" ||
+        r["mutator"] === "rival_blitz"
+          ? r["mutator"]
+          : "none",
+      boroughs_conquered_mask: isFiniteNumber(r["boroughs_conquered_mask"])
+        ? Math.max(0, Math.round(r["boroughs_conquered_mask"]))
+        : 0,
+      empire_tier: isFiniteNumber(r["empire_tier"]) ? Math.max(0, Math.round(r["empire_tier"])) : 0,
     };
   } else {
     parsed["reserve"] = {
@@ -167,6 +177,9 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
       east_bridge_cost_eur: 24_000,
       city_charter_active: false,
       city_charter_cost_eur: 45_000,
+      mutator: "none",
+      boroughs_conquered_mask: 0,
+      empire_tier: 0,
     };
   }
 

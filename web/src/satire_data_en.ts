@@ -259,6 +259,7 @@ export const SATIRE_EN: SatireBundle = {
     reserve_annexed: "You rezoned 56 protected landmark lots?! Lay streets fast before the referendum explodes!",
     east_bridge_built: "Spree-Brücke Ost is open! East-bank traffic and property values are surging.",
     city_charter: "Stadtentwicklungs-Charta passed! Municipal parks are yours to rezone — shape Berlin!",
+    borough_expanded: "Welcome to your next Berlin borough! Fresh streets, fresh tenants, familiar war chest.",
     lobby_senate: "A tasteful party donation just unstuck your fax folder!",
     lobby_investors: "Champagne pitch landed! Investors love our ‘scarcity narrative.’",
     lobby_creatives: "Secret loft rave packed! Everybody forgot who raised their rent.",
@@ -322,6 +323,7 @@ export const SATIRE_EN: SatireBundle = {
     act_2: "Act II: Pressure rises!",
     act_3: "Act III: Final showdown!",
     subsidy_audit_hit: "Grant audit clawback!",
+    borough_expanded: "Expanded to next Berlin borough!",
   },
   extraHeadlines: {
     victory_offshore: {

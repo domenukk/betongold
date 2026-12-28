@@ -28,6 +28,9 @@ pub enum SimCommand {
         /// Selected replayable Berlin district scenario.
         #[serde(default)]
         scenario: ScenarioId,
+        /// Optional replayability run challenge mutator.
+        #[serde(default)]
+        mutator: crate::ids::RunMutator,
     },
     /// Restarts the current run with the same archetype and incremented seed.
     Restart,
@@ -252,6 +255,11 @@ pub enum SimCommand {
     /// Enacts the *Stadtentwicklungs-Charta* (Stage 6+ / Endless, `>= 75%` Senate): unlocks park
     /// rezoning and `-35%` Road / U-Bahn civic planning costs.
     ClaimCityCharter,
+    /// Expands the player's empire into another Berlin borough carrying war chest & conquered prestige.
+    ExpandToBorough {
+        /// Target Berlin district scenario.
+        scenario: ScenarioId,
+    },
 }
 
 /// Lightweight 3D diorama VFX event emitted by the kernel for `bg_render`.
@@ -1068,7 +1076,7 @@ pub struct HudSnapshot {
     pub reserve: LandmarkReserveSnapshot,
 }
 
-/// Act IV City Planner persistent civic masterplan flags.
+/// Act IV City Planner persistent civic masterplan and multi-district empire flags.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct CityPlannerState {
     /// `true` once *Spree-Brücke Ost* (`x = 17`) has been commissioned.
@@ -1077,6 +1085,15 @@ pub struct CityPlannerState {
     /// `true` once the Act IV *Stadtentwicklungs-Charta* (City Planner Charter) is active.
     #[serde(default)]
     pub city_charter_active: bool,
+    /// Active replayability challenge mutator for this run.
+    #[serde(default)]
+    pub mutator: crate::ids::RunMutator,
+    /// Bitmask of conquered Berlin boroughs (`bit 0 = KreuzKiez, 1 = MitteSpitze, 2 = OstPlatte`).
+    #[serde(default)]
+    pub boroughs_conquered_mask: u8,
+    /// Multi-district empire tier (`0` = first borough, `+1` on each borough expansion).
+    #[serde(default)]
+    pub empire_tier: u8,
 }
 
 /// Status and Senate requirements for the southern landmark reserve and Act IV City Planner projects.
@@ -1100,6 +1117,15 @@ pub struct LandmarkReserveSnapshot {
     /// One-time EUR cost to claim the *Stadtentwicklungs-Charta* (`Stage 6+`, `Senate >= 75%`).
     #[serde(default)]
     pub city_charter_cost_eur: i64,
+    /// Active replayability challenge mutator (`"none" | "mietendeckel" | "zinsschock" | "rival_blitz"`).
+    #[serde(default)]
+    pub mutator: crate::ids::RunMutator,
+    /// Bitmask of conquered Berlin boroughs (`0..=7`).
+    #[serde(default)]
+    pub boroughs_conquered_mask: u8,
+    /// Multi-district empire tier (`0` = 1st borough).
+    #[serde(default)]
+    pub empire_tier: u8,
 }
 
 /// Cumulative run-scoped statistics surfaced inside [`HudSnapshot`].

@@ -846,3 +846,94 @@ fn wave22_city_planner_east_bridge_and_charter() {
         crate::TerrainKind::Park
     );
 }
+
+#[test]
+fn wave23_mutators_bankruptcy_teeth_and_borough_expansion() {
+    // 1. Mietendeckel caps unfurnished Altbau rent to Fair until Birch Stool is enabled.
+    let mut state = SimState::new_title(2027);
+    state
+        .apply_command(SimCommand::StartGame {
+            archetype: Archetype::RentShark,
+            seed: 2027,
+            sandbox: false,
+            scenario: crate::ScenarioId::KreuzKiez,
+            mutator: crate::RunMutator::Mietendeckel,
+        })
+        .unwrap();
+    let starter = state
+        .grid
+        .buildings
+        .iter()
+        .find(|b| b.owner == crate::BuildingOwner::Player && b.kind == crate::BuildingKind::Altbau)
+        .unwrap()
+        .id;
+    let fair_rent = state.grid.building(starter).unwrap().monthly_rent_eur;
+    state
+        .apply_command(SimCommand::SetRentTier {
+            id: starter.0,
+            tier: crate::RentTier::Greedy,
+        })
+        .unwrap();
+    assert_eq!(
+        state.grid.building(starter).unwrap().monthly_rent_eur,
+        fair_rent,
+        "Mietendeckel mutator must cap unfurnished Altbau to Fair rent"
+    );
+    state.grid.building_mut(starter).unwrap().furnished = true;
+    state.recompute_derived();
+    assert!(
+        state.grid.building(starter).unwrap().monthly_rent_eur > fair_rent,
+        "Birch Stool loophole must bypass Mietendeckel cap"
+    );
+
+    // 2. Zinsschock starts in RateHike (14% APR) and RivalBlitz spawns ImmoRex AG on Month 1.
+    let mut zins = SimState::new_title(2027);
+    zins.apply_command(SimCommand::StartGame {
+        archetype: Archetype::RentShark,
+        seed: 2027,
+        sandbox: false,
+        scenario: crate::ScenarioId::KreuzKiez,
+        mutator: crate::RunMutator::Zinsschock,
+    })
+    .unwrap();
+    assert_eq!(zins.market_phase, crate::MarketPhase::RateHike);
+
+    let mut blitz = SimState::new_title(2027);
+    blitz
+        .apply_command(SimCommand::StartGame {
+            archetype: Archetype::RentShark,
+            seed: 2027,
+            sandbox: false,
+            scenario: crate::ScenarioId::KreuzKiez,
+            mutator: crate::RunMutator::RivalBlitz,
+        })
+        .unwrap();
+    assert!(blitz.rival_buildings >= 2);
+
+    // 3. Severe Stage 4+ insolvency cliff (cash < -20k at quarter end) triggers bankruptcy immediately.
+    let mut debt = SimState::new_sandbox(Archetype::RentShark, 2027);
+    debt.cash_eur = -28_000;
+    debt.elapsed_months = 2;
+    debt.step_fast_month();
+    assert_eq!(debt.phase, GamePhase::DefeatBankrupt);
+
+    // 4. Multi-district Berlin Empire expansion carries war chest, conquered mask & escalates tier.
+    let mut emp = SimState::new_sandbox(Archetype::RentShark, 2027);
+    emp.phase = GamePhase::Victory;
+    emp.cash_eur = 400_000;
+    emp.recompute_derived();
+    let old_target = emp.victory_targets().0;
+    emp.apply_command(SimCommand::ExpandToBorough {
+        scenario: crate::ScenarioId::MitteSpitze,
+    })
+    .unwrap();
+    assert_eq!(emp.scenario, crate::ScenarioId::MitteSpitze);
+    assert_eq!(emp.phase, GamePhase::Playing);
+    assert_eq!(emp.planner.empire_tier, 1);
+    assert_ne!(
+        emp.planner.boroughs_conquered_mask & crate::ScenarioId::KreuzKiez.mask_bit(),
+        0
+    );
+    assert!(emp.cash_eur >= 35_000);
+    assert!(emp.victory_targets().0 > old_target);
+}

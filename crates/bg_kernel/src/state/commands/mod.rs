@@ -43,17 +43,9 @@ impl SimState {
                 seed,
                 sandbox,
                 scenario,
+                mutator,
             } => {
-                self.cmd_start_game(archetype, seed, sandbox, scenario);
-                Ok(())
-            }
-            SimCommand::Restart => {
-                self.cmd_start_game(
-                    self.archetype,
-                    self.seed.wrapping_add(1),
-                    self.sandbox,
-                    self.scenario,
-                );
+                self.cmd_start_game(archetype, seed, sandbox, scenario, mutator);
                 Ok(())
             }
             SimCommand::ContinueEndless => {
@@ -195,6 +187,17 @@ impl SimState {
             SimCommand::AnnexReserve => self.cmd_annex_reserve(),
             SimCommand::BuildEastBridge => self.cmd_build_east_bridge(),
             SimCommand::ClaimCityCharter => self.cmd_claim_city_charter(),
+            SimCommand::Restart => {
+                self.cmd_start_game(
+                    self.archetype,
+                    self.seed.wrapping_add(1),
+                    self.sandbox,
+                    self.scenario,
+                    self.planner.mutator,
+                );
+                Ok(())
+            }
+            SimCommand::ExpandToBorough { scenario } => self.cmd_expand_to_borough(*scenario),
             _ => Err(SimError::InvalidCommand("unhandled_command")),
         }
     }
@@ -205,12 +208,17 @@ impl SimState {
         seed: u64,
         sandbox: bool,
         scenario: ScenarioId,
+        mutator: crate::ids::RunMutator,
     ) {
         *self = if sandbox {
             Self::new_sandbox_with_scenario(archetype, seed, scenario)
         } else {
             Self::new_game_with_scenario(archetype, seed, scenario)
         };
+        if mutator != crate::ids::RunMutator::None {
+            self.apply_mutator_setup(mutator);
+            self.recompute_derived();
+        }
         self.push_audio(AudioCue::UiClick);
     }
 

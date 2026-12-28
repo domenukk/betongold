@@ -17,6 +17,7 @@ import {
   type PersonaPresetId,
   type ProtestMethod,
   type RentTier,
+  type RunMutator,
   type ScenarioId,
   type SenateTabId,
   type SimCommand,
@@ -33,6 +34,8 @@ export interface HudActionContext {
     difficulty: Difficulty,
     sandbox: boolean,
     scenario: ScenarioId,
+    mutator: RunMutator,
+    dailySeed: boolean,
   ): void;
   onStartInSlot(
     slot: 1 | 2 | 3,
@@ -40,6 +43,8 @@ export interface HudActionContext {
     difficulty: Difficulty,
     sandbox: boolean,
     scenario: ScenarioId,
+    mutator: RunMutator,
+    dailySeed: boolean,
   ): void;
   onContinueGame(): void;
   onCycleHeatmap(): void;
@@ -77,6 +82,10 @@ export interface HudActionContext {
   getDifficulty(): Difficulty;
   selectScenario(s: ScenarioId): void;
   getScenario(): ScenarioId;
+  selectMutator(m: RunMutator): void;
+  getMutator(): RunMutator;
+  setDailySeed(daily: boolean): void;
+  getDailySeed(): boolean;
   toggleSandbox(): void;
   getSandbox(): boolean;
   toggleTitleOptions(): void;
@@ -125,6 +134,16 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       }
       break;
     }
+    case "select-mutator": {
+      const m = btn.dataset["mutator"];
+      if (m === "none" || m === "mietendeckel" || m === "zinsschock" || m === "rival_blitz") {
+        ctx.selectMutator(m);
+      }
+      break;
+    }
+    case "set-daily-seed":
+      ctx.setDailySeed(btn.dataset["daily"] === "true");
+      break;
     case "toggle-sandbox":
       ctx.toggleSandbox();
       break;
@@ -162,7 +181,15 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
     case "start-in-slot": {
       const s = Number(btn.dataset["slot"]);
       if (s === 1 || s === 2 || s === 3) {
-        ctx.onStartInSlot(s, ctx.getArchetype(), ctx.getDifficulty(), ctx.getSandbox(), ctx.getScenario());
+        ctx.onStartInSlot(
+          s,
+          ctx.getArchetype(),
+          ctx.getDifficulty(),
+          ctx.getSandbox(),
+          ctx.getScenario(),
+          ctx.getMutator(),
+          ctx.getDailySeed(),
+        );
       }
       break;
     }
@@ -170,11 +197,25 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       ctx.toggleMenuNewGame();
       break;
     case "start-game":
-      ctx.onStartGame(ctx.getArchetype(), ctx.getDifficulty(), ctx.getSandbox(), ctx.getScenario());
+      ctx.onStartGame(
+        ctx.getArchetype(),
+        ctx.getDifficulty(),
+        ctx.getSandbox(),
+        ctx.getScenario(),
+        ctx.getMutator(),
+        ctx.getDailySeed(),
+      );
       break;
     case "start-new-from-menu":
       ctx.openModal(null);
-      ctx.onStartGame(ctx.getArchetype(), ctx.getDifficulty(), ctx.getSandbox(), ctx.getScenario());
+      ctx.onStartGame(
+        ctx.getArchetype(),
+        ctx.getDifficulty(),
+        ctx.getSandbox(),
+        ctx.getScenario(),
+        ctx.getMutator(),
+        ctx.getDailySeed(),
+      );
       break;
     case "continue-game":
       ctx.onContinueGame();
@@ -508,6 +549,14 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
     case "claim-city-charter": {
       ctx.onCommand({ cmd: "claim_city_charter" });
       flashSenateStamp(btn, "STADTPLANER");
+      break;
+    }
+    case "expand-borough": {
+      const sc = btn.dataset["scenario"];
+      if (sc === "kreuz_kiez" || sc === "mitte_spitze" || sc === "ost_platte") {
+        ctx.openModal(null);
+        ctx.onCommand({ cmd: "expand_to_borough", scenario: sc });
+      }
       break;
     }
     case "lobby-faction": {

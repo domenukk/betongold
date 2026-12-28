@@ -174,13 +174,19 @@ impl SimState {
 
     fn step_rival_ai(&mut self, month_num: u32) {
         let max_override = scenario_config(self.scenario).rival_max_override;
+        let base_speed = self.difficulty.rival_speed_bps();
+        let rival_speed = if matches!(self.planner.mutator, crate::ids::RunMutator::RivalBlitz) {
+            base_speed.saturating_mul(13) / 10
+        } else {
+            base_speed
+        };
         let outcome = step_rival_month_with_cap(
             &mut self.grid,
             &mut self.rng,
             month_num,
             self.elapsed_months,
             &mut self.rival_cash_eur,
-            self.difficulty.rival_speed_bps(),
+            rival_speed,
             max_override,
         );
         self.rival_buildings = outcome.rival_buildings;

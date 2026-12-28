@@ -3,6 +3,7 @@
 
 mod commands;
 mod commands_v2;
+mod empire;
 mod monthly_v2;
 mod persistence;
 mod progression;
@@ -39,11 +40,11 @@ use crate::{
         TickerItem, UndoRecord,
     },
     ids::{
-        AdvisorId, Archetype, AudioCue, BANKRUPTCY_QUARTERS_LIMIT, BANKRUPTCY_THRESHOLD_EUR,
-        BuildingCondition, BuildingId, BuildingKind, BuildingOwner, DEFAULT_MAINTENANCE_PCT,
-        Difficulty, DisasterKind, FactionId, GamePhase, MONTHS_PER_QUARTER, MONTHS_PER_YEAR,
-        MarketPhase, OFFSHORE_TARGET_EUR, RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, SAINT_VICTORY_MONTHS,
-        ScenarioId, TICKS_PER_MONTH, TileCoord, ToastSeverity, ToolMode, tile_center_world,
+        AdvisorId, Archetype, AudioCue, BANKRUPTCY_QUARTERS_LIMIT, BuildingCondition, BuildingId,
+        BuildingKind, BuildingOwner, DEFAULT_MAINTENANCE_PCT, Difficulty, DisasterKind, FactionId,
+        GamePhase, MONTHS_PER_QUARTER, MONTHS_PER_YEAR, MarketPhase, OFFSHORE_TARGET_EUR,
+        RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, SAINT_VICTORY_MONTHS, ScenarioId, TICKS_PER_MONTH,
+        TileCoord, ToastSeverity, ToolMode, tile_center_world,
     },
     kiez::{KiezState, default_kieze, recompute_kieze, step_kiez_displacement},
     market::{DEFAULT_MARKET_PHASE_MONTHS, compute_monthly_amortization_eur},
@@ -800,12 +801,7 @@ impl SimState {
                 }
             }
         }
-        if self.cash_eur < BANKRUPTCY_THRESHOLD_EUR {
-            self.bankrupt_quarters = self.bankrupt_quarters.saturating_add(1);
-            self.push_toast("bankruptcy_warning", self.cash_eur, ToastSeverity::Danger);
-        } else {
-            self.bankrupt_quarters = 0;
-        }
+        self.apply_quarterly_bankruptcy_and_margin_teeth(sync_agents);
     }
 
     fn step_disasters(&mut self, month_num: u32) {
@@ -941,6 +937,7 @@ impl SimState {
         let financial_win = self.economy.net_worth_eur >= target_eur
             && self.economy.avg_rent_eur_sqm >= target_rent;
         if has_mega || financial_win {
+            self.mark_current_borough_conquered();
             self.phase = GamePhase::Victory;
             self.newspaper = Some(self.build_newspaper(
                 if has_mega {
@@ -961,6 +958,7 @@ impl SimState {
             && self.politics.approval(FactionId::Tenants) >= 85.0
             && self.cash_eur >= 0
         {
+            self.mark_current_borough_conquered();
             self.phase = GamePhase::VictorySaint;
             self.newspaper = Some(self.build_newspaper("victory_saint", "victory_saint"));
             self.push_audio(AudioCue::VictoryFanfare);
@@ -1071,6 +1069,7 @@ impl SimState {
             kultur_shield_active: self.politics.subsidy_cooldowns[3] > 0,
             loan_balance_eur: self.loan_balance_eur,
             monthly_interest_eur: self.monthly_interest_eur,
+            mutator: self.planner.mutator,
         }
     }
 
