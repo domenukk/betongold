@@ -619,6 +619,17 @@ pub enum GamePhase {
     Endless,
 }
 
+impl GamePhase {
+    /// Returns `true` for any winning endgame phase eligible to continue in Endless mode.
+    #[must_use]
+    pub const fn is_victory(self) -> bool {
+        matches!(
+            self,
+            Self::Victory | Self::VictoryOffshore | Self::VictorySaint
+        )
+    }
+}
+
 /// Satirical Berlin disaster or city event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]

@@ -57,7 +57,7 @@ impl SimState {
                 Ok(())
             }
             SimCommand::ContinueEndless => {
-                if self.phase != GamePhase::Victory {
+                if !self.phase.is_victory() {
                     return Err(SimError::InvalidPhase);
                 }
                 self.phase = GamePhase::Endless;

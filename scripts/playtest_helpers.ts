@@ -608,6 +608,120 @@ export async function runMobileViewportCheck(
     await cdp.screenshot(shot4);
     shots.push(shot4);
 
+    // Real mobile touch canvas interaction tests (390×844 touch-emulated):
+    // 1. Touch drag (> 55 px) in BuildCityPark mode pans camera without placing a building
+    //    (and brings central Kreuz-Kiez empty lots into view from the NW starter focus).
+    // 2. Short single-finger tap on an empty land tile in BuildCityPark mode builds a CityPark.
+    // 3. Short single-finger tap on a non-beacon neutral building in Inspect mode selects it.
+    const dispatchTouchTap = async (x: number, y: number): Promise<void> => {
+      const pt = { x, y, id: 1 };
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [pt] });
+      await sleep(45);
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+    const dispatchTouchDrag = async (x0: number, y0: number, x1: number, y1: number): Promise<void> => {
+      await cdp.send("Input.dispatchTouchEvent", {
+        type: "touchStart",
+        touchPoints: [{ x: x0, y: y0, id: 2 }],
+      });
+      for (let step = 1; step <= 5; step += 1) {
+        const t = step / 5;
+        await cdp.send("Input.dispatchTouchEvent", {
+          type: "touchMove",
+          touchPoints: [{ x: x0 + (x1 - x0) * t, y: y0 + (y1 - y0) * t, id: 2 }],
+        });
+        await sleep(30);
+      }
+      await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    };
+
+    // 1. In Inspect mode, tap a non-beacon neutral building on the canvas -> selects it.
+    await cdp.evalValue(`(() => {
+      window.__BETONGOLD__?.dispatch({ cmd: "set_tool", tool: "inspect" });
+      window.__BETONGOLD__?.dispatch({ cmd: "clear_selection" });
+    })()`);
+    await waitForCondition(
+      cdp,
+      `(window.__BETONGOLD__?.pollForce() ?? window.__BETONGOLD__?.lastSnapshot)?.active_tool === "inspect"`,
+      6_000,
+    );
+    let touchSelectedNeutral = false;
+    for (const [tx, ty] of [
+      [138, 355],
+      [355, 355],
+      [355, 470],
+      [110, 390],
+      [275, 400],
+      [195, 422],
+      [160, 500],
+    ] as const) {
+      await dispatchTouchTap(tx, ty);
+      touchSelectedNeutral = await waitForCondition(
+        cdp,
+        `(() => { const sel = (window.__BETONGOLD__?.pollForce() ?? window.__BETONGOLD__?.lastSnapshot)?.selected; return sel !== null && sel !== undefined && sel.owner === "neutral"; })()`,
+        2_000,
+      );
+      if (touchSelectedNeutral) break;
+    }
+
+    // 2. Select BuildCityPark and drag (> 55 px) -> pans camera without placing a building
+    //    (and brings central Kreuz-Kiez empty lots into view from the NW starter focus).
+    await cdp.evalValue(`(() => {
+      window.__BETONGOLD__?.dispatch({ cmd: "set_tool", tool: "build_city_park" });
+      window.__BETONGOLD__?.dispatch({ cmd: "clear_selection" });
+    })()`);
+    await waitForCondition(
+      cdp,
+      `(window.__BETONGOLD__?.pollForce() ?? window.__BETONGOLD__?.lastSnapshot)?.active_tool === "build_city_park"`,
+      6_000,
+    );
+
+    const preDrag = (await cdp.evalValue(`(() => ({
+      bldgCount: (window.__BETONGOLD__?.pollForce() ?? window.__BETONGOLD__?.lastSnapshot)?.building_count ?? 0,
+      tx: window.__BETONGOLD__?.lastOverlay?.camera_target_x ?? 0,
+      tz: window.__BETONGOLD__?.lastOverlay?.camera_target_z ?? 0,
+    }))()`)) as { readonly bldgCount: number; readonly tx: number; readonly tz: number };
+    await dispatchTouchDrag(220, 460, 130, 380);
+    await sleep(450);
+    const postDrag = (await cdp.evalValue(`(() => ({
+      bldgCount: (window.__BETONGOLD__?.pollForce() ?? window.__BETONGOLD__?.lastSnapshot)?.building_count ?? 0,
+      tx: window.__BETONGOLD__?.lastOverlay?.camera_target_x ?? 0,
+      tz: window.__BETONGOLD__?.lastOverlay?.camera_target_z ?? 0,
+    }))()`)) as { readonly bldgCount: number; readonly tx: number; readonly tz: number };
+    const touchDragPanned = Math.hypot(postDrag.tx - preDrag.tx, postDrag.tz - preDrag.tz) > 0.3;
+    const touchDragNoBuild = postDrag.bldgCount === preDrag.bldgCount;
+
+    // 3. Short single-finger tap on an empty land lot builds a CityPark.
+    const beforeBuild = (await cdp.evalValue(`(() => {
+      const s = window.__BETONGOLD__?.pollForce() ?? window.__BETONGOLD__?.lastSnapshot;
+      return {
+        bldgCount: s?.building_count ?? 0,
+        parksOwned: s?.run_stats?.parks_owned ?? 0,
+      };
+    })()`)) as { readonly bldgCount: number; readonly parksOwned: number };
+
+    let touchBuilt = false;
+    for (const [tx, ty] of [
+      [110, 210],
+      [60, 420],
+      [195, 360],
+      [280, 440],
+      [140, 500],
+      [255, 520],
+      [110, 580],
+      [300, 340],
+      [195, 520],
+      [70, 300],
+    ] as const) {
+      await dispatchTouchTap(tx, ty);
+      touchBuilt = await waitForCondition(
+        cdp,
+        `(() => { const s = window.__BETONGOLD__?.pollForce() ?? window.__BETONGOLD__?.lastSnapshot; return (s?.building_count ?? 0) > ${String(beforeBuild.bldgCount)} && (s?.run_stats?.parks_owned ?? 0) > ${String(beforeBuild.parksOwned)}; })()`,
+        2_000,
+      );
+      if (touchBuilt) break;
+    }
+
     const headerClearsBeacon =
       playMetrics.topBarBottom !== null &&
       playMetrics.beaconTop !== null &&
@@ -617,6 +731,10 @@ export async function runMobileViewportCheck(
       enteredPlay &&
       enteredStage4 &&
       speedCycled &&
+      touchBuilt &&
+      touchDragPanned &&
+      touchDragNoBuild &&
+      touchSelectedNeutral &&
       !playMetrics.introOpen &&
       playMetrics.textCloseCount === 0 &&
       !playMetrics.goalLabelEllipsized &&
@@ -642,6 +760,10 @@ export async function runMobileViewportCheck(
         detail: JSON.stringify({
           titleOverflow,
           speedCycled,
+          touchBuilt,
+          touchDragPanned,
+          touchDragNoBuild,
+          touchSelectedNeutral,
           playMetrics,
           stage4Metrics,
           consoleErrors: consoleErrors.length,

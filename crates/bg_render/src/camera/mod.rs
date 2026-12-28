@@ -26,6 +26,8 @@ use bevy::{
     prelude::*,
     render::{
         render_resource::{TextureFormat, TextureUsages},
+        renderer::RenderDevice,
+        settings::WgpuFeatures,
         view::{ColorGrading, Msaa, NoIndirectDrawing},
     },
     window::PrimaryWindow,
@@ -356,20 +358,45 @@ impl DioramaCamera {
     }
 }
 
+/// Returns `true` when the active [`RenderDevice`] supports `Rg11b10Ufloat` render attachments
+/// required by Bevy `0.20` `Bloom`.
+#[must_use]
+pub fn supports_bloom_render_target(render_device: Option<&RenderDevice>) -> bool {
+    render_device.is_some_and(|dev| {
+        dev.features()
+            .contains(WgpuFeatures::RG11B10UFLOAT_RENDERABLE)
+    })
+}
+
+fn build_bloom_component(intensity: f32) -> Bloom {
+    Bloom {
+        intensity,
+        low_frequency_boost: 0.42,
+        low_frequency_boost_curvature: 0.72,
+        high_pass_frequency: 0.85,
+        prefilter: BloomPrefilter {
+            threshold: 1.04,
+            threshold_softness: 0.35,
+        },
+        ..Bloom::NATURAL
+    }
+}
+
+/// Marker resource recording that the deferred async `RenderDevice` bloom capability check ran.
+#[derive(Resource, Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub struct BloomCapabilityChecked(pub bool);
+
 /// Spawns the primary [`DioramaMainCamera`] with `Msaa::Off`, `Tonemapping::AgX`, optional `Hdr`
-/// + `Bloom`, `DistanceFog`, and optional headless offscreen `RenderTarget::Image`.
+/// + feature-gated `Bloom`, `DistanceFog`, and optional headless offscreen `RenderTarget::Image`.
 #[expect(
     clippy::needless_pass_by_value,
     reason = "Bevy SystemParam requires pass-by-value"
-)]
-#[expect(
-    clippy::too_many_lines,
-    reason = "Flat camera bundle construction wiring projection, SMAA, SSAO, Bloom, and offscreen target"
 )]
 pub fn spawn_diorama_camera_system(
     mut commands: Commands<'_, '_>,
     config: Res<'_, BetongoldRenderConfig>,
     lighting: Res<'_, LightingRuntimeState>,
+    render_device: Option<Res<'_, RenderDevice>>,
     mut rig: ResMut<'_, DioramaCamera>,
     mut images: ResMut<'_, Assets<Image>>,
 ) {
@@ -436,18 +463,8 @@ pub fn spawn_diorama_camera_system(
             },
             grading,
         ));
-        if config.enable_bloom {
-            cam_cmd.insert(Bloom {
-                intensity: preset.bloom_intensity,
-                low_frequency_boost: 0.42,
-                low_frequency_boost_curvature: 0.72,
-                high_pass_frequency: 0.85,
-                prefilter: BloomPrefilter {
-                    threshold: 1.04,
-                    threshold_softness: 0.35,
-                },
-                ..Bloom::NATURAL
-            });
+        if config.enable_bloom && supports_bloom_render_target(render_device.as_deref()) {
+            cam_cmd.insert(build_bloom_component(preset.bloom_intensity));
         }
     }
 
@@ -483,6 +500,56 @@ pub fn spawn_diorama_camera_system(
             width,
             height,
         });
+    }
+    if render_device.is_some() {
+        commands.insert_resource(BloomCapabilityChecked(true));
+    }
+}
+
+/// Bundled system parameters for [`sync_bloom_capability_system`].
+#[derive(SystemParam)]
+pub struct BloomSyncParams<'w, 's> {
+    /// ECS commands for attaching or removing `Bloom`.
+    pub commands: Commands<'w, 's>,
+    /// Render configuration.
+    pub config: Res<'w, BetongoldRenderConfig>,
+    /// Active lighting state providing preset bloom intensity.
+    pub lighting: Res<'w, LightingRuntimeState>,
+    /// Active GPU render device once initialized.
+    pub render_device: Option<Res<'w, RenderDevice>>,
+    /// One-shot check guard.
+    pub checked: ResMut<'w, BloomCapabilityChecked>,
+    /// Primary diorama camera query.
+    pub cameras: Query<'w, 's, (Entity, Option<&'static Bloom>), With<DioramaMainCamera>>,
+}
+
+impl core::fmt::Debug for BloomSyncParams<'_, '_> {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        f.debug_struct("BloomSyncParams").finish_non_exhaustive()
+    }
+}
+
+/// One-shot capability gate for async `WebGPU` renderers where [`RenderDevice`] becomes ready
+/// after `Startup`: attaches `Bloom` only when `RG11B10UFLOAT_RENDERABLE` is actually supported.
+pub fn sync_bloom_capability_system(mut params: BloomSyncParams<'_, '_>) {
+    if params.checked.0 {
+        return;
+    }
+    let Some(device) = params.render_device.as_deref() else {
+        return;
+    };
+    params.checked.0 = true;
+    let supported = params.config.backend.supports_hdr()
+        && params.config.enable_bloom
+        && supports_bloom_render_target(Some(device));
+    if let Ok((entity, existing_bloom)) = params.cameras.single() {
+        if supported && existing_bloom.is_none() {
+            params.commands.entity(entity).insert(build_bloom_component(
+                params.lighting.preset.bloom_intensity,
+            ));
+        } else if !supported && existing_bloom.is_some() {
+            params.commands.entity(entity).remove::<Bloom>();
+        }
     }
 }
 

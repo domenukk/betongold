@@ -211,6 +211,8 @@ pub struct PickingStepCtx<'a> {
     pub clean_hud: bool,
     /// Elapsed runtime seconds for pulsing animations.
     pub time_secs: f32,
+    /// Optional single-finger canvas tap position in logical pixels (from mobile touch or bridge).
+    pub tap_pos: Option<Vec2>,
     /// Material palette.
     pub palette: &'a BerlinMaterialPalette,
     /// Uploaded `bg_forge` mesh catalog (for exact 3D building AABBs).
@@ -245,12 +247,14 @@ pub fn step_picking_and_ghosts(
     }
 
     // 2. Exact 3D ray-AABB pick against non-road buildings first, then y = GROUND_Y_M fallback.
-    let pick_hit = if !ctx.pointer_over_ui
+    // Explicit single-finger touch tap coordinates override the mouse cursor when present.
+    let active_pointer = ctx.tap_pos.or(cursor_opt);
+    let pick_hit = if (!ctx.pointer_over_ui || ctx.tap_pos.is_some())
         && !ctx.clean_hud
         && interactive
-        && let Some(cursor) = cursor_opt
+        && let Some(pointer_px) = active_pointer
         && let Some((camera, global_tf)) = camera_opt
-        && let Ok(ray) = camera.viewport_to_world(global_tf, cursor)
+        && let Ok(ray) = camera.viewport_to_world(global_tf, pointer_px)
     {
         ray_pick_building_or_tile(ray, sim, ctx.catalog)
     } else {
@@ -291,10 +295,12 @@ pub fn step_picking_and_ghosts(
     };
     state.last_preview = preview;
 
-    // 4. Short left-click (<= 6 px, set by DioramaCamera on release) dispatches select/tile action.
+    // 4. Short left-click (<= 6 px, set by DioramaCamera on release) OR single-finger touch tap
+    // dispatches select/build/merge/demolish cleanly.
+    let should_dispatch =
+        ctx.tap_pos.is_some() || (rig.drag.short_left_click && !ctx.pointer_over_ui);
     if interactive
-        && rig.drag.short_left_click
-        && !ctx.pointer_over_ui
+        && should_dispatch
         && let Some(hit) = pick_hit
     {
         dispatch_pick_click(sim, hit);
@@ -519,6 +525,9 @@ fn update_ghost_and_aura_visuals(
 
 #[cfg(test)]
 mod tests {
+    use bevy::camera::{CameraProjection, PerspectiveProjection, RenderTargetInfo};
+    use bg_kernel::{Archetype, BuildingKind};
+
     use super::*;
 
     #[test]
@@ -532,5 +541,61 @@ mod tests {
         assert_eq!(effect_radius_tiles(ToolMode::BuildNeubau), None);
         assert_eq!(effect_radius_tiles(ToolMode::BuildAltbau), None);
         assert_eq!(effect_radius_tiles(ToolMode::Inspect), None);
+    }
+
+    #[test]
+    fn touch_tap_pick_selects_neutral_building_and_builds_on_empty_tile() {
+        let mut projection = PerspectiveProjection::default();
+        projection.update(390.0, 844.0);
+        let mut camera = Camera::default();
+        camera.computed.clip_from_view = projection.get_clip_from_view();
+        camera.computed.target_info = Some(RenderTargetInfo {
+            physical_size: UVec2::new(390, 844),
+            scale_factor: 1.0,
+        });
+        let global_tf = GlobalTransform::from(
+            Transform::from_xyz(42.0, 34.0, 44.0).looking_at(Vec3::new(26.0, 0.0, 26.0), Vec3::Y),
+        );
+
+        let mut sim = SimState::new_game(Archetype::RentShark, 2027);
+        sim.unlock_stage = 6;
+        sim.cash_eur = 100_000;
+        let mut meshes = Assets::<Mesh>::default();
+        let catalog = ForgeMeshCatalog::build_all(&mut meshes);
+
+        // 1. Tap a neutral non-starter building in Inspect mode -> selects it.
+        let neutral = sim
+            .grid
+            .buildings
+            .iter()
+            .find(|b| b.owner == BuildingOwner::Neutral && b.kind.is_residential())
+            .cloned()
+            .expect("neutral residential building exists");
+        let n_world = tile_center_world(neutral.x, neutral.z, 1, 1);
+        let n_screen = camera
+            .world_to_viewport(&global_tf, Vec3::new(n_world.x, 1.5, n_world.z))
+            .expect("neutral projects to viewport");
+        let n_ray = camera
+            .viewport_to_world(&global_tf, n_screen)
+            .expect("valid viewport ray");
+        let n_hit = ray_pick_building_or_tile(n_ray, &sim, &catalog).expect("tap hits neutral");
+        assert_eq!(n_hit.building_id, Some(neutral.id));
+        dispatch_pick_click(&mut sim, n_hit);
+        assert_eq!(sim.selected_building, Some(neutral.id));
+
+        // 2. Tap empty land tile (6, 5) with BuildCityPark active -> builds CityPark.
+        sim.active_tool = ToolMode::BuildCityPark;
+        let prev_parks = sim.grid.count_kind(BuildingKind::CityPark);
+        let e_world = tile_center_world(6, 5, 1, 1);
+        let e_screen = camera
+            .world_to_viewport(&global_tf, Vec3::new(e_world.x, GROUND_Y_M, e_world.z))
+            .expect("empty lot projects to viewport");
+        let e_ray = camera
+            .viewport_to_world(&global_tf, e_screen)
+            .expect("valid empty-lot ray");
+        let e_hit = ray_pick_building_or_tile(e_ray, &sim, &catalog).expect("tap hits empty tile");
+        assert_eq!(e_hit.tile, TileCoord::new(6, 5));
+        dispatch_pick_click(&mut sim, e_hit);
+        assert_eq!(sim.grid.count_kind(BuildingKind::CityPark), prev_parks + 1);
     }
 }

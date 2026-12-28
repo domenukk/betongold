@@ -186,6 +186,15 @@ pub struct CameraFocusTarget {
     pub world_z: f32,
 }
 
+/// Logical CSS-pixel canvas coordinate for a single-finger touch tap.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct CanvasTapPoint {
+    /// Logical X offset from the canvas left edge (`px`).
+    pub x: f32,
+    /// Logical Y offset from the canvas top edge (`px`).
+    pub y: f32,
+}
+
 /// Batch of inbound requests drained once per Bevy frame.
 #[derive(Debug, Default)]
 pub struct DrainedBridgeInput {
@@ -199,6 +208,8 @@ pub struct DrainedBridgeInput {
     pub clean_hud: Option<bool>,
     /// Pending `pointer_over_ui` flag.
     pub pointer_over_ui: Option<bool>,
+    /// Pending single-finger canvas tap coordinate.
+    pub canvas_tap: Option<CanvasTapPoint>,
     /// Pending camera focus coordinate.
     pub camera_focus: Option<CameraFocusTarget>,
     /// Pending camera manipulation actions in FIFO order.
@@ -216,6 +227,7 @@ impl DrainedBridgeInput {
             || self.view_options.is_some()
             || self.clean_hud.is_some()
             || self.pointer_over_ui.is_some()
+            || self.canvas_tap.is_some()
             || self.camera_focus.is_some()
             || !self.camera_actions.is_empty()
             || self.step_ticks > 0
@@ -241,6 +253,7 @@ impl BridgeState {
                 view_options: None,
                 clean_hud: None,
                 pointer_over_ui: None,
+                canvas_tap: None,
                 camera_focus: None,
                 camera_actions: Vec::new(),
                 step_ticks: 0,
@@ -345,6 +358,18 @@ pub fn set_pointer_over_ui(over: bool) {
         return;
     };
     guard.inbound.pointer_over_ui = Some(over);
+}
+
+/// Queues a single-finger canvas tap in logical CSS pixels for 3D ray picking.
+pub fn enqueue_canvas_tap(x: f32, y: f32) {
+    if !x.is_finite() || !y.is_finite() || x < 0.0 || y < 0.0 {
+        return;
+    }
+    let Ok(mut guard) = BRIDGE.lock() else {
+        tracing::error!("bridge mutex poisoned while queuing canvas_tap");
+        return;
+    };
+    guard.inbound.canvas_tap = Some(CanvasTapPoint { x, y });
 }
 
 /// Queues a camera focus jump to `(world_x, world_z)` meters.
@@ -559,6 +584,24 @@ mod tests {
             Some(CameraAction::EdgeScroll { enabled: false })
         );
         assert_eq!(CameraAction::parse("invalid", 0.0, 0.0), None);
+    }
+
+    #[test]
+    fn canvas_tap_enqueues_valid_coords_and_ignores_invalid() {
+        let _guard = TEST_BRIDGE_LOCK.lock().expect("lock bridge test");
+        drop(drain_inbound());
+        enqueue_canvas_tap(f32::NAN, 12.0);
+        enqueue_canvas_tap(-5.0, 20.0);
+        assert!(drain_inbound().canvas_tap.is_none());
+        enqueue_canvas_tap(195.5, 412.25);
+        let drained = drain_inbound();
+        assert_eq!(
+            drained.canvas_tap,
+            Some(CanvasTapPoint {
+                x: 195.5,
+                y: 412.25
+            })
+        );
     }
 
     #[test]

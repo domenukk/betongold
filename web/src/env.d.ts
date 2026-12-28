@@ -1,16 +1,15 @@
 import type { BetongoldDebugApi } from "./types.js";
 
-export interface GpuDeviceLostInfoLike {
-  readonly message: string;
-  readonly reason?: string;
+export interface GpuFeatureSetLike {
+  has(name: string): boolean;
 }
 
 export interface GpuDeviceLike {
-  readonly lost: Promise<GpuDeviceLostInfoLike>;
   destroy(): void;
 }
 
 export interface GpuAdapterLike {
+  readonly features?: GpuFeatureSetLike;
   requestDevice(): Promise<GpuDeviceLike | null>;
 }
 

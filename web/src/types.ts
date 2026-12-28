@@ -683,6 +683,7 @@ export interface BetongoldWasmExports {
   bg_set_pointer_over_ui?(over: boolean): void;
   bg_camera_focus(worldX: number, worldZ: number): void;
   bg_camera_action(action: string, a: number, b: number): void;
+  bg_tap_canvas?(x: number, y: number): void;
   bg_load_gamestate(slug: string): boolean;
   bg_poll_snapshot_json(): string;
   bg_poll_snapshot_force_json(): string;
@@ -956,4 +957,5 @@ export interface BetongoldDebugApi {
   isIntroOpen(): boolean;
   getAchievementsMask(): number;
   getTutorialStep(): string | null;
+  tapCanvas?(x: number, y: number): void;
 }

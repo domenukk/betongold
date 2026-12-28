@@ -497,3 +497,46 @@ fn wave15_subsidy_audit_teeth_and_high_scandal_drift() {
     assert!(above.referendum_pct - below.referendum_pct >= 0.79);
     assert!(below.approval(FactionId::Senate) - above.approval(FactionId::Senate) >= 1.19);
 }
+
+#[test]
+fn continue_endless_works_for_all_three_victory_endings() {
+    for victory_phase in [
+        GamePhase::Victory,
+        GamePhase::VictoryOffshore,
+        GamePhase::VictorySaint,
+    ] {
+        let mut state = SimState::new_game(Archetype::RentShark, 2027);
+        state.phase = victory_phase;
+        state.newspaper = Some(crate::NewspaperSnapshot {
+            headline_key: "victory_headline".to_owned(),
+            sub_key: "victory_subhead".to_owned(),
+            final_net_worth: 500_000,
+            final_rent: 24.0,
+            months_survived: 36,
+            superblocks: 2,
+            subsidies_claimed: 1,
+        });
+        let _drained = state.drain_audio();
+        state
+            .apply_command(SimCommand::ContinueEndless)
+            .expect("ContinueEndless must succeed for every victory phase");
+        assert_eq!(state.phase, GamePhase::Endless);
+        assert!(state.newspaper.is_none());
+        assert!(state.drain_audio().contains(&AudioCue::UiClick));
+    }
+
+    for invalid_phase in [
+        GamePhase::Title,
+        GamePhase::Playing,
+        GamePhase::Endless,
+        GamePhase::DefeatExpropriated,
+        GamePhase::DefeatBankrupt,
+    ] {
+        let mut state = SimState::new_game(Archetype::RentShark, 2027);
+        state.phase = invalid_phase;
+        assert!(matches!(
+            state.apply_command(SimCommand::ContinueEndless),
+            Err(SimError::InvalidPhase)
+        ));
+    }
+}

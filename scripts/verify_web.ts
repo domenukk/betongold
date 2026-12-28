@@ -55,6 +55,15 @@ interface RendererReport {
   readonly failureReason: string | null;
 }
 
+interface WebGpuFallbackChecksReport {
+  readonly ok: boolean;
+  readonly missingFeatureFallbackOk: boolean;
+  readonly missingFeatureBackend: string | null;
+  readonly asyncInitFallbackOk: boolean;
+  readonly asyncInitBackend: string | null;
+  readonly asyncInitUrlSearch: string;
+}
+
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = existsSync(join(resolve(SCRIPT_DIR, ".."), "Cargo.toml"))
   ? resolve(SCRIPT_DIR, "..")
@@ -824,6 +833,113 @@ async function verifyRenderer(
   };
 }
 
+async function verifyWebGpuFallbackPaths(
+  debugPort: number,
+  baseUrl: string,
+  timeoutMs: number,
+): Promise<WebGpuFallbackChecksReport> {
+  const runCase = async (
+    stubScript: string,
+  ): Promise<{ readonly ready: boolean; readonly backend: string | null; readonly search: string }> => {
+    const targetRes = (await fetchJson(
+      `http://127.0.0.1:${debugPort}/json/new?about:blank`,
+      "PUT",
+    )) as { readonly id?: string; readonly webSocketDebuggerUrl?: string };
+    if (typeof targetRes.webSocketDebuggerUrl !== "string") {
+      return { ready: false, backend: null, search: "" };
+    }
+    const cdp = await CdpClient.connect(targetRes.webSocketDebuggerUrl);
+    try {
+      await cdp.send("Page.enable");
+      await cdp.send("Runtime.enable");
+      await cdp.send("Page.addScriptToEvaluateOnNewDocument", { source: stubScript });
+      await cdp.send("Page.navigate", { url: baseUrl });
+      const deadline = Date.now() + timeoutMs;
+      let ready = false;
+      while (Date.now() < deadline) {
+        try {
+          const val = await cdp.evalValue(
+            `Boolean(window.__BETONGOLD__?.ready && !window.__BETONGOLD__?.curtainActive)`,
+          );
+          if (val === true) {
+            ready = true;
+            break;
+          }
+        } catch (err: unknown) {
+          // Expected briefly while window.location.replace reloads to ?renderer=webgl2.
+          void err;
+        }
+        await sleep(250);
+      }
+      const info = (await cdp.evalValue(`({
+        backend: window.__BETONGOLD__?.backend ?? null,
+        search: window.location.search,
+      })`)) as { readonly backend: string | null; readonly search: string };
+      return { ready, backend: info.backend, search: info.search };
+    } finally {
+      cdp.close();
+      if (typeof targetRes.id === "string") {
+        try {
+          await fetchJson(`http://127.0.0.1:${debugPort}/json/close/${targetRes.id}`);
+        } catch (err: unknown) {
+          console.warn("[verify_web] Fallback target close warning:", err);
+        }
+      }
+    }
+  };
+
+  // Case 1: Adapter lacks "rg11b10ufloat-renderable" -> probeWebGpu skips WebGPU immediately.
+  const missingRes = await runCase(`
+    Object.defineProperty(navigator, "gpu", {
+      configurable: true,
+      value: {
+        async requestAdapter() {
+          return {
+            features: new Set(),
+            async requestDevice() { return { destroy() {} }; },
+          };
+        },
+      },
+    });
+  `);
+
+  // Case 2: Probe succeeds, then Bevy's detached async WebGPU init rejects -> guard redirects to WebGL2.
+  const asyncRes = await runCase(`
+    let bgGpuCalls = 0;
+    Object.defineProperty(navigator, "gpu", {
+      configurable: true,
+      value: {
+        async requestAdapter() {
+          bgGpuCalls += 1;
+          if (bgGpuCalls === 1) {
+            return {
+              features: new Set(["rg11b10ufloat-renderable"]),
+              async requestDevice() { return { destroy() {} }; },
+            };
+          }
+          throw new Error("Simulated async WebGPU adapter init failure");
+        },
+      },
+    });
+  `);
+
+  const missingFeatureFallbackOk = missingRes.ready && missingRes.backend === "webgl2";
+  const asyncInitFallbackOk =
+    asyncRes.ready &&
+    asyncRes.backend === "webgl2" &&
+    asyncRes.search.includes("renderer=webgl2") &&
+    asyncRes.search.includes("webgpu_fallback=1");
+
+  return {
+    ok: missingFeatureFallbackOk && asyncInitFallbackOk,
+    missingFeatureFallbackOk,
+    missingFeatureBackend: missingRes.backend,
+    asyncInitFallbackOk,
+    asyncInitBackend: asyncRes.backend,
+    asyncInitUrlSearch: asyncRes.search,
+  };
+}
+
 async function main(): Promise<void> {
   const opts = parseArgs(process.argv.slice(2));
   if (!existsSync(opts.chromeBin)) {
@@ -860,13 +976,18 @@ async function main(): Promise<void> {
       true,
       opts.demoScreens,
     );
+    const webgpuFallbacks = await verifyWebGpuFallbackPaths(
+      chrome.debugPort,
+      baseUrl,
+      opts.timeoutMs,
+    );
 
     const report = {
-      ok: webgl2.ok && webgpu.ok,
+      ok: webgl2.ok && webgpu.ok && webgpuFallbacks.ok,
       dir: opts.dir,
       outDir: opts.outDir,
       sandboxCsp: opts.sandboxCsp,
-      results: { webgl2, webgpu },
+      results: { webgl2, webgpu, webgpuFallbacks },
     };
     const json = JSON.stringify(report, null, 2);
     writeFileSync(join(opts.outDir, "verify_report.json"), json);

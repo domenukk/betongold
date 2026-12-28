@@ -12,8 +12,9 @@ use bg_kernel::{
 
 use crate::{
     camera::{
-        CameraInputParams, DioramaCamera, DioramaMainCamera, handle_camera_input,
-        spawn_diorama_camera_system, update_diorama_camera,
+        BloomCapabilityChecked, CameraInputParams, DioramaCamera, DioramaMainCamera,
+        handle_camera_input, spawn_diorama_camera_system, sync_bloom_capability_system,
+        update_diorama_camera,
     },
     config::BetongoldRenderConfig,
     crowds::{
@@ -105,6 +106,8 @@ pub struct RenderViewState {
     pub clean_hud: bool,
     /// Set by `bg_app` when the DOM pointer currently rests over a HUD element.
     pub pointer_over_ui: bool,
+    /// Optional single-finger canvas tap position in logical pixels queued from touch input.
+    pub pending_canvas_tap: Option<Vec2>,
     /// `true` once `frame_count >= 2` (signals the web loading curtain to lift).
     pub ready: bool,
     /// Total rendered/updated frames since startup.
@@ -158,6 +161,7 @@ impl RenderViewState {
             heatmap: HeatmapMode::None,
             clean_hud: false,
             pointer_over_ui: false,
+            pending_canvas_tap: None,
             ready: false,
             frame_count: 0,
             renderer_backend: renderer_backend.to_owned(),
@@ -218,6 +222,7 @@ impl Plugin for BetongoldRenderPlugin {
         app.insert_resource(self.config)
             .insert_resource(view_state)
             .init_resource::<DioramaCamera>()
+            .init_resource::<BloomCapabilityChecked>()
             .init_resource::<LightingRuntimeState>()
             .init_resource::<WorldSyncState>()
             .init_resource::<CrowdVisualRegistry>()
@@ -265,6 +270,7 @@ impl Plugin for BetongoldRenderPlugin {
         .add_systems(
             Update,
             (
+                sync_bloom_capability_system,
                 drive_camera_input_system,
                 drive_picking_and_ghosts_system,
                 drive_lighting_and_materials_system,
@@ -642,10 +648,12 @@ fn drive_picking_and_ghosts_system(
 ) {
     let window_opt = params.windows.single().ok();
     let camera_opt = params.cameras.single().ok();
+    let tap_pos = view.pending_canvas_tap.take();
     let ctx = PickingStepCtx {
         pointer_over_ui: view.pointer_over_ui,
         clean_hud: view.clean_hud,
         time_secs: time.elapsed_secs(),
+        tap_pos,
         palette: &params.palette,
         catalog: &params.catalog,
     };

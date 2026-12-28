@@ -18,6 +18,7 @@ use bevy::{
         resource::Resource,
         system::{Res, ResMut},
     },
+    math::Vec2,
     time::Time,
 };
 use bg_kernel::{
@@ -204,6 +205,9 @@ fn drain_bridge_and_step_sim_system(
     }
     if let Some(pointer_over_ui) = inbound.pointer_over_ui {
         view.pointer_over_ui = pointer_over_ui;
+    }
+    if let Some(tap) = inbound.canvas_tap {
+        view.pending_canvas_tap = Some(Vec2::new(tap.x, tap.y));
     }
     if let Some(focus) = inbound.camera_focus {
         rig.focus_world(focus.world_x, focus.world_z);
@@ -532,6 +536,12 @@ mod wasm_exports {
         bridge::enqueue_camera_action(action, a, b);
     }
 
+    /// Dispatches a single-finger canvas tap in logical CSS pixels for 3D picking/building.
+    #[wasm_bindgen]
+    pub fn bg_tap_canvas(x: f32, y: f32) {
+        bridge::enqueue_canvas_tap(x, y);
+    }
+
     /// Loads a canonical `--gamestate` preset by slug.
     #[wasm_bindgen]
     #[must_use]
@@ -645,7 +655,7 @@ pub use wasm_exports::{
     bg_audio_sample_rate, bg_camera_action, bg_camera_focus, bg_dispatch_cmd, bg_export_save_json,
     bg_import_save_json, bg_load_gamestate, bg_poll_overlays_json, bg_poll_snapshot_force_json,
     bg_poll_snapshot_json, bg_register_overlay_callback, bg_set_clean_hud, bg_set_pointer_over_ui,
-    bg_set_view_options, bg_step_ticks, bg_synth_audio_cue, boot_betongold,
+    bg_set_view_options, bg_step_ticks, bg_synth_audio_cue, bg_tap_canvas, boot_betongold,
 };
 
 #[cfg(test)]

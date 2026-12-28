@@ -3,6 +3,12 @@ import { HudController } from "./hud.js";
 import { getCopy } from "./i18n.js";
 import { SafeStorage } from "./storage.js";
 import {
+  createAsyncWebGpuFallbackGuard,
+  isWinitControlFlowError,
+  loadWasmBundle,
+  probeWebGpu,
+} from "./webgpu_boot.js";
+import {
   CAMERA_ORDER,
   HEATMAP_ORDER,
   MOOD_ORDER,
@@ -28,10 +34,12 @@ import {
 
 const SNAPSHOT_POLL_INTERVAL_MS = 66; // ~15 Hz steady poll
 const RIGHT_CLICK_DRAG_LIMIT_PX = 6;
+const TOUCH_TAP_SLOP_PX = 10;
 const DEFAULT_SEED = 2027;
 
 interface BootParams {
   readonly requestedRenderer: RendererBackend | null;
+  readonly webgpuFallback: boolean;
   readonly gamestate: string | null;
   readonly mood: LightingMood | null;
   readonly cleanHud: boolean;
@@ -42,6 +50,7 @@ function parseBootParams(): BootParams {
   const rawRenderer = params.get("renderer") ?? params.get("backend");
   const requestedRenderer: RendererBackend | null =
     rawRenderer === "webgpu" || rawRenderer === "webgl2" ? rawRenderer : null;
+  const webgpuFallback = params.get("webgpu_fallback") === "1";
 
   const rawGamestate = params.get("gamestate");
   const gamestate = rawGamestate !== null && rawGamestate.trim().length > 0
@@ -57,7 +66,7 @@ function parseBootParams(): BootParams {
   const cleanParam = params.get("clean_hud");
   const cleanHud = cleanParam === "1" || cleanParam === "true";
 
-  return { requestedRenderer, gamestate, mood, cleanHud };
+  return { requestedRenderer, webgpuFallback, gamestate, mood, cleanHud };
 }
 
 function getBuildVersion(): string {
@@ -66,67 +75,10 @@ function getBuildVersion(): string {
   return val !== undefined && val.length > 0 ? val : "dev";
 }
 
-function isWinitControlFlowError(err: unknown): boolean {
-  const text = err instanceof Error ? err.message : String(err);
-  return text.includes("Using exceptions for control flow");
-}
-
 function nextInCycle<T>(list: readonly T[], current: T): T {
   const idx = list.indexOf(current);
   const nextIdx = idx < 0 ? 0 : (idx + 1) % list.length;
   return list[nextIdx] ?? list[0]!;
-}
-
-async function probeWebGpu(onDeviceLost: (reason: string) => void): Promise<boolean> {
-  const gpu = navigator.gpu;
-  if (gpu === undefined) {
-    return false;
-  }
-  try {
-    const adapter = await gpu.requestAdapter({ powerPreference: "high-performance" });
-    if (adapter === null) {
-      return false;
-    }
-    const device = await adapter.requestDevice();
-    if (device === null) {
-      return false;
-    }
-    void device.lost.then((info) => {
-      if (info.reason !== "destroyed") {
-        onDeviceLost(info.message.length > 0 ? info.message : "WebGPU device lost");
-      }
-    });
-    device.destroy();
-    return true;
-  } catch (err: unknown) {
-    console.warn("BETONGOLD: WebGPU adapter probe failed; falling back to WebGL2:", err);
-    return false;
-  }
-}
-
-function isWasmExports(mod: unknown): mod is BetongoldWasmExports {
-  if (typeof mod !== "object" || mod === null) return false;
-  const rec = mod as Record<string, unknown>;
-  return (
-    typeof rec["default"] === "function" &&
-    typeof rec["bg_dispatch_cmd"] === "function" &&
-    typeof rec["bg_poll_snapshot_json"] === "function"
-  );
-}
-
-async function loadWasmBundle(
-  backend: RendererBackend,
-  version: string,
-): Promise<BetongoldWasmExports> {
-  const dir = backend === "webgpu" ? "pkg_webgpu" : "pkg_webgl2";
-  const jsUrl = new URL(`./${dir}/bg_app.js?v=${encodeURIComponent(version)}`, document.baseURI);
-  const wasmUrl = new URL(`./${dir}/bg_app_bg.wasm?v=${encodeURIComponent(version)}`, document.baseURI);
-  const mod: unknown = await import(jsUrl.href);
-  if (!isWasmExports(mod)) {
-    throw new Error(`Invalid WASM exports from ${jsUrl.href}`);
-  }
-  await mod.default({ module_or_path: wasmUrl });
-  return mod;
 }
 
 function startWasmApp(exportsObj: BetongoldWasmExports): void {
@@ -204,6 +156,7 @@ async function boot(): Promise<void> {
   }
   const activeTouches = new Map<number, TouchPoint>();
   let prevPinch: { dist: number; angle: number; mx: number; my: number } | null = null;
+  let multiTouchInGesture = false;
 
   const syncEdgeScroll = (): void => {
     const active = edgeScrollEnabled && !isTouchDevice;
@@ -649,6 +602,12 @@ async function boot(): Promise<void> {
     isIntroOpen: () => hud.isIntroOpen(),
     getAchievementsMask: () => hud.getAchievementsMask(),
     getTutorialStep: () => hud.getTutorialStep(),
+    tapCanvas: (x, y) => {
+      if (wasm !== null && typeof wasm.bg_tap_canvas === "function") {
+        wasm.bg_tap_canvas(x, y);
+        forcePollNext = true;
+      }
+    },
   };
 
   const applyOverlayPayload = (payload: OverlayFramePayload): void => {
@@ -718,7 +677,7 @@ async function boot(): Promise<void> {
         const dy = ev.clientY - pt.y;
         pt.x = ev.clientX;
         pt.y = ev.clientY;
-        if (!pt.moved && Math.hypot(pt.x - pt.startX, pt.y - pt.startY) > 6) {
+        if (!pt.moved && Math.hypot(pt.x - pt.startX, pt.y - pt.startY) > TOUCH_TAP_SLOP_PX) {
           pt.moved = true;
         }
         if (wasm === null || hud.getActiveModal() !== null || hud.isCurtainActive()) return;
@@ -787,6 +746,7 @@ async function boot(): Promise<void> {
       });
       prevPinch = readPinchState();
       if (activeTouches.size >= 2) {
+        multiTouchInGesture = true;
         paintingActive = false;
       }
       pushPointerOverUi(false);
@@ -804,15 +764,42 @@ async function boot(): Promise<void> {
     pushPointerOverUi(false);
   });
 
-  const endTouchPointer = (ev: PointerEvent): void => {
-    if (ev.pointerType === "touch") {
-      activeTouches.delete(ev.pointerId);
-      prevPinch = readPinchState();
+  const endTouchPointer = (ev: PointerEvent, allowTap: boolean): void => {
+    if (ev.pointerType !== "touch") return;
+    const pt = activeTouches.get(ev.pointerId);
+    const wasSingleShortTap =
+      allowTap &&
+      pt !== undefined &&
+      !pt.moved &&
+      !multiTouchInGesture &&
+      activeTouches.size === 1;
+    activeTouches.delete(ev.pointerId);
+    prevPinch = readPinchState();
+    if (activeTouches.size === 0) {
+      multiTouchInGesture = false;
+    }
+    if (
+      wasSingleShortTap &&
+      wasm !== null &&
+      typeof wasm.bg_tap_canvas === "function" &&
+      !hud.isCurtainActive() &&
+      hud.getActiveModal() === null &&
+      !hud.isTitleVisible() &&
+      !hud.isEndgameVisible() &&
+      !hud.isIntroOpen()
+    ) {
+      const rect = canvasEl.getBoundingClientRect();
+      const lx = ev.clientX - rect.left;
+      const ly = ev.clientY - rect.top;
+      if (lx >= 0 && ly >= 0 && lx <= rect.width && ly <= rect.height) {
+        wasm.bg_tap_canvas(lx, ly);
+        forcePollNext = true;
+      }
     }
   };
 
   window.addEventListener("pointerup", (ev: PointerEvent) => {
-    endTouchPointer(ev);
+    endTouchPointer(ev, true);
     if (ev.button === 0) {
       paintingActive = false;
       lastPaintedKey = "";
@@ -827,7 +814,9 @@ async function boot(): Promise<void> {
       }
     }
   });
-  window.addEventListener("pointercancel", endTouchPointer);
+  window.addEventListener("pointercancel", (ev: PointerEvent) => {
+    endTouchPointer(ev, false);
+  });
 
   canvasEl.addEventListener("contextmenu", (ev: MouseEvent) => {
     ev.preventDefault();
@@ -1021,18 +1010,12 @@ async function boot(): Promise<void> {
   const copy = getCopy(hud.getLocale());
   hud.setCurtainProgress(15, copy.loading.probing);
 
-  const onDeviceLost = (reason: string): void => {
-    contextLostCount += 1;
-    hud.showRecoveryBanner(`${getCopy(hud.getLocale()).loading.contextLost} (${reason})`);
-    publishDebug();
-  };
-
   let tryWebGpu = false;
-  let fallbackNote = "";
+  let fallbackNote = params.webgpuFallback ? copy.loading.webglFallback : "";
   if (params.requestedRenderer === "webgl2") {
     tryWebGpu = false;
   } else {
-    const ok = await probeWebGpu(onDeviceLost);
+    const ok = await probeWebGpu();
     if (ok) {
       tryWebGpu = true;
     } else {
@@ -1041,16 +1024,20 @@ async function boot(): Promise<void> {
     }
   }
 
+  const webGpuFallbackGuard = createAsyncWebGpuFallbackGuard(() => lastSnapshot?.ready === true);
+
   let loaded: BetongoldWasmExports | null = null;
   if (tryWebGpu) {
     try {
       hud.setCurtainProgress(40, copy.loading.downloading("WebGPU"));
       const candidate = await loadWasmBundle("webgpu", buildVersion);
       hud.setCurtainProgress(72, copy.loading.booting);
+      webGpuFallbackGuard.arm();
       startWasmApp(candidate);
       activeBackend = "webgpu";
       loaded = candidate;
     } catch (err: unknown) {
+      webGpuFallbackGuard.disarm();
       console.warn("BETONGOLD: WebGPU boot failed; retrying with WebGL2:", err);
       fallbackNote = copy.loading.webglFallback;
     }
@@ -1114,6 +1101,9 @@ async function boot(): Promise<void> {
       forcePollNext = false;
       lastPollMs = nowMs;
       pollSnapshot(shouldForce);
+      if (lastSnapshot?.ready === true) {
+        webGpuFallbackGuard.disarm();
+      }
       hud.tickUi();
     }
     window.requestAnimationFrame(frameLoop);
