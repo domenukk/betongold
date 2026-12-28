@@ -210,6 +210,9 @@ interface CdpWebSocket {
 
 declare const process: NodeProcess;
 declare const Buffer: NodeBufferCtor;
+declare const WebAssembly: {
+  validate(bytes: Uint8Array): boolean;
+};
 declare const WebSocket: new (url: string) => CdpWebSocket;
 declare function setTimeout(cb: () => void, ms: number): unknown;
 declare function clearTimeout(id: unknown): void;

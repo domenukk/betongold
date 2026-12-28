@@ -1,7 +1,7 @@
 import type { CopyBundle } from "./i18n.js";
 
 export const DE: CopyBundle = {
-  tagline: "Miete rauf. Dem Senat entwischen.",
+  tagline: "Berliner Vermieter-Tycoon",
   titleKicker: "BERLIN · KREUZ-KIEZ",
   titleLead: "",
   pickLandlord: "Holding",
@@ -478,7 +478,7 @@ export const DE: CopyBundle = {
     downloading: (b) => `Lade Berliner Kiez (${b})…`,
     booting: "Zeichne Altbau-Fassaden und flute die Spree…",
     waitingFrame: "Schalte die Straßenlaternen ein…",
-    missingWasm: "WASM-Paket fehlt noch. Bitte `node scripts/build_web.ts` ausführen.",
+    missingWasm: "Die WebAssembly-Engine konnte nicht gestartet werden. Bitte Seite neu laden oder einen aktuellen Browser mit WebGL2/WebGPU nutzen.",
     contextLost: "Grafikkontext pausiert — warte auf Wiederherstellung.",
   },
 

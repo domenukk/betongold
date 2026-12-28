@@ -209,16 +209,33 @@ function buildWasmBackend(
     ],
     env,
   );
+  const outWasm = join(outDir, "bg_app_bg.wasm");
   if (profile === "wasm-release") {
     const wasmOpt = findWasmOpt(env);
-    const outWasm = join(outDir, "bg_app_bg.wasm");
     if (wasmOpt !== null && existsSync(outWasm)) {
       runChecked(
         wasmOpt,
-        ["-Oz", "--all-features", "--strip-debug", "-o", outWasm, outWasm],
+        [
+          "-Oz",
+          "--enable-bulk-memory",
+          "--enable-bulk-memory-opt",
+          "--enable-nontrapping-float-to-int",
+          "--enable-sign-ext",
+          "--enable-mutable-globals",
+          "--enable-reference-types",
+          "--enable-multivalue",
+          "--enable-simd",
+          "--strip-debug",
+          "-o",
+          outWasm,
+          outWasm,
+        ],
         env,
       );
     }
+  }
+  if (!existsSync(outWasm) || !WebAssembly.validate(readFileSync(outWasm))) {
+    throw new Error(`Emitted WASM failed standard WebAssembly.validate(): ${outWasm}`);
   }
 }
 
