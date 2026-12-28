@@ -34,7 +34,7 @@ pub(super) const fn altbau_style(
 #[must_use]
 pub fn build_altbau_a() -> BuiltMesh {
     let mut b = ForgeBuilder::new("altbau_a");
-    let body = PlanRect::centered(1.62, 1.62);
+    let body = PlanRect::centered(1.68, 1.68);
     let style = altbau_style(
         MaterialSlot::PlasterOchre,
         MaterialSlot::TrimCream,
@@ -57,10 +57,10 @@ pub fn build_altbau_a() -> BuiltMesh {
     let grid = WindowGridSpec {
         y_bot: 1.52,
         y_top: 4.78,
-        cols: 3,
+        cols: 4,
         rows: 4,
-        win_hw: 0.22,
-        win_hh: 0.27,
+        win_hw: 0.17,
+        win_hh: 0.29,
         seed: 101,
     };
     for (idx, face) in faces.into_iter().enumerate() {
@@ -89,7 +89,7 @@ pub fn build_altbau_a() -> BuiltMesh {
         MaterialSlot::RoofSlate,
         body,
         4.98,
-        1.18,
+        1.42,
     );
     b.chimney(
         MaterialSlot::BrickRed,
@@ -126,12 +126,12 @@ fn add_altbau_a_face_trim(b: &mut ForgeBuilder, face: FacadePlane, fi: u32) {
                 BalconySpec {
                     lat_u: 0.0,
                     y,
-                    width: 0.88,
-                    depth: 0.19,
+                    width: 0.92,
+                    depth: 0.14,
                     balusters: 5,
                 },
             );
-            add_geranium_box(b, face, 0.0, y + 0.045, 0.54, 0.14);
+            add_geranium_box(b, face, 0.0, y + 0.13, 0.54, 0.095);
         }
         for u in [-0.72, 0.72] {
             b.dormer(
@@ -245,7 +245,7 @@ pub fn build_altbau_b() -> BuiltMesh {
         MaterialSlot::TrimCream,
         body,
         5.30,
-        1.24,
+        1.48,
     );
     b.chimney(
         MaterialSlot::BrickRed,
@@ -340,7 +340,7 @@ fn add_erker_bay(b: &mut ForgeBuilder, face: FacadePlane, wall: MaterialSlot, li
 #[must_use]
 pub fn build_altbau_c() -> BuiltMesh {
     let mut b = ForgeBuilder::new("altbau_c");
-    let body = PlanRect::centered(1.60, 1.60);
+    let body = PlanRect::centered(1.68, 1.68);
     let style = altbau_style(
         MaterialSlot::PlasterMint,
         MaterialSlot::TrimCream,
@@ -375,10 +375,10 @@ pub fn build_altbau_c() -> BuiltMesh {
     let grid = WindowGridSpec {
         y_bot: 1.48,
         y_top: 4.26,
-        cols: 3,
+        cols: 4,
         rows: 3,
-        win_hw: 0.20,
-        win_hh: 0.28,
+        win_hw: 0.16,
+        win_hh: 0.30,
         seed: 303,
     };
     for (idx, face) in faces.into_iter().enumerate() {
@@ -392,7 +392,7 @@ pub fn build_altbau_c() -> BuiltMesh {
         MaterialSlot::TrimCream,
         body,
         4.46,
-        1.12,
+        1.38,
     );
     b.chimney(
         MaterialSlot::BrickRed,
@@ -444,8 +444,8 @@ fn add_altbau_c_face_trim(b: &mut ForgeBuilder, face: FacadePlane, fi: u32) {
             BalconySpec {
                 lat_u: 0.0,
                 y: 2.38,
-                width: 0.92,
-                depth: 0.24,
+                width: 0.94,
+                depth: 0.15,
                 balusters: 5,
             },
         );

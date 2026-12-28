@@ -538,20 +538,20 @@ impl ForgeBuilder {
         let eave = rect.expand(0.10, 0.10);
         let h_lower = total_h * 0.62;
         let h_upper = total_h - h_lower;
-        let mid_rect = rect.expand(-0.22, -0.22);
+        let mid_rect = rect.expand(-0.28, -0.28);
         let top_rect = if mid_rect.hx >= mid_rect.hz {
             PlanRect::at(
                 mid_rect.cx,
                 mid_rect.cz,
-                (mid_rect.hx * 0.42).max(0.28),
-                (mid_rect.hz * 0.28).max(0.20),
+                (mid_rect.hx * 0.24).max(0.16),
+                (mid_rect.hz * 0.14).max(0.12),
             )
         } else {
             PlanRect::at(
                 mid_rect.cx,
                 mid_rect.cz,
-                (mid_rect.hx * 0.28).max(0.20),
-                (mid_rect.hz * 0.42).max(0.28),
+                (mid_rect.hx * 0.14).max(0.12),
+                (mid_rect.hz * 0.24).max(0.16),
             )
         };
         let y_mid = y_eave + h_lower;

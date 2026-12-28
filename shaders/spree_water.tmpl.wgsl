@@ -113,20 +113,20 @@ fn spree_eval_lamp_ribbons(world_xz: vec2<f32>, shore_depth: f32, gx: f32, time_
     let bands = smoothstep(0.24, 0.82, band_a * 0.62 + band_b * 0.38);
 
     // Twin arch ribbons under hero bridge (x=22) & single under tram bridge (x=50).
-    let d_hero_a = abs((world_xz.x - 21.0) + wobble);
-    let d_hero_b = abs((world_xz.x - 23.0) + wobble);
-    let hero_ribbon = (exp(-d_hero_a * d_hero_a * 0.95) + exp(-d_hero_b * d_hero_b * 0.95))
-        * (0.28 + 0.78 * bands) * 0.95;
-    let d_tram = abs((world_xz.x - 50.0) + wobble);
-    let tram_ribbon = exp(-d_tram * d_tram * 0.85) * (0.26 + 0.74 * bands) * 0.78;
+    let d_hero_a = abs((world_xz.x - 21.15) + wobble * 0.88);
+    let d_hero_b = abs((world_xz.x - 22.85) + wobble * 0.88);
+    let hero_ribbon = (exp(-d_hero_a * d_hero_a * 1.45) + exp(-d_hero_b * d_hero_b * 1.45))
+        * (0.32 + 0.88 * bands) * 1.22;
+    let d_tram = abs((world_xz.x - 50.0) + wobble * 0.88);
+    let tram_ribbon = exp(-d_tram * d_tram * 1.25) * (0.28 + 0.82 * bands) * 0.98;
 
     // Gentle shimmering waterfront streetlamp reflections tucked near both embankments.
-    let lamp_phase = fract((world_xz.x + 2.0) / 10.0) - 0.5;
-    let d_lamp = abs(lamp_phase * 10.0 + wobble * 0.70);
-    let near_bank = 1.0 - smoothstep(0.05, 0.58, shore_depth);
-    let lamp_pool = exp(-d_lamp * d_lamp * 1.85) * near_bank * (0.22 + 0.80 * bands) * 0.62;
+    let lamp_phase = fract((world_xz.x + 2.0) / 8.0) - 0.5;
+    let d_lamp = abs(lamp_phase * 8.0 + wobble * 0.65);
+    let near_bank = 1.0 - smoothstep(0.05, 0.62, shore_depth);
+    let lamp_pool = exp(-d_lamp * d_lamp * 2.15) * near_bank * (0.26 + 0.86 * bands) * 0.84;
 
-    return clamp((hero_ribbon + tram_ribbon + lamp_pool) * in_playable, 0.0, 1.15);
+    return clamp((hero_ribbon + tram_ribbon + lamp_pool) * in_playable, 0.0, 1.48);
 }
 
 fn spree_eval_surface(world_xz: vec2<f32>, uv: vec2<f32>, view_dir: vec3<f32>, footprint_m: f32) -> WaterEval {
@@ -258,7 +258,7 @@ fn spree_eval_surface(world_xz: vec2<f32>, uv: vec2<f32>, view_dir: vec3<f32>, f
     var out: WaterEval;
     out.normal = water_n;
     out.albedo = albedo;
-    out.emissive = min(emissive, vec3<f32>(1.8, 1.8, 1.8));
+    out.emissive = min(emissive, vec3<f32>(2.4, 2.4, 2.4));
     out.roughness = roughness;
     return out;
 }

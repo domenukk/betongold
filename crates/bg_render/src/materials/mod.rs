@@ -314,11 +314,11 @@ fn bright_tint_for_textured_slot(slot: MaterialSlot, spec: MaterialSlotSpec) -> 
     // Rich already-colored 512x512 PBR plates get WHITE (or gentle bright pastel tint for stucco)
     // so albedo never double-darkens to mud!
     match slot {
-        MaterialSlot::BrickRed
-        | MaterialSlot::RoofClay
+        MaterialSlot::RoofClay
         | MaterialSlot::RoofSlate
         | MaterialSlot::ConcretePanel
         | MaterialSlot::FoliageCard => Color::WHITE,
+        MaterialSlot::BrickRed => srgb_u8(224, 162, 144),
         MaterialSlot::BrickDark => srgb_u8(178, 134, 126),
         MaterialSlot::StonePlinth => srgb_u8(176, 170, 162),
         MaterialSlot::PlasterOchre => srgb_u8(224, 197, 151),
@@ -419,18 +419,18 @@ fn build_facade_variants(
         MaterialSlot::TrimCream | MaterialSlot::StonePlinth => (0.45, 0.008, 1.00),
         MaterialSlot::BrickRed | MaterialSlot::BrickDark => {
             neutral_base.base_color_texture = Some(hybrid.brick_neutral_albedo.clone());
-            (0.35, 0.010, 1.00)
+            (0.72, 0.006, 0.98)
         }
-        _ => (0.35, 0.012, 1.02),
+        _ => (0.72, 0.008, 1.00),
     };
     neutral_base.base_color = mute_srgb(base.base_color, sat_scale, cool_shift, lum_mul);
 
     let mut u_normal = BerlinFacadeUniforms::default();
     u_normal.warm_fill_color.w = rough_floor;
-    u_normal.style_params = Vec4::new(0.0, 1.10, 0.0, 0.0);
+    u_normal.style_params = Vec4::new(0.0, 1.15, 0.0, 0.0);
     let mut u_neutral = u_normal;
     u_neutral.grain_tint_params.w = 0.0;
-    u_neutral.style_params = Vec4::new(0.88, 1.0, 0.0, 0.0);
+    u_neutral.style_params = Vec4::new(0.42, 1.0, 0.0, 0.0);
     let mut u_weathered = u_normal;
     u_weathered.weather_grime_ao.x = 0.68;
     u_weathered.grain_tint_params.w = 0.14;
@@ -657,7 +657,7 @@ pub fn init_materials_and_meshes_system(
     ];
     let horizon_roof_variants = vec![
         assets.standard.add(StandardMaterial {
-            base_color: srgb_u8(204, 206, 210),
+            base_color: srgb_u8(186, 192, 202),
             base_color_texture: Some(hybrid.roof_slate.albedo.clone()),
             normal_map_texture: Some(hybrid.roof_slate.normal.clone()),
             metallic_roughness_texture: Some(hybrid.roof_slate.roughness.clone()),
@@ -666,7 +666,7 @@ pub fn init_materials_and_meshes_system(
             ..StandardMaterial::default()
         }),
         assets.standard.add(StandardMaterial {
-            base_color: srgb_u8(196, 182, 174),
+            base_color: srgb_u8(224, 194, 178),
             base_color_texture: Some(hybrid.roof_clay.albedo.clone()),
             normal_map_texture: Some(hybrid.roof_clay.normal.clone()),
             metallic_roughness_texture: Some(hybrid.roof_clay.roughness.clone()),
@@ -675,7 +675,7 @@ pub fn init_materials_and_meshes_system(
             ..StandardMaterial::default()
         }),
         assets.standard.add(StandardMaterial {
-            base_color: srgb_u8(178, 164, 156),
+            base_color: srgb_u8(198, 172, 158),
             base_color_texture: Some(hybrid.roof_clay.albedo.clone()),
             normal_map_texture: Some(hybrid.roof_clay.normal.clone()),
             metallic_roughness_texture: Some(hybrid.roof_clay.roughness.clone()),
@@ -712,12 +712,12 @@ pub fn init_materials_and_meshes_system(
         ..StandardMaterial::default()
     });
     let neutral_window = assets.standard.add(StandardMaterial {
-        base_color: srgb_u8(108, 114, 122),
+        base_color: srgb_u8(58, 70, 86),
         emissive: LinearRgba::BLACK,
         emissive_exposure_weight: 0.0,
-        perceptual_roughness: 0.44,
-        metallic: 0.05,
-        reflectance: 0.34,
+        perceptual_roughness: 0.22,
+        metallic: 0.08,
+        reflectance: 0.56,
         ..StandardMaterial::default()
     });
 
@@ -778,7 +778,7 @@ pub fn init_materials_and_meshes_system(
     let palette = BerlinMaterialPalette {
         ground_asphalt: build_ground_material(
             GroundSurfaceKind::Asphalt,
-            Color::WHITE,
+            srgb_u8(212, 214, 218),
             &hybrid.asphalt,
             &mut assets.grounds,
         ),
@@ -817,15 +817,21 @@ pub fn init_materials_and_meshes_system(
         bench_wood: add_pbr(&mut assets.standard, srgb_u8(142, 99, 64), 0.74, 0.0),
         riverbed: add_pbr(&mut assets.standard, srgb_u8(22, 34, 36), 0.96, 0.0),
         embankment_wall: assets.standard.add(StandardMaterial {
-            base_color: srgb_u8(208, 192, 182),
+            base_color: srgb_u8(236, 198, 178),
             base_color_texture: Some(hybrid.brick.albedo.clone()),
             normal_map_texture: Some(hybrid.brick.normal.clone()),
             metallic_roughness_texture: Some(hybrid.brick.roughness.clone()),
             perceptual_roughness: 1.0,
             ..StandardMaterial::default()
         }),
-        waterline_algae: add_pbr(&mut assets.standard, srgb_u8(18, 28, 22), 0.18, 0.0),
-        embankment_coping: add_pbr(&mut assets.standard, srgb_u8(198, 192, 180), 0.80, 0.0),
+        waterline_algae: add_pbr(&mut assets.standard, srgb_u8(34, 48, 38), 0.18, 0.0),
+        embankment_coping: assets.standard.add(StandardMaterial {
+            base_color: srgb_u8(168, 162, 152),
+            base_color_texture: Some(hybrid.cobble.albedo.clone()),
+            normal_map_texture: Some(hybrid.cobble.normal.clone()),
+            perceptual_roughness: 0.82,
+            ..StandardMaterial::default()
+        }),
         railing_iron: add_pbr(&mut assets.standard, srgb_u8(46, 50, 56), 0.48, 0.55),
         road_marking: add_pbr(&mut assets.standard, srgb_u8(182, 178, 170), 0.84, 0.0),
         tram_rail: assets.standard.add(StandardMaterial {

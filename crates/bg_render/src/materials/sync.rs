@@ -39,6 +39,18 @@ pub struct SpawnMeshStyle {
     pub local_transform: Transform,
 }
 
+const fn horizon_slot_offset(slot: MaterialSlot) -> usize {
+    match slot {
+        MaterialSlot::PlasterOchre | MaterialSlot::RoofSlate => 1,
+        MaterialSlot::PlasterRose | MaterialSlot::RoofTar => 2,
+        MaterialSlot::PlasterMint => 3,
+        MaterialSlot::PlasterMuted => 4,
+        MaterialSlot::PlasterLimestone => 5,
+        MaterialSlot::PlasterWhite => 6,
+        _ => 0,
+    }
+}
+
 /// Spawns all submeshes of `cached` as children of `parent`.
 ///
 /// The caller must ensure `parent` includes `Visibility::default()` (Bevy `0.20` `B0004`).
@@ -74,11 +86,9 @@ pub fn spawn_forge_mesh_children(
         } else if let Some(r_idx) = style.horizon_roof_variant
             && is_roof_slot(sub.slot)
         {
-            let Some(handle) = palette
-                .horizon_roof_variants
-                .get(r_idx % palette.horizon_roof_variants.len().max(1))
-                .cloned()
-            else {
+            let idx = (r_idx + horizon_slot_offset(sub.slot))
+                % palette.horizon_roof_variants.len().max(1);
+            let Some(handle) = palette.horizon_roof_variants.get(idx).cloned() else {
                 continue;
             };
             parent.spawn((
@@ -104,11 +114,9 @@ pub fn spawn_forge_mesh_children(
                 MaterialSlot::StonePlinth | MaterialSlot::TrimCream
             )
         {
-            let Some(handle) = palette
-                .horizon_plaster_variants
-                .get(h_idx % palette.horizon_plaster_variants.len().max(1))
-                .cloned()
-            else {
+            let idx = (h_idx + horizon_slot_offset(sub.slot))
+                % palette.horizon_plaster_variants.len().max(1);
+            let Some(handle) = palette.horizon_plaster_variants.get(idx).cloned() else {
                 continue;
             };
             parent.spawn((
@@ -287,14 +295,14 @@ pub fn sync_dynamic_materials(
                 extra_dark: 0.0,
                 sel_glow: 0.0,
                 desaturate: 0.0,
-                sat_boost: 1.10,
+                sat_boost: 1.15,
             },
             FacadeVariantUpdate {
                 handle: &handles.neutral,
                 grime: global_grime * 0.15,
                 extra_dark: 0.0,
                 sel_glow: 0.0,
-                desaturate: 0.88,
+                desaturate: 0.42,
                 sat_boost: 1.0,
             },
             FacadeVariantUpdate {
@@ -311,7 +319,7 @@ pub fn sync_dynamic_materials(
                 extra_dark: 0.0,
                 sel_glow: 0.85,
                 desaturate: 0.0,
-                sat_boost: 1.10,
+                sat_boost: 1.15,
             },
         ];
         for v in variants {

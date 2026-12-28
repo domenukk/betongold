@@ -18,7 +18,7 @@ use crate::{
         spawn_forge_mesh_children,
     },
     world::{
-        mesh_util::{BoxSpec, MeshBatch, spree_bank_span_at_x},
+        mesh_util::{BoxSpec, MeshBatch, clip_rect_outside_playable, spree_bank_span_at_x},
         terrain::StaticRiverEntity,
     },
 };
@@ -470,8 +470,8 @@ fn spawn_horizon_city_quarters(
                 i32::try_from(bz_i).unwrap_or(0),
                 0x610c_4b32,
             );
-            // ~15% of outer blocks are lush Tiergarten-style pocket parks; ~85% are packed varied Berlin blocks!
-            let is_pocket_park = (block_h % 100) < 15 && block_dist < 195.0;
+            // ~8% of outer blocks are dense Tiergarten-style pocket parks; ~92% are packed Berlin blocks!
+            let is_pocket_park = (block_h % 100) < 8 && block_dist < 195.0;
 
             // Subdivide near/mid blocks into tight ~9.2 m cells; far horizon (>165 m) uses single macro
             // courtyard silhouettes so the skyline extends seamlessly past fog end without blowing draw budget.
@@ -523,7 +523,7 @@ fn spawn_horizon_city_quarters(
                         4.0,
                     );
                     if let Some(tree) = tree_mesh {
-                        for t_idx in 0_i32..6 {
+                        for t_idx in 0_i32..16 {
                             let th = det_hash(
                                 t_idx,
                                 i32::try_from(bx_i * 31 + bz_i).unwrap_or(0),
@@ -544,18 +544,18 @@ fn spawn_horizon_city_quarters(
 
             for r in 0..rows {
                 for c in 0..cols {
-                    let cx0 = x0 + crate::config::usize_to_f32_clamped(c) * cell_w;
-                    let cz0 = z0 + crate::config::usize_to_f32_clamped(r) * cell_h;
-                    let wx = cx0 + cell_w * 0.5;
-                    let wz = cz0 + cell_h * 0.5;
-                    // Keep playable [0..64] district strictly untouched.
-                    if wx > -3.2 && wx < WORLD_SIZE_M + 3.2 && wz > -3.2 && wz < WORLD_SIZE_M + 3.2
-                    {
+                    let orig_x = x0 + crate::config::usize_to_f32_clamped(c) * cell_w;
+                    let orig_z = z0 + crate::config::usize_to_f32_clamped(r) * cell_h;
+                    let Some([cx0, cz0, cw, ch]) =
+                        clip_rect_outside_playable(orig_x, orig_z, cell_w, cell_h, 0.45, 3.1)
+                    else {
                         continue;
-                    }
-                    // Keep continuing Spree river channel clear.
+                    };
+                    let wx = cx0 + cw * 0.5;
+                    let wz = cz0 + ch * 0.5;
+                    // Keep continuing Spree river channel clear (clip edge tight to bank!).
                     let span = spree_bank_span_at_x(wx);
-                    if wz > span.north_z - 3.6 && wz < span.south_z + 3.6 {
+                    if cz0 + ch > span.north_z - 1.2 && cz0 < span.south_z + 1.2 {
                         continue;
                     }
                     // Keep AlexTurm plaza clear (with lush grass pad).
@@ -576,9 +576,9 @@ fn spawn_horizon_city_quarters(
                         let gy = base_y + 0.016;
                         park_grass.push_top_quad(
                             cx0 + 0.2,
-                            cx0 + cell_w - 0.2,
+                            cx0 + cw - 0.2,
                             cz0 + 0.2,
-                            cz0 + cell_h - 0.2,
+                            cz0 + ch - 0.2,
                             gy,
                             6.0,
                         );
@@ -604,9 +604,9 @@ fn spawn_horizon_city_quarters(
                     };
                     let plaster_idx = usize::try_from((h >> 4) % 7).unwrap_or(0);
 
-                    if dist < 160.0 && (45..80).contains(&arch_roll) {
-                        let sub_w = cell_w * 0.5;
-                        let sub_h = cell_h * 0.5;
+                    if dist < 160.0 && ((45..80).contains(&arch_roll) || cw < 6.0 || ch < 6.0) {
+                        let sub_w = cw * 0.5;
+                        let sub_h = ch * 0.5;
                         let altbaus = [altbau_a, altbau_b, altbau_c];
                         for sr in 0_u8..2 {
                             for sc in 0_u8..2 {
@@ -667,14 +667,14 @@ fn spawn_horizon_city_quarters(
                         continue;
                     };
                     let sx = if use_plattenbau {
-                        ((cell_w - 0.9) / base_fp).clamp(1.1, 2.35)
+                        ((cw - 0.9) / base_fp).clamp(1.1, 2.35)
                     } else {
-                        ((cell_w - 0.35) / base_fp).clamp(0.62, 2.45)
+                        ((cw - 0.35) / base_fp).clamp(0.62, 2.45)
                     };
                     let sz = if use_plattenbau {
-                        ((cell_h - 1.4) / base_fp).clamp(0.95, 1.95)
+                        ((ch - 1.4) / base_fp).clamp(0.95, 1.95)
                     } else {
-                        ((cell_h - 0.35) / base_fp).clamp(0.62, 2.45)
+                        ((ch - 0.35) / base_fp).clamp(0.62, 2.45)
                     };
                     let height_base = if wz > WORLD_SIZE_M + 4.0 {
                         0.76
@@ -892,9 +892,9 @@ fn append_median_boulevard_trees(spots: &mut Vec<BoulevardTreeSpot>) {
         #[expect(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
-            reason = "usable is verified strictly positive before dividing by 11.5"
+            reason = "usable is verified strictly positive before dividing by 7.5"
         )]
-        let count = ((usable / 11.5).floor() as usize) + 1;
+        let count = ((usable / 7.5).floor() as usize) + 1;
         let step_z = if count > 1 {
             usable / crate::config::usize_to_f32_clamped(count - 1)
         } else {
@@ -957,10 +957,10 @@ fn collect_boulevard_tree_spots() -> Vec<BoulevardTreeSpot> {
         }
     }
 
-    // Graceful sparse linden rows along the existing outer Spree grass embankment strips.
-    for step in -8_i32..=13 {
-        let wx = i32_to_f32_clamped(step) * 14.0;
-        if (-26.0..70.0).contains(&wx)
+    // Lush linden rows along the outer Spree grass embankment promenades.
+    for step in -14_i32..=22 {
+        let wx = i32_to_f32_clamped(step) * 8.5;
+        if (-1.0..65.0).contains(&wx)
             || OUTER_BRIDGE_XS
                 .iter()
                 .any(|&bx| (wx - bx).abs() < BOULEVARD_CROSS_CLEAR_M)

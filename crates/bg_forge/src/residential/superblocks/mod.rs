@@ -281,8 +281,8 @@ fn add_superblock_wing(b: &mut ForgeBuilder, wing: PlanRect, is_ns: bool, seed_b
                 y_top: 4.92,
                 cols,
                 rows: 3,
-                win_hw: 0.22,
-                win_hh: 0.29,
+                win_hw: 0.28,
+                win_hh: 0.36,
                 seed: seed_base,
             },
             fi,
@@ -296,8 +296,8 @@ fn add_superblock_wing(b: &mut ForgeBuilder, wing: PlanRect, is_ns: bool, seed_b
                 y_top: 6.56,
                 cols,
                 rows: 2,
-                win_hw: 0.22,
-                win_hh: 0.23,
+                win_hw: 0.28,
+                win_hh: 0.28,
                 seed: seed_base + 11,
             },
             fi,
@@ -340,8 +340,9 @@ fn add_superblock_courtyard(b: &mut ForgeBuilder) {
         0.20,
     );
     for pt in symmetric_corners(0.92, 0.92) {
-        b.mini_tree(pt.x, pt.z, 0.16, 0.85);
+        b.mini_tree(pt.x, pt.z, 0.16, 1.04);
     }
+    b.mini_tree(0.0, 0.0, 0.20, 0.92);
     for pt in symmetric_corners(0.46, 0.46) {
         b.rect_box(
             MaterialSlot::WoodOak,
@@ -415,7 +416,10 @@ fn add_superblock_crowns(b: &mut ForgeBuilder) {
         );
     }
     for pt in symmetric_corners(2.54, 0.86) {
-        b.mini_tree(pt.x, pt.z, 6.79, 0.72);
+        b.mini_tree(pt.x, pt.z, 6.79, 0.92);
+    }
+    for sx in [-3.12_f64, 3.12] {
+        b.mini_tree(sx, 2.54, 6.79, 0.82);
     }
     for sx in [-2.54, 2.54] {
         add_pergola(b, PlanRect::at(sx, 0.0, 0.44, 0.42), 6.79, 0.72, 5);

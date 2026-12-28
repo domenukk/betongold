@@ -221,50 +221,50 @@ pub fn add_linden_foliage_tree(b: &mut ForgeBuilder) {
 }
 
 fn add_linden_sub_crowns(b: &mut ForgeBuilder) {
-    let crown_ctr = Vec3::new(0.0, 2.26, 0.0);
+    let crown_ctr = Vec3::new(0.0, 2.48, 0.0);
     b.push_foliage_anchor(CanopyColorAnchor {
         center: crown_ctr.to_f32_array(),
-        radius: 1.24,
+        radius: 1.46,
     });
     let boughs = [
         LeafCrownSpec {
-            center: Vec3::new(0.54, 1.88, 0.28),
-            radii: Vec3::new(0.48, 0.34, 0.44),
-            count: 15,
-            min_size: 0.60,
-            max_size: 0.96,
+            center: Vec3::new(0.60, 2.04, 0.30),
+            radii: Vec3::new(0.56, 0.40, 0.52),
+            count: 17,
+            min_size: 0.70,
+            max_size: 1.12,
             seed: 4201,
         },
         LeafCrownSpec {
-            center: Vec3::new(-0.52, 1.98, -0.24),
-            radii: Vec3::new(0.46, 0.36, 0.44),
-            count: 14,
-            min_size: 0.58,
-            max_size: 0.92,
+            center: Vec3::new(-0.58, 2.16, -0.28),
+            radii: Vec3::new(0.54, 0.42, 0.52),
+            count: 16,
+            min_size: 0.68,
+            max_size: 1.08,
             seed: 4231,
         },
         LeafCrownSpec {
-            center: Vec3::new(-0.26, 2.22, 0.48),
-            radii: Vec3::new(0.46, 0.34, 0.44),
-            count: 14,
-            min_size: 0.58,
-            max_size: 0.92,
+            center: Vec3::new(-0.30, 2.42, 0.54),
+            radii: Vec3::new(0.54, 0.40, 0.52),
+            count: 16,
+            min_size: 0.68,
+            max_size: 1.08,
             seed: 4261,
         },
         LeafCrownSpec {
-            center: Vec3::new(0.38, 2.34, -0.44),
-            radii: Vec3::new(0.48, 0.38, 0.44),
-            count: 14,
-            min_size: 0.58,
-            max_size: 0.94,
+            center: Vec3::new(0.42, 2.54, -0.48),
+            radii: Vec3::new(0.56, 0.44, 0.52),
+            count: 16,
+            min_size: 0.68,
+            max_size: 1.10,
             seed: 4291,
         },
         LeafCrownSpec {
-            center: Vec3::new(0.08, 2.74, -0.04),
-            radii: Vec3::new(0.54, 0.36, 0.50),
-            count: 15,
-            min_size: 0.62,
-            max_size: 1.00,
+            center: Vec3::new(0.08, 2.98, -0.04),
+            radii: Vec3::new(0.64, 0.44, 0.58),
+            count: 17,
+            min_size: 0.72,
+            max_size: 1.16,
             seed: 4321,
         },
     ];

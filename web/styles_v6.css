@@ -568,6 +568,7 @@
 .btn-slot { display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
 .modal-menu .settings-actions button .ico,
 .btn-slot .ico { width: 14px; height: 14px; flex-shrink: 0; }
+.goal-net-mobile { display: none; }
 
 /* 9. Compact 2-Row Mobile Header (<= 560px, total height <= 82px) */
 @media (max-width: 560px) {
@@ -686,7 +687,10 @@
   .top-bar:has(.has-depth) .goal-wrap { justify-self: start; }
   .goal-pill-group .goal-pill,
   .top-bar:has(.has-depth) .goal-pill-group .goal-pill { padding: 0 7px; }
-  .top-bar:has(.has-depth) .goal-bar-track { width: 26px; }
+  .top-bar:has(.has-depth) .goal-bar-track { display: none; }
+  .goal-net-mobile { display: inline; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .goal-net-mobile.is-pos { color: #166534; }
+  .goal-net-mobile.is-neg { color: #991b1b; }
 }
 
 @media (max-width: 360px) {
@@ -700,8 +704,29 @@
   .top-bar:has(.has-depth) .speed-cycle-mobile { min-width: 38px; width: auto; }
 }
 
+.cabinet-quip {
+  margin: 4px 0 0; font-size: 11px; font-style: italic; color: var(--ink-soft, #4b5563);
+  line-height: 1.25;
+}
+.modal-senate { position: relative; }
+.senate-stamp-slam {
+  position: absolute; top: 50%; left: 50%; pointer-events: none; z-index: 20;
+  padding: 6px 18px; border: 3px solid #b91c1c; border-radius: 6px;
+  color: #b91c1c; font-weight: 900; font-size: 20px; letter-spacing: 0.14em;
+  background: rgba(255, 250, 240, 0.92); transform: translate(-50%, -50%) rotate(-12deg);
+  animation: bg-stamp-slam 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+@keyframes bg-stamp-slam {
+  0% { opacity: 0; transform: translate(-50%, -50%) rotate(-18deg) scale(2.1); }
+  22% { opacity: 0.96; transform: translate(-50%, -50%) rotate(-12deg) scale(0.94); }
+  36% { opacity: 1; transform: translate(-50%, -50%) rotate(-12deg) scale(1.0); }
+  78% { opacity: 0.95; transform: translate(-50%, -50%) rotate(-12deg) scale(1.0); }
+  100% { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(1.04); }
+}
+
 /* 10. Reduced Motion Safety */
 @media (prefers-reduced-motion: reduce) {
+  .senate-stamp-slam,
   .top-trophy-btn.is-trophy-pop,
   .intro-float-a,
   .intro-float-b,

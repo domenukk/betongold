@@ -217,9 +217,9 @@ fn ground_eval(world_pos: vec3<f32>, view_dir: vec3<f32>, base_roughness: f32, f
     // Warm golden vertical streak reflections from adjacent Berlin facades & streetlamps.
     let streak_a = ground_noise2d(vec2<f32>(xz.x * 0.45 + rx * 4.0, xz.y * 1.85));
     let streak_b = ground_noise2d(vec2<f32>(xz.x * 1.85, xz.y * 0.45 + rz * 4.0));
-    let streak = smoothstep(0.58, 0.92, max(streak_a, streak_b));
-    let warm_refl = vec3<f32>(0.98, 0.54, 0.16) * (streak * puddle_mask * (0.45 + 0.55 * puddle_fresnel));
-    let puddle_emissive = (sky_grad * puddle_mask * puddle_fresnel * 0.85 + warm_refl * 0.58) * sheen_gain;
+    let streak = smoothstep(0.52, 0.90, max(streak_a, streak_b));
+    let warm_refl = vec3<f32>(1.00, 0.58, 0.18) * (streak * puddle_mask * (0.50 + 0.55 * puddle_fresnel));
+    let puddle_emissive = (sky_grad * puddle_mask * puddle_fresnel * 0.85 + warm_refl * 0.92) * sheen_gain;
 
     let fade_start = max(ground.fog_fade_color.w, 95.0);
     let horizon_fade = smoothstep(fade_start, fade_start + 180.0, dist_center);

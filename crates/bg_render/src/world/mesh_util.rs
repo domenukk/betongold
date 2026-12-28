@@ -173,11 +173,11 @@ impl MeshBatch {
         v_len: f32,
     ) {
         let stops: [(f32, [f32; 3]); 5] = [
-            (RIVERBED_Y_M, [0.10, 0.14, 0.11]),
-            (-0.78, [0.14, 0.19, 0.15]),
-            (-0.48, [0.28, 0.34, 0.29]),
-            (-0.18, [0.92, 0.92, 0.91]),
-            (top_y, [0.38, 0.36, 0.34]),
+            (RIVERBED_Y_M, [0.18, 0.22, 0.18]),
+            (-0.78, [0.36, 0.38, 0.32]),
+            (-0.50, [0.80, 0.74, 0.68]),
+            (-0.14, [1.00, 0.97, 0.94]),
+            (top_y, [0.78, 0.74, 0.70]),
         ];
         let inv_h = (top_y - RIVERBED_Y_M).max(0.05).recip();
         for pair in stops.windows(2) {
@@ -233,6 +233,46 @@ impl MeshBatch {
             );
         }
         mesh
+    }
+}
+
+/// Clips an axis-aligned horizon cell against the playable `[0..WORLD_SIZE_M]` square.
+/// Returns `Some([x0, z0, w, h])` when a usable exterior strip (`>= min_dim`) remains.
+#[must_use]
+pub fn clip_rect_outside_playable(
+    x0: f32,
+    z0: f32,
+    w: f32,
+    h: f32,
+    pad: f32,
+    min_dim: f32,
+) -> Option<[f32; 4]> {
+    let x1 = x0 + w;
+    let z1 = z0 + h;
+    let lo = -pad;
+    let hi = WORLD_SIZE_M + pad;
+    if x1 <= lo || x0 >= hi || z1 <= lo || z0 >= hi {
+        return Some([x0, z0, w, h]);
+    }
+    if x0 >= lo && x1 <= hi && z0 >= lo && z1 <= hi {
+        return None;
+    }
+    let left = (lo - x0).max(0.0);
+    let right = (x1 - hi).max(0.0);
+    let top = (lo - z0).max(0.0);
+    let bot = (z1 - hi).max(0.0);
+    let best = left.max(right).max(top).max(bot);
+    if best < min_dim {
+        return None;
+    }
+    if left >= right && left >= top && left >= bot {
+        Some([x0, z0, left, h])
+    } else if right >= top && right >= bot {
+        Some([hi, z0, right, h])
+    } else if top >= bot {
+        Some([x0, z0, w, top])
+    } else {
+        Some([x0, hi, w, bot])
     }
 }
 

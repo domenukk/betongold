@@ -432,12 +432,18 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
     }
     case "claim-subsidy": {
       const id = btn.dataset["id"];
-      if (id !== undefined) ctx.onCommand({ cmd: "claim_subsidy", subsidy_id: id });
+      if (id !== undefined) {
+        ctx.onCommand({ cmd: "claim_subsidy", subsidy_id: id });
+        flashSenateStamp(btn, "GENEHMIGT");
+      }
       break;
     }
     case "toggle-decree": {
       const id = btn.dataset["id"];
-      if (id !== undefined) ctx.onCommand({ cmd: "toggle_decree", decree_id: id });
+      if (id !== undefined) {
+        ctx.onCommand({ cmd: "toggle_decree", decree_id: id });
+        flashSenateStamp(btn, "VERTRAULICH");
+      }
       break;
     }
     case "lobby-faction": {
@@ -693,4 +699,17 @@ export function bindHudDomEvents(t: HudDomEventTargets): void {
       t.onCloseLegend();
     }
   });
+}
+
+function flashSenateStamp(anchor: HTMLElement, label: string): void {
+  const modal = anchor.closest(".modal-senate") ?? document.querySelector(".modal-senate");
+  if (!(modal instanceof HTMLElement)) return;
+  const stamp = document.createElement("div");
+  stamp.className = "senate-stamp-slam";
+  stamp.setAttribute("aria-hidden", "true");
+  stamp.textContent = label;
+  modal.appendChild(stamp);
+  window.setTimeout(() => {
+    stamp.remove();
+  }, 900);
 }

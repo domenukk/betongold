@@ -732,6 +732,32 @@ fn add_bridge_gate_towers(b: &mut ForgeBuilder, deck_y: f64) {
                 Vec3::new(0.14, 0.30, 0.02),
             );
         }
+        for (px, pz) in [
+            (tx - 0.46, -0.48),
+            (tx + 0.46, -0.48),
+            (tx - 0.46, 0.48),
+            (tx + 0.46, 0.48),
+        ] {
+            b.rect_box(
+                MaterialSlot::BrickRed,
+                PlanRect::at(px, pz, 0.10, 0.10),
+                deck_y + 4.44,
+                deck_y + 5.14,
+            );
+            b.cylinder(
+                MaterialSlot::CopperPatina,
+                FrustumSpec {
+                    cx: px,
+                    cz: pz,
+                    y0: deck_y + 5.14,
+                    y1: deck_y + 5.58,
+                    r_bot: 0.12,
+                    r_top: 0.015,
+                    segs: 4,
+                    yaw_offset: FRAC_PI_4,
+                },
+            );
+        }
         b.cylinder(
             MaterialSlot::CopperPatina,
             FrustumSpec {
@@ -806,6 +832,15 @@ fn add_bridge_arch_span(b: &mut ForgeBuilder, cz: f64, half_span: f64, half_w: f
             );
         }
     }
+    for sx in [-1.0_f64, 1.0_f64] {
+        b.ellipsoid(
+            MaterialSlot::WindowLit,
+            Vec3::new(sx * (half_w - 0.12), spring_y + rise - 0.12, cz),
+            Vec3::new(0.08, 0.09, 0.08),
+            4,
+            6,
+        );
+    }
 }
 
 /// Builds `horizon_block`: Berlin perimeter-block courtyard (`7.7 x 7.7 x 6.1 m`).
@@ -837,8 +872,15 @@ pub fn build_horizon_block() -> BuiltMesh {
         0.26,
         0.30,
     );
-    b.mini_tree(-0.92, -0.84, 0.26, 0.88);
-    b.mini_tree(0.96, 0.82, 0.26, 0.80);
+    for (tx, tz, ts) in [
+        (-1.02_f64, -0.92_f64, 1.12_f64),
+        (1.02, 0.90, 1.06),
+        (-0.94, 0.94, 1.02),
+        (0.94, -0.92, 1.14),
+        (-0.62, 0.56, 0.98),
+    ] {
+        b.mini_tree(tx, tz, 0.26, ts);
+    }
 
     let wings = [
         HorizonWing {
@@ -958,7 +1000,7 @@ fn add_horizon_wing(b: &mut ForgeBuilder, wing: HorizonWing) {
         MaterialSlot::TrimCream,
         wing.rect,
         wing.h + 0.04,
-        0.98,
+        1.22,
     );
     b.chimney(
         MaterialSlot::BrickRed,

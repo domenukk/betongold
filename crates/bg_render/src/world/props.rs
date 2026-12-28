@@ -167,9 +167,9 @@ pub fn spawn_residential_firewalls(
 ) {
     let mut batch = MeshBatch::with_capacity(512, 768);
     let base_y = SIDEWALK_CURB_M * 0.45;
-    let top_y = base_y + 4.8;
-    let half_thick = 0.15_f32;
-    let half_depth = 1.48_f32;
+    let top_y = base_y + 4.92;
+    let half_thick = 0.36_f32;
+    let half_depth = 1.40_f32;
 
     for tz in 0..GRID_SIZE_U8 {
         for tx in 0..GRID_SIZE_U8 {

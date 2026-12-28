@@ -304,6 +304,8 @@ interface CabinetFactionMeta {
   readonly tagDe: string;
   readonly tipEn: string;
   readonly tipDe: string;
+  readonly quipsEn: readonly [string, string, string];
+  readonly quipsDe: readonly [string, string, string];
 }
 
 const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
@@ -315,6 +317,16 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     tagDe: "−5% Votum",
     tipEn: "Kiez-Kaffeeklatsch: +12% Tenants, −5% Vote, +2% Scandal",
     tipDe: "Kiez-Kaffeeklatsch: +12 % Mieter, −5 % Votum, +2 % Skandal",
+    quipsEn: [
+      "“Printing 10,000 expropriation flyers!”",
+      "“We're watching the heating meter.”",
+      "“Almost fair… don't spoil it.”",
+    ],
+    quipsDe: [
+      "„Wir drucken 10.000 Enteignungs-Flyer!“",
+      "„Wir beobachten die Heizkosten.“",
+      "„Fast fair… verspiel es nicht.“",
+    ],
   },
   senate: {
     portrait: "faxmann",
@@ -324,6 +336,16 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     tagDe: "+14%",
     tipEn: "Backroom Donation: +14% Senate, +6% Scandal",
     tipDe: "Hinterzimmer-Spende: +14 % Senat, +6 % Skandal",
+    quipsEn: [
+      "“Your permit is lost in fax queue B.”",
+      "“Form 47-B awaits a tasteful nudge.”",
+      "“Stamped before the ink dried!”",
+    ],
+    quipsDe: [
+      "„Ihr Antrag steckt im Fax-Stau B.“",
+      "„Formular 47-B wartet auf Schwung.“",
+      "„Abgestempelt vor Fristbeginn!“",
+    ],
   },
   investors: {
     portrait: "hebel",
@@ -333,6 +355,16 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     tagDe: "+Hype",
     tipEn: "Champagne Pitch: +12% Investors, +Hype, −3% Tenants",
     tipDe: "Champagner-Pitch: +12 % Investoren, +Hype, −3 % Mieter",
+    quipsEn: [
+      "“My yacht is embarrassed by this yield.”",
+      "“Pivot to micro-lofts by Q3, darling.”",
+      "“Champagne! Double the Kaltmiete!”",
+    ],
+    quipsDe: [
+      "„Meine Yacht schämt sich für die Rendite.“",
+      "„Bis Q3 auf Mikro-Lofts umschwenken.“",
+      "„Champagner! Kaltmiete verdoppeln!“",
+    ],
   },
   creatives: {
     portrait: "matti",
@@ -342,6 +374,16 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     tagDe: "+Hype",
     tipEn: "Secret Loft Rave: +14% Creatives, +Hype, +3% Vote",
     tipDe: "Geheimer Loft-Rave: +14 % Kreative, +Hype, +3 % Votum",
+    quipsEn: [
+      "“Zero vibe. Pure investor drywall.”",
+      "“More concrete, fewer oat-milk chains.”",
+      "“Iconic raw patina. Very Klangwerk.”",
+    ],
+    quipsDe: [
+      "„Null Vibe. Purer Investor-Rigips.“",
+      "„Mehr Beton, weniger Hafermilch-Ketten.“",
+      "„Ikonische Patina. Sehr clubtauglich.“",
+    ],
   },
 };
 
@@ -525,6 +567,8 @@ export function renderSenateModalHtml(
         const schemeTag = de ? meta.tagDe : meta.tagEn;
         const schemeTip = de ? meta.tipDe : meta.tipEn;
         const costPill = cd > 0 ? (de ? `${cd} Mo` : `${cd} mo`) : formatCompactEur(cost, locale);
+        const quipTier = pct < 35 ? 0 : pct < 65 ? 1 : 2;
+        const quip = (de ? meta.quipsDe : meta.quipsEn)[quipTier];
         return `
           <div class="cabinet-card" data-faction-card="${f.id}">
             <div class="cabinet-card-top">
@@ -536,6 +580,7 @@ export function renderSenateModalHtml(
                   <strong class="tabular cabinet-pct">${escapeHtml(formatPct(pct))}</strong>
                 </div>
                 <div class="meter-track"><div class="meter-fill ${tone}" style="width:${pct.toFixed(1)}%"></div></div>
+                <p class="cabinet-quip">${escapeHtml(quip)}</p>
               </div>
             </div>
             <button type="button" class="cabinet-lobby-btn${cd > 0 ? " is-cooldown" : ""}" data-action="lobby-faction" data-faction="${f.id}" title="${escapeHtml(schemeTip)}" ${disabled ? "disabled" : ""}>

@@ -679,7 +679,7 @@ fn append_embankments_if_waterfront(
             .push_embankment_wall([x0, z1], [x1, z1], [0.0, 0.0, 1.0], wall_top, 1.6, 1.1);
         b.waterline.push_box_no_bottom(BoxSpec {
             min: Vec3::new(x0, -0.90, z1 - 0.01),
-            max: Vec3::new(x1, -0.50, z1 + 0.045),
+            max: Vec3::new(x1, -0.68, z1 + 0.045),
             uv_scale: 2.0,
         });
         if !is_bridge_col {
@@ -688,6 +688,13 @@ fn append_embankments_if_waterfront(
                 max: Vec3::new(x1, COPING_Y_M, z1 + 0.10),
                 uv_scale: 2.0,
             });
+            if tx.is_multiple_of(2) {
+                b.embankment.push_box_no_bottom(BoxSpec {
+                    min: Vec3::new(x0 + 0.08, -0.82, z1 - 0.02),
+                    max: Vec3::new(x0 + 0.36, GROUND_Y_M + 0.02, z1 + 0.16),
+                    uv_scale: 1.4,
+                });
+            }
             if !has_road {
                 append_railing_ew(b, x0, x1, z1 - 0.12);
             }
@@ -699,7 +706,7 @@ fn append_embankments_if_waterfront(
             .push_embankment_wall([x1, z0], [x0, z0], [0.0, 0.0, -1.0], wall_top, 1.6, 1.1);
         b.waterline.push_box_no_bottom(BoxSpec {
             min: Vec3::new(x0, -0.90, z0 - 0.045),
-            max: Vec3::new(x1, -0.50, z0 + 0.01),
+            max: Vec3::new(x1, -0.68, z0 + 0.01),
             uv_scale: 2.0,
         });
         if !is_bridge_col {
@@ -708,6 +715,13 @@ fn append_embankments_if_waterfront(
                 max: Vec3::new(x1, COPING_Y_M, z0 + 0.34),
                 uv_scale: 2.0,
             });
+            if tx.is_multiple_of(2) {
+                b.embankment.push_box_no_bottom(BoxSpec {
+                    min: Vec3::new(x0 + 0.08, -0.82, z0 - 0.16),
+                    max: Vec3::new(x0 + 0.36, GROUND_Y_M + 0.02, z0 + 0.02),
+                    uv_scale: 1.4,
+                });
+            }
             if !has_road {
                 append_railing_ew(b, x0, x1, z0 + 0.12);
             }
@@ -719,7 +733,7 @@ fn append_embankments_if_waterfront(
             .push_embankment_wall([x1, z1], [x1, z0], [1.0, 0.0, 0.0], wall_top, 1.6, 1.1);
         b.waterline.push_box_no_bottom(BoxSpec {
             min: Vec3::new(x1 - 0.01, -0.90, z0),
-            max: Vec3::new(x1 + 0.045, -0.50, z1),
+            max: Vec3::new(x1 + 0.045, -0.68, z1),
             uv_scale: 2.0,
         });
         b.coping.push_box_no_bottom(BoxSpec {
@@ -734,7 +748,7 @@ fn append_embankments_if_waterfront(
             .push_embankment_wall([x0, z0], [x0, z1], [-1.0, 0.0, 0.0], wall_top, 1.6, 1.1);
         b.waterline.push_box_no_bottom(BoxSpec {
             min: Vec3::new(x0 - 0.045, -0.90, z0),
-            max: Vec3::new(x0 + 0.01, -0.50, z1),
+            max: Vec3::new(x0 + 0.01, -0.68, z1),
             uv_scale: 2.0,
         });
         b.coping.push_box_no_bottom(BoxSpec {
@@ -810,12 +824,12 @@ fn append_horizon_embankments(b: &mut TerrainBatches) {
         // Dark wet waterline moss contact crust along y = -0.90..-0.50 m (damp gradient rises to -0.18 m).
         b.waterline.push_box_no_bottom(BoxSpec {
             min: Vec3::new(s[0], -0.90, s[2] - 0.01),
-            max: Vec3::new(s[1], -0.50, s[2] + 0.045),
+            max: Vec3::new(s[1], -0.68, s[2] + 0.045),
             uv_scale: 4.0,
         });
         b.waterline.push_box_no_bottom(BoxSpec {
             min: Vec3::new(s[0], -0.90, s[3] - 0.045),
-            max: Vec3::new(s[1], -0.50, s[3] + 0.01),
+            max: Vec3::new(s[1], -0.68, s[3] + 0.01),
             uv_scale: 4.0,
         });
     }
