@@ -167,12 +167,19 @@ impl SimState {
         if self.unlock_stage >= 3 {
             step_kiez_authenticity(&mut self.kieze, &self.grid);
         }
-        if let Some(new_phase) = step_market_month(
+        if let Some(mut new_phase) = step_market_month(
             &mut self.market_phase,
             &mut self.market_months_left,
             self.unlock_stage,
             &mut self.rng,
         ) {
+            // Zinsschock mutator keeps the economy locked in RateHike/Recession crunch all run.
+            if matches!(self.planner.mutator, crate::ids::RunMutator::Zinsschock)
+                && matches!(new_phase, MarketPhase::Boom | MarketPhase::Bubble)
+            {
+                new_phase = MarketPhase::RateHike;
+                self.market_phase = new_phase;
+            }
             let slug = new_phase.as_str();
             self.push_toast(
                 "market_phase_changed",
@@ -639,7 +646,7 @@ impl SimState {
     /// `+0.8%` progressive step at `>= 5` player buildings when not offshore; halved offshore).
     #[must_use]
     /// Computes quarterly *Grundsteuer* property tax (Stage 4+ at 2.5%, steeper Stage 5/6 & rate-hike teeth).
-    pub(super) fn compute_quarterly_grundsteuer(&self) -> i64 {
+    pub(crate) fn compute_quarterly_grundsteuer(&self) -> i64 {
         let offshore = self.politics.decree_flags().offshore_holding;
         let mut tax_bps = if self.unlock_stage >= 5 {
             if offshore { 180_i64 } else { 365_i64 }
@@ -725,6 +732,15 @@ impl SimState {
         true
     }
 
+    const fn effective_lobby_cost_eur(&self) -> i64 {
+        let raw = faction_lobby_cost_eur(self.archetype);
+        if (self.planner.boroughs_conquered_mask & 2) != 0 {
+            scale_bps(raw, 8_000)
+        } else {
+            raw
+        }
+    }
+
     /// Executes a 1-click Tropico-style Berlin faction lobby action (Stage 4+, 3-month cooldown).
     pub(super) fn cmd_lobby_faction(&mut self, faction: FactionId) -> Result<(), SimError> {
         self.require_playable()?;
@@ -734,7 +750,7 @@ impl SimState {
         if self.politics.lobby_cooldown(faction) > 0 {
             return Err(SimError::InvalidCommand("lobby_cooldown"));
         }
-        let cost = faction_lobby_cost_eur(self.archetype);
+        let cost = self.effective_lobby_cost_eur();
         if self.cash_eur < cost {
             return Err(SimError::InsufficientFunds {
                 required_eur: cost,

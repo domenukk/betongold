@@ -16,8 +16,12 @@ use super::SimState;
 const SEVERE_INSOLVENCY_EUR: i64 = -20_000;
 
 /// Minimum and maximum war-chest EUR carried when expanding into a new Berlin borough.
-const BOROUGH_CARRY_MIN_EUR: i64 = 35_000;
-const BOROUGH_CARRY_MAX_EUR: i64 = 120_000;
+const BOROUGH_CARRY_MIN_EUR: i64 = 28_000;
+const BOROUGH_CARRY_MAX_EUR: i64 = 60_000;
+
+/// Quarterly dividend per conquered borough during `Boom`/`Bubble` (`-3,000` capital call in downturns).
+const BOROUGH_DIVIDEND_EUR: i64 = 4_000;
+const BOROUGH_CAPITAL_CALL_EUR: i64 = 3_000;
 
 impl SimState {
     /// Applies initial setup effects for the active [`RunMutator`] on a fresh campaign run.
@@ -44,6 +48,37 @@ impl SimState {
     /// Marks the active scenario's bit inside `planner.boroughs_conquered_mask`.
     pub(super) fn mark_current_borough_conquered(&mut self) {
         self.planner.boroughs_conquered_mask |= self.scenario.mask_bit();
+    }
+
+    /// Applies quarterly subsidiary holding dividends (`+€4k/borough` in `Boom`/`Bubble`) or
+    /// capital calls (`-€3k/borough` in `RateHike`/`Recession`) for conquered Berlin boroughs.
+    pub(super) fn apply_quarterly_holding_dividends(&mut self, sync_agents: bool) {
+        let count = i64::from(self.planner.boroughs_conquered_mask.count_ones());
+        if count <= 0 || self.unlock_stage < 2 {
+            return;
+        }
+        let delta = match self.market_phase {
+            MarketPhase::Boom | MarketPhase::Bubble => count.saturating_mul(BOROUGH_DIVIDEND_EUR),
+            MarketPhase::RateHike | MarketPhase::Recession => {
+                -count.saturating_mul(BOROUGH_CAPITAL_CALL_EUR)
+            }
+        };
+        self.cash_eur = self.cash_eur.saturating_add(delta);
+        if sync_agents {
+            let r = tile_center_world(RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, 2, 2);
+            let label = if delta >= 0 {
+                format!("HOLDING +€{delta}")
+            } else {
+                format!("CAPITAL CALL -€{}", delta.abs())
+            };
+            self.emit_popup(
+                r.x,
+                7.9,
+                r.z,
+                &label,
+                if delta >= 0 { "income" } else { "alert" },
+            );
+        }
     }
 
     /// Enforces tougher late-game bankruptcy teeth at quarter end:

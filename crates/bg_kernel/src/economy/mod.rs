@@ -79,6 +79,8 @@ pub struct EconomyContext {
     pub monthly_interest_eur: i64,
     /// Active replayability run mutator.
     pub mutator: crate::ids::RunMutator,
+    /// Conquered Berlin boroughs bitmask (`bit 0=KreuzKiez, 1=MitteSpitze, 2=OstPlatte`).
+    pub boroughs_conquered_mask: u8,
 }
 
 /// Aggregated district financial and social snapshot computed from the grid.
@@ -429,12 +431,34 @@ fn apply_building_auras(
             && bldg.tenant_group == TenantGroup::Creatives
             && bldg.condition != BuildingCondition::Squatted
         {
-            add_radial_flat(hype_buf, bldg.x, bldg.z, 3, 3.5);
-            if bldg.kind == BuildingKind::Altbau
-                && let Some(idx) = tile_index(bldg.x, bldg.z)
-            {
-                // Finite heritage Altbau-Charme bonus hype for Creatives.
-                hype_buf[idx] += 12.0;
+            // Gentrification Paradox: >= 2 nearby Tech blocks price out authentic Creative hype!
+            let nearby_tech = grid
+                .buildings
+                .iter()
+                .filter(|other| {
+                    other.id != bldg.id
+                        && other.owner == BuildingOwner::Player
+                        && other.kind.is_residential()
+                        && other.tenant_group == TenantGroup::Expats
+                        && (i32::from(other.x) - i32::from(bldg.x)).abs() <= 2
+                        && (i32::from(other.z) - i32::from(bldg.z)).abs() <= 2
+                })
+                .count();
+            if nearby_tech >= 2 {
+                add_radial_flat(unrest_buf, bldg.x, bldg.z, 1, 4.0);
+            } else {
+                let creative_aura = if (ctx.boroughs_conquered_mask & 1) != 0 {
+                    5.0
+                } else {
+                    3.5
+                };
+                add_radial_flat(hype_buf, bldg.x, bldg.z, 3, creative_aura);
+                if bldg.kind == BuildingKind::Altbau
+                    && let Some(idx) = tile_index(bldg.x, bldg.z)
+                {
+                    // Finite heritage Altbau-Charme bonus hype for Creatives.
+                    hype_buf[idx] += 12.0;
+                }
             }
         }
 
@@ -737,7 +761,12 @@ fn compute_effective_rate_sqm(
         1.0
     };
     let sb_mult = if bldg.kind.is_superblock() {
-        kiez_mods.superblock_rent_mult * bldg.courtyard_spec.rent_mult()
+        let ost_perk = if is_player && (ctx.boroughs_conquered_mask & 4) != 0 {
+            1.15
+        } else {
+            1.0
+        };
+        kiez_mods.superblock_rent_mult * bldg.courtyard_spec.rent_mult() * ost_perk
     } else {
         1.0
     };

@@ -765,10 +765,11 @@ impl SimState {
         let kultur_shield = self.politics.subsidy_cooldowns[3] > 0;
         let kiez_fx = step_kiez_displacement(&mut self.kieze, kultur_shield);
         let has_oma = self.has_oma_erna();
+        let tier_ref = 1.0 + f32::from(self.planner.empire_tier) * 0.10;
         let ref_mult = if self.unlock_stage == 4 {
-            self.difficulty.referendum_mult() * 0.5
+            self.difficulty.referendum_mult() * 0.5 * tier_ref
         } else {
-            self.difficulty.referendum_mult()
+            self.difficulty.referendum_mult() * tier_ref
         };
         let microlofts_count = self.count_player_microlofts();
         self.politics.step_month(PoliticsMonthInput {
@@ -801,6 +802,7 @@ impl SimState {
                 }
             }
         }
+        self.apply_quarterly_holding_dividends(sync_agents);
         self.apply_quarterly_bankruptcy_and_margin_teeth(sync_agents);
     }
 
@@ -1070,6 +1072,7 @@ impl SimState {
             loan_balance_eur: self.loan_balance_eur,
             monthly_interest_eur: self.monthly_interest_eur,
             mutator: self.planner.mutator,
+            boroughs_conquered_mask: self.planner.boroughs_conquered_mask,
         }
     }
 

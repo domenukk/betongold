@@ -522,7 +522,7 @@ pub fn build_court_case(building_label: &str, input: CourtCaseInput) -> ActiveCo
 
     let mut raw_a = 58.0 + senate_bonus + decree_bonus;
     let mut raw_b = 76.0 + senate_bonus + decree_bonus;
-    let mut raw_c = senate_bonus.mul_add(0.5, 90.0) + decree_bonus;
+    let mut raw_c = senate_bonus.mul_add(0.4, 96.0) + decree_bonus;
     let scandal_a = 2.0_f32;
     let mut scandal_b = 4.0_f32;
     let mut scandal_c = 11.0_f32;
@@ -534,7 +534,7 @@ pub fn build_court_case(building_label: &str, input: CourtCaseInput) -> ActiveCo
             scandal_b -= 1.0;
         }
         JudgeQuirk::SymposiumFan => {
-            raw_c += 6.0;
+            raw_c += 3.0;
             scandal_c -= 4.0;
         }
         JudgeQuirk::CargoBikeActivist => {
@@ -550,9 +550,9 @@ pub fn build_court_case(building_label: &str, input: CourtCaseInput) -> ActiveCo
         raw_b += 10.0;
     }
 
-    let win_a = f32_to_u8_clamp(raw_a.clamp(15.0, 96.0));
-    let win_b = f32_to_u8_clamp(raw_b.clamp(20.0, 96.0));
-    let win_c = f32_to_u8_clamp(raw_c.clamp(30.0, 97.0));
+    let win_a = f32_to_u8_clamp(raw_a.clamp(15.0, 92.0));
+    let win_b = f32_to_u8_clamp(raw_b.clamp(20.0, 92.0));
+    let win_c = f32_to_u8_clamp(raw_c.clamp(94.0, 99.0));
 
     let bribe_cost = scale_bps(4_800, cost_bps);
     let settle_cost = scale_bps(7_200, cost_bps);

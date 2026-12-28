@@ -298,7 +298,7 @@ fn wave15_court_judge_quirk_repeat_cousin_and_hazard_bonus() {
     let landlord = mk(JudgeQuirk::CharlottenburgLandlord, 0, 90);
     assert_eq!(landlord.claims[0].win_pct, 68);
     assert_eq!(landlord.claims[1].win_pct, 76);
-    assert_eq!(landlord.claims[2].win_pct, 90);
+    assert_eq!(landlord.claims[2].win_pct, 96);
     assert!((landlord.claims[0].scandal_delta - 2.0).abs() < f32::EPSILON);
     assert!((landlord.claims[1].scandal_delta - 4.0).abs() < f32::EPSILON);
     assert!((landlord.claims[2].scandal_delta - 11.0).abs() < f32::EPSILON);
@@ -309,13 +309,13 @@ fn wave15_court_judge_quirk_repeat_cousin_and_hazard_bonus() {
     assert!((fire.claims[1].scandal_delta - 3.0).abs() < f32::EPSILON);
 
     let symp = mk(JudgeQuirk::SymposiumFan, 0, 90);
-    assert_eq!(symp.claims[2].win_pct, 96);
+    assert_eq!(symp.claims[2].win_pct, 99);
     assert!((symp.claims[2].scandal_delta - 7.0).abs() < f32::EPSILON);
 
     let bike = mk(JudgeQuirk::CargoBikeActivist, 0, 90);
     assert_eq!(bike.claims[0].win_pct, 50);
     assert_eq!(bike.claims[1].win_pct, 71);
-    assert_eq!(bike.claims[2].win_pct, 88);
+    assert_eq!(bike.claims[2].win_pct, 94);
 
     // Repeat-lie skepticism: -12% per prior cousin claim, clamped >= 15%.
     let used1 = mk(JudgeQuirk::CharlottenburgLandlord, 1, 90);
@@ -934,6 +934,85 @@ fn wave23_mutators_bankruptcy_teeth_and_borough_expansion() {
         emp.planner.boroughs_conquered_mask & crate::ScenarioId::KreuzKiez.mask_bit(),
         0
     );
-    assert!(emp.cash_eur >= 35_000);
+    assert!(emp.cash_eur >= 28_000);
     assert!(emp.victory_targets().0 > old_target);
+}
+
+#[test]
+fn wave24_gentrification_paradox_holding_dividends_and_court_bribe() {
+    // 1. Gentrification Paradox: >= 2 nearby Tech blocks collapse a Creatives block's hype aura.
+    let mut state = SimState::new_sandbox(Archetype::RentShark, 2027);
+    let ids: Vec<BuildingId> = state
+        .grid
+        .buildings
+        .iter()
+        .filter(|b| b.owner == crate::BuildingOwner::Player && b.kind.is_residential())
+        .map(|b| b.id)
+        .collect();
+    if let Some(&cid) = ids.first() {
+        let cb = state.grid.building(cid).unwrap().clone();
+        state.grid.building_mut(cid).unwrap().tenant_group = crate::TenantGroup::Creatives;
+        state.recompute_derived();
+        let hype_authentic = state.grid.tile(cb.x, cb.z).unwrap().hype;
+
+        // Convert two nearby residential blocks within 2 tiles to Tech (Expats).
+        let mut converted = 0_u8;
+        for b in &mut state.grid.buildings {
+            if b.id != cid
+                && b.kind.is_residential()
+                && (i32::from(b.x) - i32::from(cb.x)).abs() <= 2
+                && (i32::from(b.z) - i32::from(cb.z)).abs() <= 2
+            {
+                b.owner = crate::BuildingOwner::Player;
+                b.tenant_group = crate::TenantGroup::Expats;
+                converted += 1;
+                if converted >= 2 {
+                    break;
+                }
+            }
+        }
+        assert!(converted >= 2);
+        state.recompute_derived();
+        let hype_sellout = state.grid.tile(cb.x, cb.z).unwrap().hype;
+        assert!(
+            hype_sellout < hype_authentic,
+            "Creatives surrounded by >=2 Tech blocks must lose hype aura: before={hype_authentic} after={hype_sellout}"
+        );
+    }
+
+    // 2. Multi-borough Holding Dividends (+€4k in Boom) flip to Capital Call (-€3k in RateHike).
+    let mut hold = SimState::new_sandbox(Archetype::RentShark, 2027);
+    hold.planner.boroughs_conquered_mask = 1; // 1 conquered borough
+    hold.market_phase = crate::MarketPhase::Boom;
+    hold.elapsed_months = 2;
+    let net_boom = hold.economy.monthly_net_eur;
+    let tax_boom = hold.compute_quarterly_grundsteuer();
+    let cash_before = hold.cash_eur;
+    hold.step_fast_month();
+    let expected_boom = cash_before + net_boom - tax_boom + 4_000;
+    assert!(
+        (hold.cash_eur - expected_boom).abs() <= 20,
+        "expected +4k holding dividend in Boom: got={} expected={expected_boom}",
+        hold.cash_eur
+    );
+
+    // 3. Courtroom Bribe (Option 3) strictly beats Fire-Code Inspect even under FireCodeStickler.
+    let case = build_court_case(
+        "Altbau (6, 6)",
+        CourtCaseInput {
+            building_id: BuildingId(1),
+            senate_approval: 65.0,
+            eigenbedarf_express: false,
+            archetype: Archetype::RentShark,
+            judge_quirk: JudgeQuirk::FireCodeStickler,
+            cousin_claims_used: 0,
+            building_condition_pct: 60,
+        },
+    );
+    assert!(
+        case.claims[2].win_pct > case.claims[1].win_pct,
+        "bribe ({}) must strictly beat fire-code inspect ({}) to avoid dominated choice",
+        case.claims[2].win_pct,
+        case.claims[1].win_pct
+    );
 }

@@ -2,6 +2,7 @@ import {
   renderBoroughExpandDecreeRowHtml,
   renderMutatorAndSeedHtml,
   renderNewspaperExpandBtnHtml,
+  renderTitleModeSummary,
 } from "./empire_ui.js";
 import { policyVisualMeta, renderScenarioPickerHtml, scenarioDisplayName } from "./hud_depth.js";
 import {
@@ -273,7 +274,7 @@ export function renderTitleHtml(
 
       <div class="title-options-bar">
         <button type="button" class="btn-options-link" data-action="toggle-title-options" aria-expanded="${optionsOpen}">
-          ${escapeHtml(sat.ui.options)} ${optionsOpen ? "▴" : "▾"}
+          ${escapeHtml(sat.ui.options)} · ${escapeHtml(renderTitleModeSummary(selectedScenario, studio?.selectedMutator ?? "none", studio?.dailySeed === true, locale))} ${optionsOpen ? "▴" : "▾"}
         </button>
       </div>
 
@@ -678,6 +679,9 @@ export function renderSenateModalHtml(
       </div>`;
   }
 
+  const senatePctHeader = Math.max(0, Math.min(100, Math.round(snap.factions.find((f) => f.id === "senate")?.approval_pct ?? 50)));
+  const senateTone = senatePctHeader >= 70 ? "is-good" : senatePctHeader < 40 ? "is-danger" : "";
+  const senatePill = `<span class="chip-num chip-ico${senateTone.length > 0 ? ` ${senateTone}` : ""} tabular" title="${escapeHtml(de ? "Aktuelle Senats-Zustimmung" : "Current Berlin Senate approval")}">${svgSenate()}<span>${senatePctHeader}%</span></span>`;
   const scandalPct = Math.max(0, Math.min(100, Math.round(snap.scandal_pct)));
   const scandalTone = scandalPct >= 52 ? "is-danger" : scandalPct >= 25 ? "is-warn" : "";
   const scandalTip = de
@@ -690,6 +694,7 @@ export function renderSenateModalHtml(
       <div class="modal-header">
         <div class="modal-title-line">
           <h2 class="modal-title">${ICONS.senate()} ${escapeHtml(c.dock.senate)}</h2>
+          ${senatePill}
           ${scandalPill}
           ${snap.rival_buildings > 6 ? `<span class="chip-num is-danger tabular">${escapeHtml(sat.ui.rivalHeader)} ${snap.rival_buildings}/14</span>` : ""}
         </div>

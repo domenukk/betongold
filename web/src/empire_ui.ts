@@ -130,6 +130,19 @@ export function renderMutatorAndSeedHtml(
     </div>`;
 }
 
+export function renderTitleModeSummary(
+  scenario: ScenarioId,
+  mutator: RunMutator,
+  dailySeed: boolean,
+  locale: Locale,
+): string {
+  const de = locale === "de";
+  const m = MUTATOR_META[mutator];
+  const parts = [scenarioDisplayName(scenario), de ? m.labelDe : m.labelEn];
+  if (dailySeed) parts.push(de ? `Tages-Berlin` : `Daily`);
+  return parts.join(" · ");
+}
+
 export function renderBoroughExpandDecreeRowHtml(snap: HudSnapshot, locale: Locale): string {
   const res = snap.reserve;
   if (res === undefined) return "";
@@ -152,7 +165,7 @@ export function renderBoroughExpandDecreeRowHtml(snap: HudSnapshot, locale: Loca
         <div class="policy-flavor">${escapeHtml(de ? "Nimm 25 % Kriegskasse & Figur mit in den nächsten Bezirk." : "Carry 25% war chest & persona into the next Berlin district.")}</div>
         <div class="policy-chips tabular">
           <span class="chip-num is-good">${escapeHtml(`${count}/3 ${de ? "Bezirke" : "Boroughs"}`)}</span>
-          <span class="policy-stat">${svgSparkle()}<span>${escapeHtml(de ? "€35k–120k Startkapital" : "€35k–120k carry")}</span></span>
+          <span class="policy-stat">${svgSparkle()}<span>${escapeHtml(de ? "€28k–60k + Dividende" : "€28k–60k + dividends")}</span></span>
         </div>
       </div>
       <button type="button" class="btn-primary btn-policy" data-action="expand-borough" data-scenario="${nextSc}" ${eligible ? "" : "disabled"}>${escapeHtml(btnLabel)}</button>

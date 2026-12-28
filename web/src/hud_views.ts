@@ -733,8 +733,8 @@ export function renderInspectorHtml(
     residential && stage >= 5
       ? `<div class="insp-chips">
           <button type="button" class="chip-btn${b.furnished ? " is-on" : ""}" data-action="furnished" data-id="${b.id}" title="${escapeHtml(sat.ui.birchStool)}" aria-label="${escapeHtml(sat.ui.birchStool)}" aria-pressed="${b.furnished}">${svgStool()}<span>${escapeHtml(de ? "Möbliert" : "Furnish")}</span><small class="tabular">+15%</small></button>
-          <button type="button" class="chip-btn${b.vacation_rental ? " is-on" : ""}" data-action="vacation-rental" data-id="${b.id}" title="${escapeHtml(sat.ui.tourists)}" aria-label="${escapeHtml(sat.ui.tourists)}" ${b.has_oma_erna || b.condition === "squatted" ? "disabled" : ""} aria-pressed="${b.vacation_rental}">${svgSuitcase()}<span>${escapeHtml(de ? "Touris" : "Airbnb")}</span><small class="tabular">+55%</small></button>
-          <button type="button" class="chip-btn${b.heat_throttled ? " is-on" : ""}" data-action="throttle-heat" data-id="${b.id}" title="${escapeHtml(sat.ui.cutHeat)}" aria-label="${escapeHtml(sat.ui.cutHeat)}" ${b.condition === "squatted" ? "disabled" : ""} aria-pressed="${b.heat_throttled}">${svgSnowflake()}<span>${escapeHtml(de ? "Heizung" : "Cut Heat")}</span><small class="tabular">−50%</small></button>
+          <button type="button" class="chip-btn${b.vacation_rental ? " is-on" : ""}" data-action="vacation-rental" data-id="${b.id}" title="${escapeHtml(sat.ui.tourists)}" aria-label="${escapeHtml(sat.ui.tourists)}" ${b.has_oma_erna || b.condition === "squatted" ? "disabled" : ""} aria-pressed="${b.vacation_rental}">${svgSuitcase()}<span>${escapeHtml(de ? "Touris" : "Airbnb")}</span><small class="tabular">+55%!</small></button>
+          <button type="button" class="chip-btn${b.heat_throttled ? " is-on" : ""}" data-action="throttle-heat" data-id="${b.id}" title="${escapeHtml(sat.ui.cutHeat)}" aria-label="${escapeHtml(sat.ui.cutHeat)}" ${b.condition === "squatted" ? "disabled" : ""} aria-pressed="${b.heat_throttled}">${svgSnowflake()}<span>${escapeHtml(de ? "Heizung" : "Cut Heat")}</span><small class="tabular">−50%€</small></button>
         </div>`
       : "";
 
@@ -756,7 +756,7 @@ export function renderInspectorHtml(
   const listingLine = residential
     ? `<p class="insp-listing-line">${
         b.applicants > 0 && !b.has_oma_erna
-          ? `<span class="insp-applicants tabular" title="${escapeHtml(sat.ui.applicants(b.applicants))}">${svgPerson()}${b.applicants}</span> · “${escapeHtml(listingText)}”`
+          ? `<span class="insp-applicants tabular" title="${escapeHtml(sat.ui.applicants(b.applicants))}">${svgPerson()}${escapeHtml(sat.ui.applicants(b.applicants))}</span> · “${escapeHtml(listingText)}”`
           : escapeHtml(listingText)
       }</p>`
     : "";

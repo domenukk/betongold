@@ -170,7 +170,7 @@ function buildOwnerBadgeInnerHtml(b: OwnerBadgeOverlay, compact: boolean): strin
   const lowOcc = b.occupancy_pct < 65;
   const stateCls = `${compact ? " is-compact" : ""}${b.selected ? " is-selected" : ""}${b.hovered ? " is-hovered" : ""}${lowOcc ? " is-low-occ" : ""}`;
   const icon = compact ? svgHouseMini() : svgCoin();
-  const rentText = !compact && b.rent_eur_sqm > 0 ? `<span class="owner-badge-rent">€${b.rent_eur_sqm}</span>` : "";
+  const rentText = !compact && b.rent_eur_sqm > 0 ? `<span class="owner-badge-rent">€${b.rent_eur_sqm}/m²</span>` : "";
   const occDot = lowOcc ? `<span class="owner-occ-dot" aria-hidden="true"></span>` : "";
   const dash = UPGRADE_RING_CIRCUMFERENCE.toFixed(2);
   const offset = (UPGRADE_RING_CIRCUMFERENCE * (1 - b.upgrade_pct / 100)).toFixed(2);
@@ -207,7 +207,7 @@ function buildHoverTagInnerHtml(tag: HoverTagOverlay, locale: Locale): string {
   let body: string;
   switch (tag.kind) {
     case "buy":
-      body = `${svgKey()}<span>+ ${escapeHtml(formatCompactEur(tag.amount_eur, locale))}</span>`;
+      body = `${svgKey()}<span>${escapeHtml(formatCompactEur(tag.amount_eur, locale))}</span>`;
       break;
     case "buy_locked":
       body = svgLock();
