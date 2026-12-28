@@ -313,10 +313,10 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "baerbel",
     schemeEn: "Coffee PR",
     schemeDe: "Kaffeeklatsch",
-    tagEn: "−5% Vote",
-    tagDe: "−5% Votum",
-    tipEn: "Kiez-Kaffeeklatsch: +12% Tenants, −5% Vote, +2% Scandal",
-    tipDe: "Kiez-Kaffeeklatsch: +12 % Mieter, −5 % Votum, +2 % Skandal",
+    tagEn: "−5% Vote · −3% Inv",
+    tagDe: "−5% Votum · −3% Inv",
+    tipEn: "Kiez-Kaffeeklatsch: +12% Tenants, −5% Vote, +4% occupancy on weakest house, −3% Investors, +2% Scandal",
+    tipDe: "Kiez-Kaffeeklatsch: +12 % Mieter, −5 % Votum, +4 % Belegung im schwächsten Haus, −3 % Investoren, +2 % Skandal",
     quipsEn: [
       "“Printing 10,000 expropriation flyers!”",
       "“We're watching the heating meter.”",
@@ -332,10 +332,10 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "faxmann",
     schemeEn: "Donate",
     schemeDe: "Spende",
-    tagEn: "+14%",
-    tagDe: "+14%",
-    tipEn: "Backroom Donation: +14% Senate, +6% Scandal",
-    tipDe: "Hinterzimmer-Spende: +14 % Senat, +6 % Skandal",
+    tagEn: "−2 Mo Grant · −2% Cr",
+    tagDe: "−2 Mo Förder · −2% Kr",
+    tipEn: "Backroom Donation: +14% Senate, trims 2 mo off longest grant cooldown, −2% Creatives, +6% Scandal",
+    tipDe: "Hinterzimmer-Spende: +14 % Senat, verkürzt längste Förder-Sperre um 2 Mo, −2 % Kreative, +6 % Skandal",
     quipsEn: [
       "“Your permit is lost in fax queue B.”",
       "“Form 47-B awaits a tasteful nudge.”",
@@ -351,10 +351,10 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "hebel",
     schemeEn: "Pitch",
     schemeDe: "Pitch",
-    tagEn: "+Hype",
-    tagDe: "+Hype",
-    tipEn: "Champagne Pitch: +12% Investors, +Hype, −3% Tenants",
-    tipDe: "Champagner-Pitch: +12 % Investoren, +Hype, −3 % Mieter",
+    tagEn: "+Rebate · −5% Ten",
+    tagDe: "+Bonus · −5% Miet",
+    tipEn: "Champagne Pitch: +12% Investors, +4 Hype, refunds 1 mo interest (or +€1.5k rebate), −5% Tenants",
+    tipDe: "Champagner-Pitch: +12 % Investoren, +4 Hype, erstattet 1 Mo Zinsen (oder +1,5k €), −5 % Mieter",
     quipsEn: [
       "“My yacht is embarrassed by this yield.”",
       "“Pivot to micro-lofts by Q3, darling.”",
@@ -370,10 +370,10 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "matti",
     schemeEn: "Rave",
     schemeDe: "Loft-Rave",
-    tagEn: "+Hype",
-    tagDe: "+Hype",
-    tipEn: "Secret Loft Rave: +14% Creatives, +Hype, +3% Vote",
-    tipDe: "Geheimer Loft-Rave: +14 % Kreative, +Hype, +3 % Votum",
+    tagEn: "+6 Hype · −2% Sen",
+    tagDe: "+6 Hype · −2% Sen",
+    tipEn: "Secret Loft Rave: +14% Creatives, +6 Hype, +5% condition on a venue/block, +3% Vote, −2% Senate",
+    tipDe: "Geheimer Loft-Rave: +14 % Kreative, +6 Hype, +5 % Zustand auf einem Haus, +3 % Votum, −2 % Senat",
     quipsEn: [
       "“Zero vibe. Pure investor drywall.”",
       "“More concrete, fewer oat-milk chains.”",
@@ -629,11 +629,11 @@ export function renderSenateModalHtml(
 
     body = `
       <div class="empire-panel">
-        ${renderMarketCycleStripHtml(snap, locale)}
-        ${renderBankCreditCardHtml(snap, locale)}
-        ${upkeepBlock}
         ${demandHtml}
         <div class="cabinet-grid">${cabinetCards}</div>
+        ${upkeepBlock}
+        ${renderMarketCycleStripHtml(snap, locale)}
+        ${renderBankCreditCardHtml(snap, locale)}
         ${rivalBlock}
         ${vaultBlock}
         ${renderSingleSparklineHtml(snap.history, locale, snap.monthly_net_eur)}

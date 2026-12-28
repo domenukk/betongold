@@ -17,8 +17,17 @@ fn has_bit(mask: u32, id: AchievementId) -> bool {
 }
 
 fn assert_all_four_lobby_effects(state: &mut SimState) {
-    // 1. Tenants: +12 Tenants, -5 Referendum, +2 Scandal, StampDecree, Baerbel banter.
+    // 1. Tenants: +12 Tenants, -3 Investors, -5 Referendum, +2 Scandal, +4% weakest occupancy.
     let t0 = state.politics.approval(FactionId::Tenants);
+    let inv0 = state.politics.approval(FactionId::Investors);
+    if let Some(bldg) = state
+        .grid
+        .buildings
+        .iter_mut()
+        .find(|b| b.owner == crate::BuildingOwner::Player && b.kind.is_residential())
+    {
+        bldg.occupancy_pct = 70;
+    }
     let _drained = state.drain_audio();
     state.floating_popups.clear();
     state
@@ -28,8 +37,16 @@ fn assert_all_four_lobby_effects(state: &mut SimState) {
         .unwrap();
     assert_eq!(state.cash_eur, 45_500);
     assert!((state.politics.approval(FactionId::Tenants) - (t0 + 12.0)).abs() < 1.0e-4);
+    assert!((state.politics.approval(FactionId::Investors) - (inv0 - 3.0)).abs() < 1.0e-4);
     assert!((state.politics.referendum_pct - 25.0).abs() < 1.0e-4);
     assert!((state.politics.scandal_pct - 12.0).abs() < 1.0e-4);
+    assert!(
+        state
+            .grid
+            .buildings
+            .iter()
+            .any(|b| b.owner == crate::BuildingOwner::Player && b.occupancy_pct >= 74)
+    );
     assert_eq!(state.politics.lobby_cooldown(FactionId::Tenants), 3);
     assert_eq!(
         state
@@ -47,14 +64,18 @@ fn assert_all_four_lobby_effects(state: &mut SimState) {
         Err(SimError::InvalidCommand("lobby_cooldown"))
     ));
 
-    // 2. Senate: +14 Senate, +6 Scandal, StampDecree, Faxmann banter.
+    // 2. Senate: +14 Senate, -2 Creatives, +6 Scandal, trims 2 mo off longest grant cooldown.
+    state.politics.subsidy_cooldowns[0] = 6;
     let s0 = state.politics.approval(FactionId::Senate);
+    let cr0 = state.politics.approval(FactionId::Creatives);
     state
         .apply_command(SimCommand::LobbyFaction {
             faction: FactionId::Senate,
         })
         .unwrap();
     assert!((state.politics.approval(FactionId::Senate) - (s0 + 14.0)).abs() < 1.0e-4);
+    assert!((state.politics.approval(FactionId::Creatives) - (cr0 - 2.0)).abs() < 1.0e-4);
+    assert_eq!(state.politics.subsidy_cooldowns[0], 4);
     assert!((state.politics.scandal_pct - 18.0).abs() < 1.0e-4);
     assert_eq!(
         state
@@ -64,17 +85,22 @@ fn assert_all_four_lobby_effects(state: &mut SimState) {
         Some((AdvisorId::Faxmann, "banter_lobby_senate"))
     );
     assert!(state.drain_audio().contains(&AudioCue::StampDecree));
+    assert_investors_and_creatives_lobby(state);
+}
 
-    // 3. Investors: +12 Investors, +4 bonus_hype (<=25), -3 Tenants, CoinPayout, Hebel banter.
+fn assert_investors_and_creatives_lobby(state: &mut SimState) {
+    // 3. Investors: +12 Investors, +4 bonus_hype (<=25), -5 Tenants, +1,500 EUR debt-free rebate.
     let i0 = state.politics.approval(FactionId::Investors);
     let t1 = state.politics.approval(FactionId::Tenants);
+    let cash_before_inv = state.cash_eur;
     state
         .apply_command(SimCommand::LobbyFaction {
             faction: FactionId::Investors,
         })
         .unwrap();
     assert!((state.politics.approval(FactionId::Investors) - (i0 + 12.0)).abs() < 1.0e-4);
-    assert!((state.politics.approval(FactionId::Tenants) - (t1 - 3.0)).abs() < 1.0e-4);
+    assert!((state.politics.approval(FactionId::Tenants) - (t1 - 5.0)).abs() < 1.0e-4);
+    assert_eq!(state.cash_eur, cash_before_inv - 4_500 + 1_500);
     assert!((state.bonus_hype - 4.0).abs() < 1.0e-4);
     assert_eq!(
         state
@@ -85,9 +111,10 @@ fn assert_all_four_lobby_effects(state: &mut SimState) {
     );
     assert!(state.drain_audio().contains(&AudioCue::CoinPayout));
 
-    // 4. Creatives: +14 Creatives, +6 bonus_hype (<=25), +3 Referendum, BuildPlace, Matti banter.
+    // 4. Creatives: +14 Creatives, -2 Senate, +6 bonus_hype (<=25), +3 Referendum, +5% condition.
     state.bonus_hype = 22.0;
     let c0 = state.politics.approval(FactionId::Creatives);
+    let s1 = state.politics.approval(FactionId::Senate);
     let r0 = state.politics.referendum_pct;
     state
         .apply_command(SimCommand::LobbyFaction {
@@ -95,6 +122,7 @@ fn assert_all_four_lobby_effects(state: &mut SimState) {
         })
         .unwrap();
     assert!((state.politics.approval(FactionId::Creatives) - (c0 + 14.0)).abs() < 1.0e-4);
+    assert!((state.politics.approval(FactionId::Senate) - (s1 - 2.0)).abs() < 1.0e-4);
     assert!((state.bonus_hype - 25.0).abs() < 1.0e-4);
     assert!((state.politics.referendum_pct - (r0 + 3.0)).abs() < 1.0e-4);
     assert_eq!(
@@ -539,4 +567,46 @@ fn continue_endless_works_for_all_three_victory_endings() {
             Err(SimError::InvalidPhase)
         ));
     }
+}
+
+#[test]
+fn wave19_street_gentrification_flip_converts_spaeti_to_matcha() {
+    let mut state = SimState::new_sandbox(Archetype::HipsterFlipper, 2027);
+    let initial_spaetis = state
+        .grid
+        .buildings
+        .iter()
+        .filter(|b| {
+            b.owner == crate::BuildingOwner::Neutral && b.kind == crate::BuildingKind::Spaeti
+        })
+        .count();
+    assert!(initial_spaetis > 0, "sandbox must contain a neutral Spaeti");
+    let initial_matchas = state.grid.count_kind(crate::BuildingKind::MatchaBistro);
+    let cr0 = state.politics.approval(FactionId::Creatives);
+    let inv0 = state.politics.approval(FactionId::Investors);
+    let ref0 = state.politics.referendum_pct;
+
+    assert!(state.try_flip_neutral_spaeti_to_matcha(None));
+    let after_spaetis = state
+        .grid
+        .buildings
+        .iter()
+        .filter(|b| {
+            b.owner == crate::BuildingOwner::Neutral && b.kind == crate::BuildingKind::Spaeti
+        })
+        .count();
+    assert_eq!(after_spaetis, initial_spaetis - 1);
+    assert_eq!(
+        state.grid.count_kind(crate::BuildingKind::MatchaBistro),
+        initial_matchas + 1
+    );
+    assert!((state.politics.approval(FactionId::Creatives) - (cr0 - 3.0)).abs() < 1.0e-4);
+    assert!((state.politics.approval(FactionId::Investors) - (inv0 + 2.0)).abs() < 1.0e-4);
+    assert!((state.politics.referendum_pct - (ref0 + 1.5)).abs() < 1.0e-4);
+    assert!(
+        state
+            .floating_popups
+            .iter()
+            .any(|p| p.text == "OAT-MILK FLIP!")
+    );
 }

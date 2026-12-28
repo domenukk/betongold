@@ -102,7 +102,7 @@ export const EN: CopyBundle = {
   },
 
   buildings: {
-    road: { name: "Street", short: "Road", effect: "Connects blocks & tram loop" },
+    road: { name: "Street", short: "Road", effect: "Links inner lots (isolated houses earn −40% rent)" },
     altbau: { name: "Altbau", short: "Altbau", effect: "Finite heritage · buy only · +12 charm" },
     neubau: { name: "Neubau", short: "Neubau", effect: "Modern 12 units · §556f cap-free" },
     plattenbau: { name: "Plattenbau", short: "Plattenbau", effect: "High-density housing · cheap upkeep" },

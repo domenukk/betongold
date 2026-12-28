@@ -605,6 +605,10 @@
   .top-metrics.has-depth .metric-delta-inline,
   .top-metrics.has-depth .top-sep { display: none; }
   .top-metrics.has-depth .ref-track { width: 22px; }
+  .top-bar:has(.has-depth) .goal-bar-track { display: none; }
+  .top-bar:has(.has-depth) .goal-net-mobile { display: inline; font-size: 10px; font-weight: 700; white-space: nowrap; }
+  .top-bar:has(.has-depth) .goal-net-mobile.is-pos { color: #166534; }
+  .top-bar:has(.has-depth) .goal-net-mobile.is-neg { color: #991b1b; }
 
   .goal-wrap,
   .top-bar:has(.has-depth) .goal-wrap {
@@ -679,6 +683,15 @@
   .trophy-tabs { padding-left: 14px; padding-right: 14px; }
   .trophy-stats-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .trophy-grid { grid-template-columns: 1fr; padding: 0 14px 14px; }
+  .inspector-panel {
+    top: auto;
+    bottom: 84px;
+    left: 8px;
+    right: 8px;
+    width: auto;
+    max-height: calc(100vh - 178px);
+    overflow-y: auto;
+  }
 }
 
 @media (max-width: 440px) {
@@ -687,10 +700,6 @@
   .top-bar:has(.has-depth) .goal-wrap { justify-self: start; }
   .goal-pill-group .goal-pill,
   .top-bar:has(.has-depth) .goal-pill-group .goal-pill { padding: 0 7px; }
-  .top-bar:has(.has-depth) .goal-bar-track { display: none; }
-  .goal-net-mobile { display: inline; font-size: 10px; font-weight: 700; white-space: nowrap; }
-  .goal-net-mobile.is-pos { color: #166534; }
-  .goal-net-mobile.is-neg { color: #991b1b; }
 }
 
 @media (max-width: 360px) {
@@ -704,6 +713,13 @@
   .top-bar:has(.has-depth) .speed-cycle-mobile { min-width: 38px; width: auto; }
 }
 
+.insp-subhead-hint {
+  font-size: 10px; font-weight: 600; color: var(--ink-soft, #57534e); margin-left: auto;
+}
+.insp-inline-desc {
+  margin: 5px 0 0; font-size: 11px; line-height: 1.3; color: var(--ink-soft, #44403c);
+}
+.cy-chip.is-warn { color: #b45309; font-weight: 700; }
 .cabinet-quip {
   margin: 4px 0 0; font-size: 11px; font-style: italic; color: var(--ink-soft, #4b5563);
   line-height: 1.25;

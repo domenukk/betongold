@@ -37,7 +37,7 @@ import {
   renderTopBarHtml,
   type LocalToastEntry,
 } from "./hud_views.js";
-import { escapeHtml, getCopy } from "./i18n.js";
+import { escapeHtml, formatBuildingAddress, getCopy } from "./i18n.js";
 import { collectUiSummary, WorldOverlayLayer } from "./hud_overlays.js";
 import { ICONS } from "./icons.js";
 import { MinimapController } from "./minimap.js";
@@ -1011,7 +1011,12 @@ export class HudController {
       const key = `dilemma|${this.locale}|${snap.active_dilemma.id}|${snap.active_dilemma.expires_months}|${Math.floor(snap.cash_eur / 100)}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
-      this.modalHostEl.innerHTML = renderDilemmaModalHtml(snap.active_dilemma, snap.cash_eur, this.locale);
+      const dHash = snap.active_dilemma.id.split("").reduce((acc, ch) => (acc * 31 + ch.charCodeAt(0)) & 0xffff, 7);
+      const addr =
+        snap.selected !== null
+          ? formatBuildingAddress(snap.selected.id, snap.selected.x, snap.selected.z, snap.selected.kind)
+          : formatBuildingAddress((dHash % 90) + 10, (dHash % 12) + 2, ((dHash >> 4) % 8) + 2, "altbau");
+      this.modalHostEl.innerHTML = renderDilemmaModalHtml(snap.active_dilemma, snap.cash_eur, this.locale, addr);
     } else if (modal === "auction" && snap !== null && snap.active_auction !== null) {
       const a = snap.active_auction;
       const key = `auction|${this.locale}|${a.id}|${a.current_bid_eur}|${a.next_bid_eur}|${a.player_leading ? 1 : 0}|${a.rounds_left}|${a.months_left}|${Math.floor(snap.cash_eur / 500)}`;

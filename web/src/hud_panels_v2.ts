@@ -34,6 +34,7 @@ export function renderDilemmaModalHtml(
   dilemma: ActiveDilemmaSnapshot,
   cashEur: number,
   locale: Locale,
+  locationAddress = "",
 ): string {
   const c = getCopy(locale);
   const sat = getSatire(locale);
@@ -79,7 +80,7 @@ export function renderDilemmaModalHtml(
       <div class="dilemma-hero">
         ${renderPortraitHtml(dilemma.advisor, locale, "md")}
         <div class="dilemma-hero-text">
-          <div class="dilemma-kicker">${escapeHtml(adv.name)}</div>
+          <div class="dilemma-kicker">${escapeHtml(adv.name)}${locationAddress.length > 0 ? ` · ${escapeHtml(locationAddress)}` : ""}</div>
           <h2 class="dilemma-title">${escapeHtml(title)}</h2>
           ${body.length > 0 ? `<p class="dilemma-body">${escapeHtml(body)}</p>` : ""}
         </div>

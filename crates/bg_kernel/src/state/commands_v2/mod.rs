@@ -286,6 +286,17 @@ impl SimState {
         match special {
             "hype_boost" => {
                 self.bonus_hype = (self.bonus_hype + 8.0).min(24.0);
+                if self.unlock_stage >= 5 && self.economy.avg_hype_pct >= 62.0 {
+                    let flipped = self.try_flip_neutral_spaeti_to_matcha(None);
+                    if flipped {
+                        self.bump_building_revision();
+                    }
+                }
+            }
+            "gentrify_spaeti" => {
+                if self.try_flip_neutral_spaeti_to_matcha(None) {
+                    self.bump_building_revision();
+                }
             }
             "clear_oma_erna" => {
                 for bldg in &mut self.grid.buildings {

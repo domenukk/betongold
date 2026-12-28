@@ -174,11 +174,14 @@ function renderGoalChipContent(snap: HudSnapshot, locale: Locale): { readonly ht
     };
   }
 
+  const netTone = snap.monthly_net_eur > 0 ? "is-pos" : snap.monthly_net_eur < 0 ? "is-neg" : "";
+  const netShort = `${formatSignedEur(snap.monthly_net_eur, locale)}/m`;
+
   if (stage === 4 || key === "goal_claim_grant") {
     const lbl = locale === "de" ? "Förderung" : "Grant";
     return {
-      title: lbl,
-      html: `<span class="goal-seq">${svgSenate()}${svgArrowRight()}${svgCoin()}<span class="goal-plus" aria-hidden="true">+</span></span><span class="goal-label">${escapeHtml(lbl)}</span>`,
+      title: `${lbl} · ${netShort}`,
+      html: `<span class="goal-seq">${svgSenate()}${svgArrowRight()}${svgCoin()}<span class="goal-plus" aria-hidden="true">+</span></span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span><span class="goal-label">${escapeHtml(lbl)}</span>`,
     };
   }
 
@@ -187,19 +190,17 @@ function renderGoalChipContent(snap: HudSnapshot, locale: Locale): { readonly ht
     const pct = Math.max(0, Math.min(100, (snap.net_worth_eur / target) * 100));
     const lbl = formatCompactEur(target, locale);
     return {
-      title: `${formatCompactEur(snap.net_worth_eur, locale)} / ${lbl}`,
-      html: `<span class="goal-seq">${svgCrown()}</span><span class="goal-bar-track"><span class="goal-bar-fill" style="width:${pct.toFixed(1)}%"></span></span><span class="goal-label tabular">${escapeHtml(lbl)}</span>`,
+      title: `${formatCompactEur(snap.net_worth_eur, locale)} / ${lbl} · ${netShort}`,
+      html: `<span class="goal-seq">${svgCrown()}</span><span class="goal-bar-track"><span class="goal-bar-fill" style="width:${pct.toFixed(1)}%"></span></span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span><span class="goal-label tabular">${escapeHtml(lbl)}</span>`,
     };
   }
 
   const winTarget = snap.victory_target_eur > 0 ? snap.victory_target_eur : 550_000;
   const winRent = snap.victory_target_rent > 0 ? Math.round(snap.victory_target_rent) : 30;
   const pct = Math.max(0, Math.min(100, (snap.net_worth_eur / winTarget) * 100));
-  const netTone = snap.monthly_net_eur > 0 ? "is-pos" : snap.monthly_net_eur < 0 ? "is-neg" : "";
-  const netShort = `${formatSignedEur(snap.monthly_net_eur, locale)}/m`;
   const lbl = `${formatCompactEur(winTarget, locale)} · €${winRent}/m²`;
   return {
-    title: lbl,
+    title: `${lbl} · ${netShort}`,
     html: `<span class="goal-seq">${svgCrown()}</span><span class="goal-bar-track"><span class="goal-bar-fill" style="width:${pct.toFixed(1)}%"></span></span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span><span class="goal-label tabular">${escapeHtml(lbl)}</span>`,
   };
 }

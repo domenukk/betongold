@@ -102,7 +102,7 @@ export const DE: CopyBundle = {
   },
 
   buildings: {
-    road: { name: "Straße", short: "Straße", effect: "Verbindet Blöcke & Tram-Linie" },
+    road: { name: "Straße", short: "Straße", effect: "Bindet Hinterhöfe an (ohne Straße −40 % Miete)" },
     altbau: { name: "Altbau", short: "Altbau", effect: "Begrenzter Bestand · nur Kauf · +12 Charme" },
     neubau: { name: "Neubau", short: "Neubau", effect: "Modern, 12 WE · §556f deckelfrei" },
     plattenbau: { name: "Plattenbau", short: "Plattenbau", effect: "Viele Wohnungen · günstiger Unterhalt" },

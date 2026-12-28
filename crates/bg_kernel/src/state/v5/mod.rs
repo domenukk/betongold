@@ -11,12 +11,12 @@ use crate::{
     grid::Building,
     ids::{
         AdvisorId, AudioCue, BuildingCondition, BuildingId, BuildingKind, BuildingOwner,
-        COURTYARD_SPEC_SWITCH_COST_EUR, CourtyardSpec, FactionId, GamePhase, OFFSHORE_TARGET_EUR,
-        RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, REFERENDUM_COOLDOWN_MONTHS,
+        COURTYARD_SPEC_SWITCH_COST_EUR, CourtyardSpec, FactionId, GamePhase, KiezId, MarketPhase,
+        OFFSHORE_TARGET_EUR, RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, REFERENDUM_COOLDOWN_MONTHS,
         REFERENDUM_COUNTDOWN_MONTHS, REFERENDUM_RALLY_BONUS_EUR, RentTier, SimError, TenantGroup,
         ToastSeverity, tile_center_world,
     },
-    kiez::step_kiez_authenticity,
+    kiez::{kiez_for_building, step_kiez_authenticity},
     market::{
         apply_margin_call_apr, compute_loan_limit_for_phase, compute_monthly_amortization_eur,
         compute_monthly_interest_eur, effective_loan_apr_pct, is_margin_call_active,
@@ -186,6 +186,9 @@ impl SimState {
         }
         if self.unlock_stage >= 5 {
             self.check_low_condition_hazards(month_num);
+            if month_num.is_multiple_of(4) {
+                self.step_street_gentrification_flips();
+            }
         }
         if self.unlock_stage >= 4 {
             self.step_auction_month();
@@ -632,20 +635,88 @@ impl SimState {
     /// Computes quarterly *Grundsteuer* property tax in EUR (2.5% Stage 4, 3.5% Stage 5+,
     /// `+0.8%` progressive step at `>= 5` player buildings when not offshore; halved offshore).
     #[must_use]
+    /// Computes quarterly *Grundsteuer* property tax (Stage 4+ at 2.5%, steeper Stage 5/6 & rate-hike teeth).
     pub(super) fn compute_quarterly_grundsteuer(&self) -> i64 {
         let offshore = self.politics.decree_flags().offshore_holding;
         let mut tax_bps = if self.unlock_stage >= 5 {
-            if offshore { 170_i64 } else { 350_i64 }
+            if offshore { 195_i64 } else { 395_i64 }
         } else if offshore {
             120_i64
         } else {
             250_i64
         };
+        if self.unlock_stage >= 6 && !offshore {
+            tax_bps = tax_bps.saturating_add(30);
+        }
         if !offshore && self.grid.count_player_non_road() >= 5 {
-            tax_bps = tax_bps.saturating_add(80);
+            tax_bps = tax_bps.saturating_add(90);
+        }
+        if self.unlock_stage >= 5 && matches!(self.market_phase, MarketPhase::RateHike) {
+            tax_bps = tax_bps.saturating_add(60);
         }
         let raw_tax = scale_bps(self.economy.asset_value_eur, tax_bps);
         scale_bps(raw_tax, self.difficulty.upkeep_bps())
+    }
+
+    fn step_street_gentrification_flips(&mut self) {
+        let hot_kiez = self
+            .kieze
+            .iter()
+            .find(|k| k.avg_hype >= 68.0 && k.avg_rent >= 22.0)
+            .map(|k| k.id);
+        if let Some(kid) = hot_kiez {
+            let flipped = self.try_flip_neutral_spaeti_to_matcha(Some(kid));
+            if flipped {
+                self.recompute_derived();
+            }
+        }
+    }
+
+    /// Visibly flips one neutral `Spaeti` into a `MatchaBistro` on the 3D street when gentrification peaks.
+    pub(crate) fn try_flip_neutral_spaeti_to_matcha(
+        &mut self,
+        kiez_filter: Option<KiezId>,
+    ) -> bool {
+        let target_id = self
+            .grid
+            .buildings
+            .iter()
+            .find(|b| {
+                b.owner == BuildingOwner::Neutral
+                    && b.kind == BuildingKind::Spaeti
+                    && kiez_filter.is_none_or(|kid| kiez_for_building(b) == kid)
+            })
+            .map(|b| b.id);
+        let Some(bid) = target_id else {
+            return false;
+        };
+        let pos = if let Some(bldg) = self.grid.building_mut(bid) {
+            bldg.kind = BuildingKind::MatchaBistro;
+            tile_center_world(bldg.x, bldg.z, bldg.w, bldg.h)
+        } else {
+            tile_center_world(RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, 1, 1)
+        };
+        self.politics.adjust_approval(FactionId::Creatives, -3.0);
+        self.politics.adjust_approval(FactionId::Investors, 2.0);
+        self.politics.referendum_pct = (self.politics.referendum_pct + 1.5).clamp(0.0, 100.0);
+        self.pending_vfx.push(SimVfxEvent::DustBurst {
+            x: pos.x,
+            y: 0.4,
+            z: pos.z,
+            scale: 1.4,
+        });
+        self.pending_vfx.push(SimVfxEvent::GoldBurst {
+            x: pos.x,
+            y: 2.2,
+            z: pos.z,
+            scale: 1.2,
+        });
+        self.emit_popup(pos.x, 5.2, pos.z, "OAT-MILK FLIP!", "hype");
+        self.push_audio(AudioCue::UpgradeDone);
+        self.emit_banter(AdvisorId::Matti, "banter_gentrify_flip", 0, "");
+        self.emit_ticker("ticker_gentrify_flip", 0, "");
+        self.bump_building_revision();
+        true
     }
 
     /// Executes a 1-click Tropico-style Berlin faction lobby action (Stage 4+, 3-month cooldown).
@@ -670,30 +741,76 @@ impl SimState {
         match faction {
             FactionId::Tenants => {
                 self.politics.adjust_approval(FactionId::Tenants, 12.0);
+                self.politics.adjust_approval(FactionId::Investors, -3.0);
                 self.politics.referendum_pct =
                     (self.politics.referendum_pct - 5.0).clamp(0.0, 100.0);
                 self.politics.scandal_pct = (self.politics.scandal_pct + 2.0).clamp(0.0, 100.0);
+                if let Some(bldg) = self
+                    .grid
+                    .buildings
+                    .iter_mut()
+                    .filter(|b| b.owner == BuildingOwner::Player && b.kind.is_residential())
+                    .min_by_key(|b| (b.occupancy_pct, b.id.0))
+                {
+                    bldg.occupancy_pct = bldg.occupancy_pct.saturating_add(4).min(100);
+                }
                 self.push_audio(AudioCue::StampDecree);
                 self.emit_banter(AdvisorId::Baerbel, "banter_lobby_tenants", -cost, "");
             }
             FactionId::Senate => {
                 self.politics.adjust_approval(FactionId::Senate, 14.0);
+                self.politics.adjust_approval(FactionId::Creatives, -2.0);
                 self.politics.scandal_pct = (self.politics.scandal_pct + 6.0).clamp(0.0, 100.0);
+                if let Some(max_cd) = self
+                    .politics
+                    .subsidy_cooldowns
+                    .iter_mut()
+                    .filter(|cd| **cd > 0)
+                    .max()
+                {
+                    *max_cd = max_cd.saturating_sub(2);
+                }
                 self.push_audio(AudioCue::StampDecree);
                 self.emit_banter(AdvisorId::Faxmann, "banter_lobby_senate", -cost, "");
             }
             FactionId::Investors => {
                 self.politics.adjust_approval(FactionId::Investors, 12.0);
+                self.politics.adjust_approval(FactionId::Tenants, -5.0);
                 self.bonus_hype = (self.bonus_hype + 4.0).min(25.0);
-                self.politics.adjust_approval(FactionId::Tenants, -3.0);
+                let rebate = if self.monthly_interest_eur > 0 {
+                    self.monthly_interest_eur
+                } else {
+                    1_500
+                };
+                self.cash_eur = self.cash_eur.saturating_add(rebate);
                 self.push_audio(AudioCue::CoinPayout);
-                self.emit_banter(AdvisorId::Hebel, "banter_lobby_investors", -cost, "");
+                self.emit_banter(AdvisorId::Hebel, "banter_lobby_investors", rebate, "");
             }
             FactionId::Creatives => {
                 self.politics.adjust_approval(FactionId::Creatives, 14.0);
+                self.politics.adjust_approval(FactionId::Senate, -2.0);
                 self.bonus_hype = (self.bonus_hype + 6.0).min(25.0);
                 self.politics.referendum_pct =
                     (self.politics.referendum_pct + 3.0).clamp(0.0, 100.0);
+                let target_id = self
+                    .grid
+                    .buildings
+                    .iter()
+                    .filter(|b| b.owner == BuildingOwner::Player && b.kind != BuildingKind::Road)
+                    .min_by_key(|b| (b.condition_pct, b.id.0))
+                    .map(|b| b.id);
+                if let Some(bid) = target_id
+                    && let Some(bldg) = self.grid.building_mut(bid)
+                {
+                    bldg.condition_pct = bldg.condition_pct.saturating_add(5).min(100);
+                    let pos = tile_center_world(bldg.x, bldg.z, bldg.w, bldg.h);
+                    self.pending_vfx.push(SimVfxEvent::GoldBurst {
+                        x: pos.x,
+                        y: 3.0,
+                        z: pos.z,
+                        scale: 1.0,
+                    });
+                }
                 self.push_audio(AudioCue::BuildPlace);
                 self.emit_banter(AdvisorId::Matti, "banter_lobby_creatives", -cost, "");
             }

@@ -220,7 +220,8 @@ impl AgentPool {
             self.spawn_tram(frac);
         }
         for idx in 0..target.barges {
-            let frac = (f32::from(usize_to_u8_sat(idx)) * 0.60 + 0.01).fract();
+            // Place barges inside the visible playable bays on initial spawn across the 334 m horizon corridor.
+            let frac = (f32::from(usize_to_u8_sat(idx)) * 0.22 + 0.42).fract();
             self.spawn_barge(frac);
         }
         for idx in 0..target.police_vans {
@@ -346,7 +347,7 @@ impl AgentPool {
             AvoidancePriority::Immovable,
             yaw,
             start_progress * TAU,
-            0.018,
+            0.003_18,
             0,
             start_progress,
             0.0,
@@ -1000,12 +1001,13 @@ fn smoothstep(edge0: f32, edge1: f32, x: f32) -> f32 {
 }
 
 fn sample_spree_barge(t_norm: f32) -> PolySample {
-    const MIN_X: f32 = 2.5;
-    const MAX_X: f32 = WORLD_SIZE_M - 2.5;
+    // Extend well past the [0..64] playable borders into the outer horizon fog so ships never pop out on screen.
+    const MIN_X: f32 = -135.0;
+    const MAX_X: f32 = WORLD_SIZE_M + 135.0;
     let x = t_norm.rem_euclid(1.0).mul_add(MAX_X - MIN_X, MIN_X);
     let z = spree_center_z(x);
-    let x0 = (x - 0.08).max(MIN_X);
-    let x1 = (x + 0.08).min(MAX_X);
+    let x0 = (x - 0.12).max(MIN_X);
+    let x1 = (x + 0.12).min(MAX_X);
     let tangent = Vec2::new(x1 - x0, spree_center_z(x1) - spree_center_z(x0)).normalize_or_zero();
     PolySample {
         pos: Vec2::new(x, z),
@@ -1018,11 +1020,18 @@ fn sample_spree_barge(t_norm: f32) -> PolySample {
 }
 
 /// Smooth, axis-safe Spree navigation centerline keeping the `4.30 × 1.40 m` barge OBB
-/// (`>= 1.2 m` from canal walls) centered through both overlap choke bands (`x = 28 m` at
-/// `z = 46.0 m`, `x = 40 m` at `z = 42.0 m`), both bridge arches (Hero bridge north arch
-/// `z = 46.0 m`, Tram bridge south arch `z = 41.78 m`), and both `QuayPier`s.
+/// (`>= 1.0 m` from canal walls) centered through outer horizon bridge arches (`x < 0` and
+/// `x > 64`), both overlap choke bands (`x = 28 m` at `z = 46.0 m`, `x = 40 m` at `z = 42.0 m`),
+/// both playable bridge arches, and both `QuayPier`s.
 fn spree_center_z(world_x: f32) -> f32 {
-    if world_x <= 14.9 {
+    if world_x <= 0.0 {
+        // West horizon corridor: water [44, 52], cleanly centered in outer bridge north arch [45.15, 47.35].
+        46.20
+    } else if world_x <= 5.5 {
+        // Smooth transition southward into the playable west bay clear of west QuayPier (13.5, z <= 46.1).
+        let s = smoothstep(0.0, 5.5, world_x);
+        (47.45 - 46.20_f32).mul_add(s, 46.20)
+    } else if world_x <= 14.9 {
         // West bay: water [44, 52], stays well south of QuayPier at (13.5, z <= 46.1).
         47.45
     } else if world_x <= 18.0 {

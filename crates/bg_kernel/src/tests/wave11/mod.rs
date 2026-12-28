@@ -521,7 +521,7 @@ fn wave11_barge_obb_never_clips_canal_walls() {
         (0.0, -half_wid),
     ];
 
-    for tick in 0..3_000_u32 {
+    for tick in 0..18_000_u32 {
         pool.step_tick(false);
         for s in pool.samples() {
             match s.kind {
@@ -565,11 +565,11 @@ fn wave11_barge_obb_never_clips_canal_walls() {
 }
 
 fn assert_barge_point_clear(tick: u32, sx: f32, sz: f32, yaw: f32, px: f32, pz: f32) {
-    let col = (px / TILE_SIZE_M).floor();
     assert!(
-        (0.0..16.0).contains(&col),
-        "tick {tick}: barge pt ({px:.2}, {pz:.2}) out of world X"
+        (-140.0..=205.0).contains(&px),
+        "tick {tick}: barge pt ({px:.2}, {pz:.2}) out of horizon Spree X corridor"
     );
+    let col = (px / TILE_SIZE_M).floor();
     let tx = crate::numeric::f32_to_u8_clamp(col).min(15);
     let north_z = f32::from(spree_north_row(tx)) * TILE_SIZE_M;
     let south_z = north_z + TILE_SIZE_M * 2.0;
@@ -577,6 +577,15 @@ fn assert_barge_point_clear(tick: u32, sx: f32, sz: f32, yaw: f32, px: f32, pz: 
         pz >= north_z + 0.25 && pz <= south_z - 0.25,
         "tick {tick}: barge ({sx:.2},{sz:.2}) yaw={yaw:.3} pt ({px:.2},{pz:.2}) clipped canal [{north_z:.2}, {south_z:.2}]"
     );
+    if !(0.0..=crate::WORLD_SIZE_M).contains(&px) {
+        let in_outer_pier = pz <= north_z + 1.15
+            || (north_z + 3.35..=north_z + 4.65).contains(&pz)
+            || pz >= south_z - 1.15;
+        assert!(
+            !in_outer_pier,
+            "tick {tick}: barge pt ({px:.2},{pz:.2}) clipped outer horizon bridge pier"
+        );
+    }
     if (20.0..=24.0).contains(&px) {
         let in_hero_pier = pz <= 44.74 || (47.36..=48.64).contains(&pz) || pz >= 51.26;
         assert!(

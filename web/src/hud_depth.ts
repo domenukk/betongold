@@ -246,39 +246,52 @@ export function renderTenantGroupSelectorHtml(
     readonly icon: string;
     readonly label: string;
     readonly tag: string;
+    readonly desc: string;
   }[] = [
     {
       id: "locals",
       icon: svgHouseMini(),
       label: de ? "Kiez" : "Locals",
-      tag: de ? "Ruhig" : "Calm",
+      tag: de ? "×1.0 · ruhig" : "×1.0 · calm",
+      desc: de
+        ? "Kiez-Mieter: normale Miete (×1,0), −20 % Unruhe."
+        : "Locals: baseline rent (×1.0), −20% unrest.",
     },
     {
       id: "creatives",
       icon: svgPalette(),
       label: de ? "Kreative" : "Creatives",
-      tag: "+Hype",
+      tag: "×1.15 · +Hype",
+      desc: de
+        ? "Kreative: ×1,15 Miete, −10 % Unruhe, strahlt +3,5 Hype auf Nachbarn (+12 Altbau)."
+        : "Creatives: ×1.15 rent, −10% unrest, radiates +3.5 hype to neighbors (+12 Altbau).",
     },
     {
       id: "expats",
       icon: svgLaptop(),
       label: "Tech",
-      tag: "×1.65",
+      tag: de ? "×1.65 · +Lärm" : "×1.65 · +noise",
+      desc: de
+        ? "Tech & Expats: ×1,65 Miete, braucht hohen Hype, +3 Unruhe neben Clubs."
+        : "Tech & Expats: ×1.65 rent, demands high hype, +3 unrest next to clubs.",
     },
   ];
+  const activeGroup = groups.find((g) => g.id === b.tenant_group) ?? groups[0]!;
   return `
     <div class="insp-section">
       <div class="insp-subhead">
         <span class="insp-subhead-lbl">${escapeHtml(heading)}</span>
+        <span class="insp-subhead-hint">${escapeHtml(de ? "Wechsel gratis" : "Free switch")}</span>
       </div>
       <div class="tenant-seg" role="group" aria-label="${escapeHtml(heading)}">
         ${groups
           .map((g) => {
             const active = b.tenant_group === g.id;
-            return `<button type="button" class="tenant-btn${active ? " is-active" : ""}" data-action="set-tenant-group" data-id="${b.id}" data-group="${g.id}" aria-pressed="${active}" ${disabled ? "disabled" : ""}>${g.icon}<span>${escapeHtml(g.label)}</span><small class="tabular">${escapeHtml(g.tag)}</small></button>`;
+            return `<button type="button" class="tenant-btn${active ? " is-active" : ""}" data-action="set-tenant-group" data-id="${b.id}" data-group="${g.id}" title="${escapeHtml(g.desc)}" aria-pressed="${active}" ${disabled ? "disabled" : ""}>${g.icon}<span>${escapeHtml(g.label)}</span><small class="tabular">${escapeHtml(g.tag)}</small></button>`;
           })
           .join("")}
       </div>
+      <p class="insp-inline-desc">${escapeHtml(activeGroup.desc)}</p>
     </div>`;
 }
 
@@ -311,26 +324,38 @@ export function renderCourtyardSpecHtml(
       icon: svgLeaf(),
       label: de ? "Garten" : "Garden",
       tagHtml: `<span class="cy-chip">${svgMegaphone(false)}−30%</span><span class="cy-chip">${svgSparkle()}+15</span>`,
-      tip: de ? "Innenhof-Garten: −30% Unruhe, +15 Hype" : "Courtyard garden: −30% unrest, +15 hype",
+      tip: de
+        ? "Garten: −30 % Unruhe, +15 Hype, +10 % Zahlungsbereitschaft (Kiez/Kreative)."
+        : "Garden: −30% unrest, +15 hype, +10% locals & creatives willingness to pay.",
       tone: "is-garden",
     },
     {
       id: "concierge",
       icon: svgCrown(),
       label: "Concierge",
-      tagHtml: `<span class="cy-chip">${svgCoin()}+45%</span>`,
-      tip: de ? "Concierge-Lobby: +45% Mieteinnahmen" : "Concierge lobby: +45% rent income",
+      tagHtml: `<span class="cy-chip">${svgCoin()}+45%</span><span class="cy-chip is-warn">+50%€</span>`,
+      tip: de
+        ? "Concierge: +45 % Miete, +20 % Tech-Nachfrage — aber +50 % Unterhalt & +20 % Unruhe."
+        : "Concierge: +45% rent, +20% Tech appeal — costs +50% upkeep & +20% unrest.",
       tone: "is-concierge",
     },
     {
       id: "microlofts",
       icon: svgGrid(),
       label: de ? "Mikrolofts" : "Micro-Lofts",
-      tagHtml: `<span class="cy-chip">${svgPerson()}+55%</span>`,
-      tip: de ? "Mikroloft-Ausbau: +55% Wohneinheiten" : "Micro-loft conversion: +55% units",
+      tagHtml: `<span class="cy-chip">${svgPerson()}+55%</span><span class="cy-chip is-warn">${svgFlame()}+2%</span>`,
+      tip: de
+        ? "Mikrolofts: +55 % Wohnungen, umgeht Mietendeckel — +2 % Skandal/Mo & +25 % Unruhe."
+        : "Micro-Lofts: +55% flats, bypasses rent freeze — +2% scandal/mo & +25% unrest.",
       tone: "is-lofts",
     },
   ];
+  const activeSpec = specs.find((s) => s.id === b.courtyard_spec);
+  const specDesc =
+    activeSpec?.tip ??
+    (de
+      ? "Erste Spezialisierung auf einem Großblock ist gratis — danach 6k € zum Wechseln."
+      : "First upgrade on a merged block is free — choose a perk and trade-off below.");
   return `
     <div class="insp-section">
       <div class="insp-subhead">
@@ -346,6 +371,7 @@ export function renderCourtyardSpecHtml(
           })
           .join("")}
       </div>
+      <p class="insp-inline-desc">${escapeHtml(specDesc)}</p>
     </div>`;
 }
 
@@ -410,9 +436,14 @@ export function renderBankCreditCardHtml(snap: HudSnapshot, locale: Locale): str
       : de
         ? "Limit erreicht"
         : "Limit maxed";
-  const repayLabel = de
-    ? `Tilgen ${formatCompactEur(balance > 0 ? repayAmt : LOAN_STEP_EUR, locale)}`
-    : `Repay ${formatCompactEur(balance > 0 ? repayAmt : LOAN_STEP_EUR, locale)}`;
+  const repayLabel =
+    balance > 0
+      ? de
+        ? `Tilgen ${formatCompactEur(repayAmt, locale)}`
+        : `Repay ${formatCompactEur(repayAmt, locale)}`
+      : de
+        ? "Schuldenfrei"
+        : "No balance";
   const aprLabel = de ? `Zins ${apr}%` : `APR ${apr}%`;
   const monthlyCost = debtService > 0 ? debtService : interest;
   const amort = debtService > 0 ? Math.max(0, debtService - interest) : 0;

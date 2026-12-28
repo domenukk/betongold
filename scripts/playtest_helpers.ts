@@ -608,6 +608,44 @@ export async function runMobileViewportCheck(
     await cdp.screenshot(shot4);
     shots.push(shot4);
 
+    // Verify player inspector sheet on mobile 390x844 (no horizontal overflow, clears dock, inline tenant desc visible).
+    await cdp.evalValue(`(() => {
+      const bid = window.__BETONGOLD__?.lastOverlay?.owner_badges?.[0]?.building_id ?? 94;
+      window.__BETONGOLD__?.dispatch({ cmd: "select_building", id: bid });
+    })()`);
+    await waitForCondition(
+      cdp,
+      `document.querySelector("#inspector-panel .insp-inline-desc") !== null`,
+      4_000,
+    );
+    await sleep(150);
+    const mobileInspectorOverflow = (await cdp.evalValue(`(() => {
+      const sheet = document.getElementById("inspector-panel");
+      const dock = document.getElementById("dock-wrap") ?? document.querySelector(".dock");
+      const r = sheet ? sheet.getBoundingClientRect() : null;
+      const dr = dock ? dock.getBoundingClientRect() : null;
+      return {
+        scrollW: document.documentElement.scrollWidth,
+        innerW: window.innerWidth,
+        sheetRight: r ? Math.round(r.right) : 0,
+        sheetBottom: r ? Math.round(r.bottom) : 0,
+        dockTop: dr ? Math.round(dr.top) : 9999,
+        inlineDescCount: document.querySelectorAll("#inspector-panel .insp-inline-desc").length,
+      };
+    })()`)) as {
+      readonly scrollW: number;
+      readonly innerW: number;
+      readonly sheetRight: number;
+      readonly sheetBottom: number;
+      readonly dockTop: number;
+      readonly inlineDescCount: number;
+    };
+    const shotInsp = join(outDir, "10c_mobile_inspector.png");
+    await cdp.screenshot(shotInsp);
+    shots.push(shotInsp);
+    await cdp.evalValue(`window.__BETONGOLD__?.dispatch({ cmd: "clear_selection" })`);
+    await sleep(150);
+
     // Real mobile touch canvas interaction tests (390×844 touch-emulated):
     // 1. Touch drag (> 55 px) in BuildCityPark mode pans camera without placing a building
     //    (and brings central Kreuz-Kiez empty lots into view from the NW starter focus).
@@ -749,6 +787,8 @@ export async function runMobileViewportCheck(
       stage4Metrics.clipped.length === 0 &&
       stage4Metrics.minRow2BtnW >= 32 &&
       stage4Metrics.unlabeledCount === 0 &&
+      mobileInspectorOverflow.scrollW <= mobileInspectorOverflow.innerW + 1 &&
+      mobileInspectorOverflow.inlineDescCount >= 1 &&
       headerClearsBeacon &&
       consoleErrors.length === 0 &&
       pageErrors.length === 0 &&
@@ -766,6 +806,7 @@ export async function runMobileViewportCheck(
           touchSelectedNeutral,
           playMetrics,
           stage4Metrics,
+          mobileInspectorOverflow,
           consoleErrors: consoleErrors.length,
           pageErrors: pageErrors.length,
           httpErrors: httpErrors.length,

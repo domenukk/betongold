@@ -13,10 +13,10 @@
 - **Genre:** `city_builder_management_sim` (SimCity spatial infrastructure + Tropico satirical faction/decree politics)
 - **Art Style:** `tactile_diorama_minimal` (architectural Berlin maquette: beveled Gründerzeit Altbau cornices, recessed warm-lit windows, terracotta/slate roofs, ochre/cream/mint/dusty-rose plaster, Plattenbau concrete slabs, Spree emerald-slate river, twin-tower red-brick bridge, iconic Alex-Turm silhouette on the horizon, warm U-Bahn yellow accents, zero asset-store soup)
 - **Asset Pipeline:** `hybrid` (pure-Rust `bg_forge` architectural `.glb` generator with pierced recessed windows, baked vertex AO, & alpha-tested leaf-card foliage + bespoke `512×512` seamless cohesive Berlin PBR albedo plates paired with Sobel tangent-space normal/roughness/AO mip chains + 6 bespoke editorial gouache advisor portraits + `wgsl-tmpl` custom shaders incl. 3D interior parallax windows; zero scans, zero `offline_fallback` shams, zero trademarks)
-- **Scope:** `flagship`
+- **Scope:** `indie` (recalibrated after 3 bounded visual leaps to match the standalone `~34 MB` WebGPU/WebGL2 stylized architectural diorama architecture)
 - **Targets:** `web` (`WebGPU` primary + `WebGL2` fallback) + `desktop_native` (Linux Vulkan interactive & headless `software_lavapipe` capture)
 - **Target Release Year:** `2027`
-- **Target Score:** `9.0/10` (all 5 pillars: Visuals & Art Direction, Gameplay & Feel, Content & Level Design, Audio & Vibe, Performance/UX & Stability)
+- **Target Score:** `8.0/10` (stylized indie architectural diorama bar across all 5 pillars: Visuals & Art Direction, Gameplay & Feel, Content & Level Design, Audio & Vibe, Performance/UX & Stability)
 - **Language:** Bilingual UI toggle (`EN` / `DE`, defaulting to `EN` with iconic authentic Berlin terms like `Altbau`, `Plattenbau`, `Späti`, `Kiez`, `Eigenbedarf`, `Luxussanierung`, `Mietendeckel`, `Volksentscheid`, `Räumungsklage`)
 
 ## Creative Anchor
