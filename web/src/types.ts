@@ -192,7 +192,7 @@ export type AudioCue =
 
 export type SimSpeed = 0 | 1 | 2 | 3;
 
-export type ModalId = "senate" | "court" | "dilemma" | "auction" | "menu" | "trophies";
+export type ModalId = "senate" | "court" | "dilemma" | "auction" | "pivot" | "menu" | "trophies";
 
 export type SenateTabId = "grants" | "decrees" | "empire";
 
@@ -205,6 +205,14 @@ export type JudgeQuirk =
   | "cargo_bike_activist";
 
 export type RunMutator = "none" | "mietendeckel" | "zinsschock" | "rival_blitz";
+
+export type BoardroomPivotId =
+  | "jersey_briefkasten"
+  | "esg_greenwashing"
+  | "eigenbedarf_kanzlei"
+  | "airbnb_schattenflotte"
+  | "kiez_maezen"
+  | "beton_syndikat";
 
 export type SimCommand =
   | {
@@ -273,7 +281,8 @@ export type SimCommand =
   | { readonly cmd: "annex_reserve" }
   | { readonly cmd: "build_east_bridge" }
   | { readonly cmd: "claim_city_charter" }
-  | { readonly cmd: "expand_to_borough"; readonly scenario: ScenarioId };
+  | { readonly cmd: "expand_to_borough"; readonly scenario: ScenarioId }
+  | { readonly cmd: "select_boardroom_pivot"; readonly pivot: BoardroomPivotId };
 
 export interface LandmarkReserveSnapshot {
   readonly annexed: boolean;
@@ -286,6 +295,8 @@ export interface LandmarkReserveSnapshot {
   readonly mutator?: RunMutator;
   readonly boroughs_conquered_mask?: number;
   readonly empire_tier?: number;
+  readonly pivots_mask?: number;
+  readonly pending_pivots?: readonly (BoardroomPivotId | null)[];
 }
 
 export interface AuctionSnapshot {

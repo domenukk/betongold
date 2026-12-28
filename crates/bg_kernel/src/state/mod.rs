@@ -726,6 +726,7 @@ impl SimState {
         {
             self.step_quarterly_settlement(sync_agents);
         }
+        self.maybe_roll_annual_boardroom_pivot(false);
 
         self.advance_progression();
         self.evaluate_end_conditions();
@@ -771,6 +772,12 @@ impl SimState {
         } else {
             self.difficulty.referendum_mult() * tier_ref
         };
+        let vac_scandal_per = if self.has_pivot(crate::ids::BoardroomPivotId::AirbnbSchattenflotte)
+        {
+            4.5
+        } else {
+            2.5
+        };
         let microlofts_count = self.count_player_microlofts();
         self.politics.step_month(PoliticsMonthInput {
             archetype: self.archetype,
@@ -782,28 +789,19 @@ impl SimState {
             active_protest_count: self.active_protest_count,
             creative_venue_count: creative_count,
             vacation_scandal_delta: u32_to_f32(vacation_count)
-                .mul_add(2.5, u32_to_f32(microlofts_count) * 2.0),
+                .mul_add(vac_scandal_per, u32_to_f32(microlofts_count) * 2.0),
             referendum_mult: ref_mult,
             kiez_creatives_drain: kiez_fx.creatives_drain,
             kiez_investors_delta: kiez_fx.investors_delta,
             has_oma_erna: has_oma,
         });
-    }
-
-    fn step_quarterly_settlement(&mut self, sync_agents: bool) {
-        if self.unlock_stage >= 4 {
-            let grundsteuer = self.compute_quarterly_grundsteuer();
-            if grundsteuer > 0 {
-                self.cash_eur = self.cash_eur.saturating_sub(grundsteuer);
-                if sync_agents && grundsteuer >= 1_500 {
-                    let r = tile_center_world(RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, 2, 2);
-                    self.emit_popup(r.x, 7.2, r.z, &format!("STEUER -€{grundsteuer}"), "expense");
-                    self.push_toast("grundsteuer_paid", -grundsteuer, ToastSeverity::Info);
-                }
+        if self.has_pivot(crate::ids::BoardroomPivotId::EigenbedarfKanzlei) {
+            let ten = self.politics.approval(FactionId::Tenants);
+            if ten > 50.0 {
+                self.politics
+                    .adjust_approval(FactionId::Tenants, 50.0 - ten);
             }
         }
-        self.apply_quarterly_holding_dividends(sync_agents);
-        self.apply_quarterly_bankruptcy_and_margin_teeth(sync_agents);
     }
 
     fn step_disasters(&mut self, month_num: u32) {
@@ -912,12 +910,14 @@ impl SimState {
     }
 
     fn pick_normal_residential_id(&mut self) -> Option<BuildingId> {
+        let kiez_maezen = self.has_pivot(crate::ids::BoardroomPivotId::KiezMaezen);
         let mut candidates = Vec::new();
         for bldg in &self.grid.buildings {
             if bldg.kind.is_residential()
                 && bldg.owner == BuildingOwner::Player
                 && bldg.kind != BuildingKind::MegaTower
                 && !bldg.has_oma_erna
+                && !(kiez_maezen && bldg.tenant_group == crate::ids::TenantGroup::Locals)
                 && bldg.condition == BuildingCondition::Normal
             {
                 candidates.push(bldg.id);
@@ -1073,6 +1073,7 @@ impl SimState {
             monthly_interest_eur: self.monthly_interest_eur,
             mutator: self.planner.mutator,
             boroughs_conquered_mask: self.planner.boroughs_conquered_mask,
+            pivots_mask: self.planner.pivots_mask,
         }
     }
 

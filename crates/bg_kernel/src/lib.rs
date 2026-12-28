@@ -56,11 +56,11 @@ pub use history::{
 };
 pub use ids::{
     AdvisorId, AgentKind, Archetype, AudioCue, BANKRUPTCY_QUARTERS_LIMIT, BANKRUPTCY_THRESHOLD_EUR,
-    BUILDING_SPECS, BuildingCondition, BuildingId, BuildingKind, BuildingOwner, BuildingSpec,
-    COPING_Y_M, COURTYARD_SPEC_SWITCH_COST_EUR, CameraMode, CourtAppealAction, CourtyardSpec,
-    DEFAULT_MAINTENANCE_PCT, Difficulty, DisasterKind, FactionId, Footprint, GRID_SIZE,
-    GRID_SIZE_U8, GROUND_Y_M, GamePhase, HEIZWERK_CAPACITY_UNITS, HEIZWERK_RADIUS, HERO_BRIDGE_X,
-    HeatmapMode, KiezId, KiezIdentity, LightingMood, MAX_MAINTENANCE_PCT,
+    BUILDING_SPECS, BoardroomPivotId, BuildingCondition, BuildingId, BuildingKind, BuildingOwner,
+    BuildingSpec, COPING_Y_M, COURTYARD_SPEC_SWITCH_COST_EUR, CameraMode, CourtAppealAction,
+    CourtyardSpec, DEFAULT_MAINTENANCE_PCT, Difficulty, DisasterKind, FactionId, Footprint,
+    GRID_SIZE, GRID_SIZE_U8, GROUND_Y_M, GamePhase, HEIZWERK_CAPACITY_UNITS, HEIZWERK_RADIUS,
+    HERO_BRIDGE_X, HeatmapMode, KiezId, KiezIdentity, LightingMood, MAX_MAINTENANCE_PCT,
     MEGA_TOWER_NET_WORTH_UNLOCK, MIN_MAINTENANCE_PCT, MONTHS_PER_QUARTER, MONTHS_PER_YEAR,
     MarketPhase, OFFSHORE_TARGET_EUR, OMA_ERNA_RENT_EUR_SQM, ProtestMethod, RATHAUS_ORIGIN_X,
     RATHAUS_ORIGIN_Z, REFERENDUM_COOLDOWN_MONTHS, REFERENDUM_COUNTDOWN_MONTHS,

@@ -4,14 +4,22 @@
 import { scenarioDisplayName } from "./hud_depth.js";
 import { escapeHtml } from "./i18n.js";
 import {
+  svgBank,
   svgBolt,
+  svgClose,
+  svgCrane,
   svgCrown,
+  svgGavel,
+  svgHouseMini,
+  svgLeaf,
   svgSection,
   svgSparkle,
+  svgSuitcase,
   svgTopHat,
 } from "./icons_v2.js";
 import {
   SCENARIO_ORDER,
+  type BoardroomPivotId,
   type HudSnapshot,
   type Locale,
   type RunMutator,
@@ -184,4 +192,132 @@ export function renderNewspaperExpandBtnHtml(snap: HudSnapshot, locale: Locale):
       ? de ? `Berlin-Kaiser (3/3) · ${nextName} →` : `Berlin Emperor (3/3) · ${nextName} →`
       : de ? `Weiter nach ${nextName} (${count}/3) →` : `Expand to ${nextName} (${count}/3) →`;
   return `<button type="button" class="btn-primary" data-action="expand-borough" data-scenario="${nextSc}">${escapeHtml(lbl)}</button>`;
+}
+
+interface PivotMeta {
+  readonly bit: number;
+  readonly nameEn: string;
+  readonly nameDe: string;
+  readonly upEn: string;
+  readonly upDe: string;
+  readonly downEn: string;
+  readonly downDe: string;
+  readonly icon: () => string;
+}
+
+const PIVOT_META: Readonly<Record<BoardroomPivotId, PivotMeta>> = {
+  jersey_briefkasten: {
+    bit: 1,
+    nameEn: "Jersey Mailbox GmbH",
+    nameDe: "Jersey Briefkasten GmbH",
+    upEn: "−50% loan interest · +€40k credit cap",
+    upDe: "−50 % Kreditzinsen · +40k € Limit",
+    downEn: "+50% Scandal from Senate grants",
+    downDe: "+50 % Skandal bei Senats-Zuschüssen",
+    icon: () => svgBank(),
+  },
+  esg_greenwashing: {
+    bit: 2,
+    nameEn: "ESG Greenwashing Fund",
+    nameDe: "ESG Greenwashing-Fonds",
+    upEn: "+€650/mo per Park & Garden courtyard",
+    upDe: "+650 €/Mo pro Park & Garten-Hof",
+    downEn: "Shark/Ultra rent adds +3 extra unrest",
+    downDe: "Haifisch/Ultra +3 Extra-Unruhe",
+    icon: () => svgLeaf(),
+  },
+  eigenbedarf_kanzlei: {
+    bit: 4,
+    nameEn: "Eigenbedarf Law Firm",
+    nameDe: "Eigenbedarf-Kanzlei",
+    upEn: "+15% Court win odds · −40% legal fees",
+    upDe: "+15 % Gerichtschance · −40 % Kosten",
+    downEn: "Tenants' Union capped at 50%",
+    downDe: "Mieterverein dauerhaft max. 50 %",
+    icon: () => svgGavel(false),
+  },
+  airbnb_schattenflotte: {
+    bit: 8,
+    nameEn: "Shadow Airbnb Fleet",
+    nameDe: "Airbnb-Schattenflotte",
+    upEn: "+30% extra tourist rental income",
+    upDe: "+30 % höhere Touristen-Einnahmen",
+    downEn: "+2% extra monthly Scandal per Airbnb",
+    downDe: "+2 % Extra-Skandal/Mo pro Ferienwohnung",
+    icon: () => svgSuitcase(),
+  },
+  kiez_maezen: {
+    bit: 16,
+    nameEn: "Kiez Benefactor",
+    nameDe: "Kiez-Mäzen",
+    upEn: "Locals pay +25% rent & never squat",
+    upDe: "Kiez-Mieter zahlen +25 % & besetzen nie",
+    downEn: "Tech tenants pay −25% rent",
+    downDe: "Tech-Mieter zahlen −25 % Miete",
+    icon: () => svgHouseMini(),
+  },
+  beton_syndikat: {
+    bit: 32,
+    nameEn: "Concrete Syndicate",
+    nameDe: "Beton-Syndikat",
+    upEn: "−30% Merge & Renovate costs",
+    upDe: "−30 % Fusions- & Sanierungskosten",
+    downEn: "+20% steeper quarterly property tax",
+    downDe: "+20 % höhere Grundsteuer pro Quartal",
+    icon: () => svgCrane(),
+  },
+};
+
+export function renderBoardroomPivotModalHtml(
+  pending: readonly (BoardroomPivotId | null)[],
+  year: number,
+  locale: Locale,
+): string {
+  const de = locale === "de";
+  const choices = pending
+    .filter((p): p is BoardroomPivotId => p !== null)
+    .map((id) => {
+      const m = PIVOT_META[id];
+      return `
+        <button type="button" class="court-choice" data-action="select-pivot" data-pivot="${id}">
+          <div class="court-choice-head">
+            <div class="court-choice-title-wrap">
+              <span class="court-role-chip is-legal">${m.icon()}</span>
+              <span class="court-choice-title">${escapeHtml(de ? m.nameDe : m.nameEn)}</span>
+            </div>
+          </div>
+          <div class="court-choice-meta">
+            <span class="meta-good">${escapeHtml(de ? m.upDe : m.upEn)}</span>
+            <span class="meta-danger">${escapeHtml(de ? m.downDe : m.downEn)}</span>
+          </div>
+        </button>`;
+    })
+    .join("");
+  return `
+    <div class="modal-sheet modal-court ui-interactive">
+      <div class="modal-header">
+        <div class="modal-title-line">
+          <h2 class="modal-title">${svgCrown()} ${escapeHtml(de ? `Jahres-Strategie · Jahr ${year}` : `Boardroom Pivot · Year ${year}`)}</h2>
+        </div>
+        <button type="button" class="btn-close-ico" data-action="close-modal" aria-label="${escapeHtml(de ? "Schließen" : "Close")}">${svgClose()}</button>
+      </div>
+      <div class="modal-body">
+        <p class="court-stakes">${escapeHtml(de ? "Wähle ein dauerhaftes Geschäftsmodell für diesen Durchlauf (Vorteil & Risiko):" : "Pick one permanent run-defining business model (upside & real trade-off):")}</p>
+        <div class="court-list">${choices}</div>
+      </div>
+    </div>`;
+}
+
+export function renderActivePivotsStripHtml(mask: number, locale: Locale): string {
+  if (mask === 0) return "";
+  const de = locale === "de";
+  const items = (Object.keys(PIVOT_META) as BoardroomPivotId[])
+    .filter((id) => (mask & PIVOT_META[id].bit) !== 0)
+    .map((id) => {
+      const m = PIVOT_META[id];
+      const tip = de ? `${m.upDe} · ${m.downDe}` : `${m.upEn} · ${m.downEn}`;
+      return `<span class="chip-num chip-ico is-gold" title="${escapeHtml(tip)}">${m.icon()}<span>${escapeHtml(de ? m.nameDe : m.nameEn)}</span></span>`;
+    })
+    .join("");
+  return `<div class="empire-card"><div class="empire-card-head"><strong>${escapeHtml(de ? "Aktive Geschäftsmodelle" : "Active Boardroom Pivots")}</strong></div><div class="policy-chips">${items}</div></div>`;
 }

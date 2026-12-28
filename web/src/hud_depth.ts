@@ -989,6 +989,7 @@ export function computeSenateModalKey(
     snap.reserve?.annexed === true ? 1 : 0,
     snap.reserve?.east_bridge_built === true ? 1 : 0,
     snap.reserve?.city_charter_active === true ? 1 : 0,
+    snap.reserve?.pivots_mask ?? 0,
     snap.factions
       .map((f) => `${Math.round(f.approval_pct)}:${f.lobby_cooldown_months ?? 0}:${f.lobby_cost_eur ?? 0}`)
       .join(","),
@@ -1000,6 +1001,7 @@ export interface SuppressedModalState {
   courtId: number | null;
   dilemmaId: string | null;
   auctionId: number | null;
+  pivotSig: string | null;
 }
 
 /** Reconciles modal auto-open / auto-close when a new HudSnapshot arrives. */
@@ -1025,6 +1027,17 @@ export function reconcileAutoModal(
     if (target === "court") target = null;
   }
   if (snap.phase === "playing" || snap.phase === "endless") {
+    const pList = (snap.reserve?.pending_pivots ?? []).filter((p): p is NonNullable<typeof p> => p !== null);
+    const pSig = pList.join(",");
+    const prevPSig = (prev?.reserve?.pending_pivots ?? []).filter((p): p is NonNullable<typeof p> => p !== null).join(",");
+    if (pList.length > 0) {
+      if (prevPSig !== pSig && suppressed.pivotSig !== pSig && target !== "court") {
+        target = "pivot";
+      }
+    } else {
+      suppressed.pivotSig = null;
+      if (target === "pivot") target = null;
+    }
     if (snap.active_dilemma !== null) {
       const id = snap.active_dilemma.id;
       if (prev?.active_dilemma?.id !== id && suppressed.dilemmaId !== id && target !== "court") {

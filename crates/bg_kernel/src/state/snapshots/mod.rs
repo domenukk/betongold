@@ -260,6 +260,11 @@ pub enum SimCommand {
         /// Target Berlin district scenario.
         scenario: ScenarioId,
     },
+    /// Locks in one of the 3 offered annual *Geschäftsmodell* (Boardroom Pivot) strategies.
+    SelectBoardroomPivot {
+        /// Selected permanent build-defining pivot.
+        pivot: crate::ids::BoardroomPivotId,
+    },
 }
 
 /// Lightweight 3D diorama VFX event emitted by the kernel for `bg_render`.
@@ -1094,6 +1099,12 @@ pub struct CityPlannerState {
     /// Multi-district empire tier (`0` = first borough, `+1` on each borough expansion).
     #[serde(default)]
     pub empire_tier: u8,
+    /// Bitmask of active permanent [`crate::ids::BoardroomPivotId`] run strategies.
+    #[serde(default)]
+    pub pivots_mask: u8,
+    /// Pending 3-card annual Boardroom Pivot draft awaiting player selection (all `None` when closed).
+    #[serde(default)]
+    pub pending_pivots: [Option<crate::ids::BoardroomPivotId>; 3],
 }
 
 /// Status and Senate requirements for the southern landmark reserve and Act IV City Planner projects.
@@ -1126,6 +1137,12 @@ pub struct LandmarkReserveSnapshot {
     /// Multi-district empire tier (`0` = 1st borough).
     #[serde(default)]
     pub empire_tier: u8,
+    /// Bitmask of active permanent Boardroom Pivots (`0..=63`).
+    #[serde(default)]
+    pub pivots_mask: u8,
+    /// Pending 3-card annual Boardroom Pivot choices (`None` slots when no draft is active).
+    #[serde(default)]
+    pub pending_pivots: [Option<crate::ids::BoardroomPivotId>; 3],
 }
 
 /// Cumulative run-scoped statistics surfaced inside [`HudSnapshot`].

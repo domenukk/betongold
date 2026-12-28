@@ -585,3 +585,46 @@ impl RunMutator {
         Self::RivalBlitz,
     ];
 }
+
+/// Permanent annual roguelite *Geschäftsmodell* (Boardroom Pivot) drafted at Year 1/2/3 end.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BoardroomPivotId {
+    /// `-50%` bank interest & `+€40k` credit cap, but `+50%` Scandal from Senate grants.
+    JerseyBriefkasten,
+    /// Parks & Garden courtyards pay `+€650/mo` green subsidy, but `Shark`/`Ultra` adds `+3` unrest.
+    EsgGreenwashing,
+    /// Eviction Court `+15%` win odds & `-40%` cost, but Tenants' Union capped at `50%`.
+    EigenbedarfKanzlei,
+    /// Vacation rentals earn `+30%` more rent, but add `+2%` extra Scandal/mo each.
+    AirbnbSchattenflotte,
+    /// `Locals` pay `+25%` rent and never squat, but `Tech` tenants pay `-25%`.
+    KiezMaezen,
+    /// Merges & `Luxussanierung` cost `-30%`, but quarterly *Grundsteuer* rises `+20%`.
+    BetonSyndikat,
+}
+
+impl BoardroomPivotId {
+    /// Canonical list of all 6 Boardroom Pivots.
+    pub const ALL: [Self; 6] = [
+        Self::JerseyBriefkasten,
+        Self::EsgGreenwashing,
+        Self::EigenbedarfKanzlei,
+        Self::AirbnbSchattenflotte,
+        Self::KiezMaezen,
+        Self::BetonSyndikat,
+    ];
+
+    /// Bitmask bit (`1 << idx`) stored in `CityPlannerState::pivots_mask`.
+    #[must_use]
+    pub const fn mask_bit(self) -> u8 {
+        match self {
+            Self::JerseyBriefkasten => 1 << 0,
+            Self::EsgGreenwashing => 1 << 1,
+            Self::EigenbedarfKanzlei => 1 << 2,
+            Self::AirbnbSchattenflotte => 1 << 3,
+            Self::KiezMaezen => 1 << 4,
+            Self::BetonSyndikat => 1 << 5,
+        }
+    }
+}

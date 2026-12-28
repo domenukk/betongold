@@ -167,6 +167,19 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
         ? Math.max(0, Math.round(r["boroughs_conquered_mask"]))
         : 0,
       empire_tier: isFiniteNumber(r["empire_tier"]) ? Math.max(0, Math.round(r["empire_tier"])) : 0,
+      pivots_mask: isFiniteNumber(r["pivots_mask"]) ? Math.max(0, Math.round(r["pivots_mask"])) : 0,
+      pending_pivots: Array.isArray(r["pending_pivots"])
+        ? r["pending_pivots"].map((p: unknown) =>
+            p === "jersey_briefkasten" ||
+            p === "esg_greenwashing" ||
+            p === "eigenbedarf_kanzlei" ||
+            p === "airbnb_schattenflotte" ||
+            p === "kiez_maezen" ||
+            p === "beton_syndikat"
+              ? p
+              : null,
+          )
+        : [null, null, null],
     };
   } else {
     parsed["reserve"] = {
@@ -180,6 +193,8 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
       mutator: "none",
       boroughs_conquered_mask: 0,
       empire_tier: 0,
+      pivots_mask: 0,
+      pending_pivots: [null, null, null],
     };
   }
 

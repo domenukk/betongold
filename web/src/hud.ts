@@ -1,4 +1,5 @@
 import { renderTrophyModalHtml } from "./achievements.js";
+import { renderBoardroomPivotModalHtml } from "./empire_ui.js";
 import { bindHudDomEvents, dispatchHudAction } from "./hud_actions.js";
 import {
   computeInspectorKey,
@@ -148,7 +149,7 @@ export class HudController {
   private activeSlot: 1 | 2 | 3 | null;
   private activeModal: ModalId | null = null; private senateTab: SenateTabId = "grants";
   private buildTrayOpen = false; private curtainActive = true;
-  private readonly suppressed: SuppressedModalState = { courtId: null, dilemmaId: null, auctionId: null };
+  private readonly suppressed: SuppressedModalState = { courtId: null, dilemmaId: null, auctionId: null, pivotSig: null };
   private dismissedBanterId: number | null = null; private banterShownId: number | null = null;
   private banterExpiresAt = 0; private draggingSlider = false;
   private pendingFocusBuildingId: number | null = null; private hasOverlaySync = false;
@@ -291,28 +292,17 @@ export class HudController {
 
   public setCleanHud(enabled: boolean): void {
     if (this.cleanHud === enabled) return;
-    this.cleanHud = enabled;
-    this.applyCleanHudClass();
-    this.onboarding.setCleanHud(enabled);
-    if (enabled) {
-      this.overlays.clearAll();
-    }
+    this.cleanHud = enabled; this.applyCleanHudClass(); this.onboarding.setCleanHud(enabled);
+    if (enabled) this.overlays.clearAll();
   }
-
   public setAudioDisplay(volumes: AudioVolumes, muted: boolean): void {
-    this.volumes = { ...volumes };
-    this.muted = muted;
-    this.lastTopKey = "";
-    if (this.lastSnapshot !== null) {
-      this.renderTopBar(this.lastSnapshot);
-    }
+    this.volumes = { ...volumes }; this.muted = muted; this.lastTopKey = "";
+    if (this.lastSnapshot !== null) this.renderTopBar(this.lastSnapshot);
   }
-
   public setCurtainProgress(pct: number, status: string, note = ""): void {
     const clamped = Math.max(0, Math.min(100, pct));
     this.curtainFillEl.style.width = `${clamped.toFixed(1)}%`;
-    this.curtainStatusEl.textContent = status;
-    this.curtainNoteEl.textContent = note;
+    this.curtainStatusEl.textContent = status; this.curtainNoteEl.textContent = note;
   }
 
   public dismissCurtain(): void {
@@ -372,6 +362,7 @@ export class HudController {
       if (this.activeModal === "court" && this.lastSnapshot?.active_court != null) this.suppressed.courtId = this.lastSnapshot.active_court.building_id;
       if (this.activeModal === "dilemma" && this.lastSnapshot?.active_dilemma != null) this.suppressed.dilemmaId = this.lastSnapshot.active_dilemma.id;
       if (this.activeModal === "auction" && this.lastSnapshot?.active_auction != null) this.suppressed.auctionId = this.lastSnapshot.active_auction.id;
+      if (this.activeModal === "pivot" && this.lastSnapshot?.reserve?.pending_pivots != null) this.suppressed.pivotSig = this.lastSnapshot.reserve.pending_pivots.filter((p): p is NonNullable<typeof p> => p !== null).join(",");
     }
     if (this.activeModal === modal) {
       return;
@@ -1024,6 +1015,12 @@ export class HudController {
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
       this.modalHostEl.innerHTML = renderAuctionModalHtml(a, snap.cash_eur, this.locale);
+    } else if (modal === "pivot" && snap !== null) {
+      const pending = snap.reserve?.pending_pivots ?? [];
+      const key = `pivot|${this.locale}|${snap.year}|${pending.join(",")}`;
+      if (key === this.lastModalKey) return;
+      this.lastModalKey = key;
+      this.modalHostEl.innerHTML = renderBoardroomPivotModalHtml(pending, snap.year, this.locale);
     } else if (modal === "trophies") {
       const lm = this.onboarding.getLifetimeMask(); const rm = this.onboarding.getRunMask();
       const tab = this.onboarding.getTrophyTab(); const rs = snap?.run_stats ?? null;

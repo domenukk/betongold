@@ -65,6 +65,7 @@ impl SimState {
             self.planner.mutator as u8,
             self.planner.boroughs_conquered_mask,
             self.planner.empire_tier,
+            self.planner.pivots_mask,
         ]);
         h.update(&self.achievements.loan_months_held.to_le_bytes());
         h.update(&self.loan_balance_eur.to_le_bytes());

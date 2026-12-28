@@ -198,6 +198,7 @@ impl SimState {
                 Ok(())
             }
             SimCommand::ExpandToBorough { scenario } => self.cmd_expand_to_borough(*scenario),
+            SimCommand::SelectBoardroomPivot { pivot } => self.cmd_select_boardroom_pivot(*pivot),
             _ => Err(SimError::InvalidCommand("unhandled_command")),
         }
     }
@@ -671,6 +672,11 @@ impl SimState {
             self.month_number(),
             self.grid.count_player_creative_venues(),
         )?;
+        if self.has_pivot(crate::ids::BoardroomPivotId::JerseyBriefkasten) {
+            let extra_scandal = (self.politics.scandal_pct - scandal_before).max(0.0) * 0.5;
+            self.politics.scandal_pct =
+                (self.politics.scandal_pct + extra_scandal).clamp(0.0, 100.0);
+        }
         let payout = scale_bps(outcome.payout_eur, self.difficulty.subsidy_bps());
         let audited = scandal_before >= 52.0 && (self.rng.next_u32() % 100) < 35;
         let rathaus = tile_center_world(RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, 2, 2);
@@ -784,7 +790,7 @@ impl SimState {
         );
         let condition_pct = bldg.condition_pct;
         let quirk = judge_quirk_for_case(self.seed, id, self.elapsed_months);
-        let case = build_court_case(
+        let mut case = build_court_case(
             &label,
             CourtCaseInput {
                 building_id: id,
@@ -796,6 +802,12 @@ impl SimState {
                 building_condition_pct: condition_pct,
             },
         );
+        if self.has_pivot(crate::ids::BoardroomPivotId::EigenbedarfKanzlei) {
+            for claim in &mut case.claims {
+                claim.win_pct = claim.win_pct.saturating_add(15).min(99);
+                claim.cost_eur = scale_bps(claim.cost_eur, 6_000);
+            }
+        }
         self.active_court = Some(case);
         self.push_audio(AudioCue::UiClick);
         self.bump_revision();
@@ -963,6 +975,12 @@ impl SimState {
         let flags = self.politics.decree_flags();
         let turbo = if flags.buerokratie_turbo { 1_500 } else { 0 };
         let denkmal = if flags.denkmalschutz_ex { 2_000 } else { 0 };
-        turbo + denkmal
+        let syndikat = if self.has_pivot(crate::ids::BoardroomPivotId::BetonSyndikat) {
+            3_000
+        } else {
+            0
+        };
+        let total = turbo + denkmal + syndikat;
+        if total > 6_000 { 6_000 } else { total }
     }
 }

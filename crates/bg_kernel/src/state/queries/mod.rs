@@ -604,6 +604,8 @@ impl SimState {
             mutator: self.planner.mutator,
             boroughs_conquered_mask: self.planner.boroughs_conquered_mask,
             empire_tier: self.planner.empire_tier,
+            pivots_mask: self.planner.pivots_mask,
+            pending_pivots: self.planner.pending_pivots,
         };
         snap.run_stats = RunStatsSnapshot {
             loans_taken: self.achievements.loans_taken,

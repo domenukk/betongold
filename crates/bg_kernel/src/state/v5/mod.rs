@@ -76,7 +76,16 @@ impl SimState {
         );
         let cfg = scenario_config(self.scenario);
         let scaled = scale_bps(base, cfg.renovate_cost_bps);
-        if scaled < 2_000 { 2_000 } else { scaled }
+        let after_pivot = if self.has_pivot(crate::ids::BoardroomPivotId::BetonSyndikat) {
+            scale_bps(scaled, 7_000)
+        } else {
+            scaled
+        };
+        if after_pivot < 2_000 {
+            2_000
+        } else {
+            after_pivot
+        }
     }
 
     /// Counts player-owned super-blocks using the `Microlofts` courtyard spec (`+2` scandal/mo each).
@@ -101,11 +110,17 @@ impl SimState {
     /// Emits `margin_call` toast + `banter_margin_call` quip when entering a margin call during play.
     pub(super) fn refresh_loan_metrics(&mut self) {
         let was_margin_call = self.margin_call_active;
-        self.loan_limit_eur = compute_loan_limit_for_phase(
+        let base_limit = compute_loan_limit_for_phase(
             self.economy.asset_value_eur,
             self.unlock_stage,
             self.market_phase,
         );
+        let jersey = self.has_pivot(crate::ids::BoardroomPivotId::JerseyBriefkasten);
+        self.loan_limit_eur = if jersey && self.unlock_stage >= 4 {
+            base_limit.saturating_add(40_000)
+        } else {
+            base_limit
+        };
         let margin_call = is_margin_call_active(self.loan_balance_eur, self.loan_limit_eur);
         let base_apr = effective_loan_apr_pct(
             self.market_phase,
@@ -116,8 +131,12 @@ impl SimState {
         } else {
             base_apr
         };
-        self.monthly_interest_eur =
-            compute_monthly_interest_eur(self.loan_balance_eur, self.loan_apr_pct);
+        let raw_interest = compute_monthly_interest_eur(self.loan_balance_eur, self.loan_apr_pct);
+        self.monthly_interest_eur = if jersey {
+            scale_bps(raw_interest, 5_000)
+        } else {
+            raw_interest
+        };
         let amort = compute_monthly_amortization_eur(self.loan_balance_eur);
         let debt_service = self.monthly_interest_eur.saturating_add(amort);
         self.monthly_debt_service_eur = debt_service;
@@ -666,6 +685,9 @@ impl SimState {
         }
         if matches!(self.planner.mutator, crate::ids::RunMutator::Zinsschock) {
             tax_bps = scale_bps(tax_bps, 13_500);
+        }
+        if self.has_pivot(crate::ids::BoardroomPivotId::BetonSyndikat) {
+            tax_bps = scale_bps(tax_bps, 12_000);
         }
         let raw_tax = scale_bps(self.economy.asset_value_eur, tax_bps);
         scale_bps(raw_tax, self.difficulty.upkeep_bps())

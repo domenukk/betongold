@@ -260,6 +260,7 @@ export const SATIRE_EN: SatireBundle = {
     east_bridge_built: "Spree-Brücke Ost is open! East-bank traffic and property values are surging.",
     city_charter: "Stadtentwicklungs-Charta passed! Municipal parks are yours to rezone — shape Berlin!",
     borough_expanded: "Welcome to your next Berlin borough! Fresh streets, fresh tenants, familiar war chest.",
+    boardroom_pivot: "New annual business model ratified! Investors are applauding furiously.",
     lobby_senate: "A tasteful party donation just unstuck your fax folder!",
     lobby_investors: "Champagne pitch landed! Investors love our ‘scarcity narrative.’",
     lobby_creatives: "Secret loft rave packed! Everybody forgot who raised their rent.",
@@ -324,6 +325,7 @@ export const SATIRE_EN: SatireBundle = {
     act_3: "Act III: Final showdown!",
     subsidy_audit_hit: "Grant audit clawback!",
     borough_expanded: "Expanded to next Berlin borough!",
+    boardroom_pivot_locked: "Boardroom strategy locked!",
   },
   extraHeadlines: {
     victory_offshore: {

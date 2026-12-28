@@ -559,6 +559,21 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       }
       break;
     }
+    case "select-pivot": {
+      const p = btn.dataset["pivot"];
+      if (
+        p === "jersey_briefkasten" ||
+        p === "esg_greenwashing" ||
+        p === "eigenbedarf_kanzlei" ||
+        p === "airbnb_schattenflotte" ||
+        p === "kiez_maezen" ||
+        p === "beton_syndikat"
+      ) {
+        ctx.openModal(null);
+        ctx.onCommand({ cmd: "select_boardroom_pivot", pivot: p });
+      }
+      break;
+    }
     case "lobby-faction": {
       const faction = btn.dataset["faction"];
       if (

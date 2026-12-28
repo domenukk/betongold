@@ -50,6 +50,24 @@ impl SimState {
         self.planner.boroughs_conquered_mask |= self.scenario.mask_bit();
     }
 
+    /// Executes quarterly property tax (*Grundsteuer*), multi-borough holding dividends / capital
+    /// calls, and late-game margin-call insolvency checks.
+    pub(super) fn step_quarterly_settlement(&mut self, sync_agents: bool) {
+        if self.unlock_stage >= 4 {
+            let grundsteuer = self.compute_quarterly_grundsteuer();
+            if grundsteuer > 0 {
+                self.cash_eur = self.cash_eur.saturating_sub(grundsteuer);
+                if sync_agents && grundsteuer >= 1_500 {
+                    let r = tile_center_world(RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, 2, 2);
+                    self.emit_popup(r.x, 7.2, r.z, &format!("STEUER -€{grundsteuer}"), "expense");
+                    self.push_toast("grundsteuer_paid", -grundsteuer, ToastSeverity::Info);
+                }
+            }
+        }
+        self.apply_quarterly_holding_dividends(sync_agents);
+        self.apply_quarterly_bankruptcy_and_margin_teeth(sync_agents);
+    }
+
     /// Applies quarterly subsidiary holding dividends (`+€4k/borough` in `Boom`/`Bubble`) or
     /// capital calls (`-€3k/borough` in `RateHike`/`Recession`) for conquered Berlin boroughs.
     pub(super) fn apply_quarterly_holding_dividends(&mut self, sync_agents: bool) {
@@ -148,10 +166,12 @@ impl SimState {
         next.achievements = achievements;
         next.planner.boroughs_conquered_mask = conquered;
         next.planner.empire_tier = next_tier;
+        next.planner.pivots_mask = self.planner.pivots_mask;
         next.apply_mutator_setup(mutator);
         // Skip Stage-1 tutorial friction on subsequent boroughs so experienced moguls start expanding right away!
         next.unlock_stage = 2;
         next.tutorial_step = 3;
+        next.maybe_roll_annual_boardroom_pivot(true);
         next.recompute_derived();
         let target = next.desired_crowd_target();
         next.agents.populate_for_target(&next.grid, target);
@@ -159,6 +179,88 @@ impl SimState {
         next.push_toast("borough_expanded", carry_cash, ToastSeverity::Success);
         next.push_audio(AudioCue::VictoryFanfare);
         *self = next;
+        Ok(())
+    }
+
+    /// Returns `true` when permanent Boardroom Pivot `pivot` is active on this run.
+    #[inline]
+    #[must_use]
+    pub const fn has_pivot(&self, pivot: crate::ids::BoardroomPivotId) -> bool {
+        (self.planner.pivots_mask & pivot.mask_bit()) != 0
+    }
+
+    /// Rolls 3 distinct unpicked annual *Geschäftsmodell* Boardroom Pivots at the end of Years
+    /// 1, 2, or 3 (or immediately on borough expansion when `force == true`).
+    pub(super) fn maybe_roll_annual_boardroom_pivot(&mut self, force: bool) {
+        if !matches!(self.phase, GamePhase::Playing | GamePhase::Endless) {
+            return;
+        }
+        if self.planner.pending_pivots.iter().any(Option::is_some) {
+            return;
+        }
+        if self.planner.pivots_mask.count_ones() >= 3 {
+            return;
+        }
+        if !force
+            && (self.sandbox
+                || self.unlock_stage < 3
+                || self.elapsed_months == 0
+                || !self.elapsed_months.is_multiple_of(12))
+        {
+            return;
+        }
+        let mut pool = Vec::with_capacity(6);
+        for p in crate::ids::BoardroomPivotId::ALL {
+            if !self.has_pivot(p) {
+                pool.push(p);
+            }
+        }
+        if pool.len() < 3 {
+            return;
+        }
+        let mut pivot_rng = crate::core::Xoshiro256PlusPlus::from_seed(
+            crate::core::derive_sub_seed(self.seed, "bg_pivot", u64::from(self.elapsed_months)),
+        );
+        let mut chosen = [None; 3];
+        for slot in &mut chosen {
+            let idx = pivot_rng.range_usize(0, pool.len() - 1);
+            *slot = Some(pool.swap_remove(idx));
+        }
+        self.planner.pending_pivots = chosen;
+        self.push_audio(AudioCue::DilemmaPop);
+    }
+
+    /// Permanently activates `pivot` from the currently open 3-card Boardroom Pivot draft.
+    pub(super) fn cmd_select_boardroom_pivot(
+        &mut self,
+        pivot: crate::ids::BoardroomPivotId,
+    ) -> Result<(), SimError> {
+        self.require_playable()?;
+        if !self.planner.pending_pivots.contains(&Some(pivot)) {
+            return Err(SimError::InvalidChoice);
+        }
+        self.planner.pivots_mask |= pivot.mask_bit();
+        self.planner.pending_pivots = [None; 3];
+        if pivot == crate::ids::BoardroomPivotId::EigenbedarfKanzlei {
+            let cur = self.politics.approval(crate::ids::FactionId::Tenants);
+            if cur > 50.0 {
+                self.politics
+                    .adjust_approval(crate::ids::FactionId::Tenants, 50.0 - cur);
+            }
+        }
+        let rathaus = tile_center_world(RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, 2, 2);
+        self.pending_vfx.push(super::SimVfxEvent::GoldBurst {
+            x: rathaus.x,
+            y: 6.0,
+            z: rathaus.z,
+            scale: 1.6,
+        });
+        self.emit_popup(rathaus.x, 7.4, rathaus.z, "STRATEGY LOCKED!", "hype");
+        self.push_audio(AudioCue::StampDecree);
+        self.emit_banter(AdvisorId::Hebel, "banter_boardroom_pivot", 0, "");
+        self.push_toast("boardroom_pivot_locked", 0, ToastSeverity::Success);
+        self.recompute_derived();
+        self.bump_revision();
         Ok(())
     }
 }

@@ -81,6 +81,8 @@ pub struct EconomyContext {
     pub mutator: crate::ids::RunMutator,
     /// Conquered Berlin boroughs bitmask (`bit 0=KreuzKiez, 1=MitteSpitze, 2=OstPlatte`).
     pub boroughs_conquered_mask: u8,
+    /// Active permanent [`crate::ids::BoardroomPivotId`] bitmask (`0..=63`).
+    pub pivots_mask: u8,
 }
 
 /// Aggregated district financial and social snapshot computed from the grid.
@@ -616,6 +618,13 @@ fn evaluate_buildings(
             {
                 acc.monthly_income = acc.monthly_income.saturating_add(500);
             }
+            // ESG Greenwashing-Fonds pivot pays +€650/mo per CityPark & Garden courtyard superblock.
+            if (ctx.pivots_mask & crate::ids::BoardroomPivotId::EsgGreenwashing.mask_bit()) != 0
+                && (bldg.kind == BuildingKind::CityPark
+                    || (bldg.kind.is_superblock() && bldg.courtyard_spec == CourtyardSpec::Garden))
+            {
+                acc.monthly_income = acc.monthly_income.saturating_add(650);
+            }
             acc.asset_value = acc
                 .asset_value
                 .saturating_add(compute_building_asset_value(bldg, footprint_hype));
@@ -771,12 +780,32 @@ fn compute_effective_rate_sqm(
         1.0
     };
     let group_mult = if is_player {
-        bldg.tenant_group.rent_mult()
+        let base_g = bldg.tenant_group.rent_mult();
+        if (ctx.pivots_mask & crate::ids::BoardroomPivotId::KiezMaezen.mask_bit()) != 0 {
+            match bldg.tenant_group {
+                TenantGroup::Locals => base_g * 1.25,
+                TenantGroup::Expats => base_g * 0.75,
+                TenantGroup::Creatives => base_g,
+            }
+        } else {
+            base_g
+        }
     } else {
         1.0
     };
     let furn_mult = if is_furnished { 1.15 } else { 1.0 };
-    let vac_mult = if bldg.vacation_rental { 1.55 } else { 1.0 };
+    let vac_mult = if bldg.vacation_rental {
+        if is_player
+            && (ctx.pivots_mask & crate::ids::BoardroomPivotId::AirbnbSchattenflotte.mask_bit())
+                != 0
+        {
+            1.55 * 1.30
+        } else {
+            1.55
+        }
+    } else {
+        1.0
+    };
     let miet_mult = if is_player && ctx.decrees.mietspiegel_frisieren {
         1.12
     } else {
@@ -929,8 +958,16 @@ fn compute_total_local_unrest(
     } else {
         0.0
     };
+    let esg_unrest = if is_player
+        && (ctx.pivots_mask & crate::ids::BoardroomPivotId::EsgGreenwashing.mask_bit()) != 0
+        && matches!(bldg.rent_tier, RentTier::Shark | RentTier::Ultra)
+    {
+        3.0
+    } else {
+        0.0
+    };
     let local_u = if bldg.vacation_rental {
-        (footprint_aura_unrest + 6.0 + noise_penalty).max(0.0)
+        (footprint_aura_unrest + 6.0 + noise_penalty + esg_unrest).max(0.0)
     } else {
         compute_residential_unrest(
             bldg,
@@ -939,6 +976,7 @@ fn compute_total_local_unrest(
             is_furnished,
             ctx.decrees,
         ) + noise_penalty
+            + esg_unrest
             - if ctx.has_oma_erna { 3.0 } else { 0.0 }
     };
     let prop_mult = if is_player && ctx.decrees.propaganda_litfass {

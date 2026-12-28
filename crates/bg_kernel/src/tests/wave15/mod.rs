@@ -1016,3 +1016,54 @@ fn wave24_gentrification_paradox_holding_dividends_and_court_bribe() {
         case.claims[1].win_pct
     );
 }
+
+#[test]
+fn wave25_annual_boardroom_pivot_draft_and_build_effects() {
+    let mut state = SimState::new_game(Archetype::RentShark, 2027);
+    state.unlock_stage = 4;
+    state.elapsed_months = 11;
+    state.step_fast_month(); // crosses Month 12 -> drafts 3 distinct pivots!
+    let offered: Vec<crate::BoardroomPivotId> = state
+        .planner
+        .pending_pivots
+        .iter()
+        .copied()
+        .flatten()
+        .collect();
+    assert_eq!(offered.len(), 3, "Year 1 must offer 3 Boardroom Pivots");
+    assert_ne!(offered[0], offered[1]);
+    assert_ne!(offered[1], offered[2]);
+
+    // Selecting one offered pivot locks it in and clears the pending draft.
+    state
+        .apply_command(SimCommand::SelectBoardroomPivot { pivot: offered[0] })
+        .unwrap();
+    assert!(state.has_pivot(offered[0]));
+    assert!(state.planner.pending_pivots.iter().all(Option::is_none));
+
+    // Verify JerseyBriefkasten boosts loan limit +€40k & halves monthly interest.
+    let mut j = SimState::new_sandbox(Archetype::RentShark, 2027);
+    j.loan_balance_eur = 20_000;
+    j.recompute_derived();
+    let lim_before = j.loan_limit_eur;
+    let int_before = j.monthly_interest_eur;
+    j.planner.pivots_mask |= crate::BoardroomPivotId::JerseyBriefkasten.mask_bit();
+    j.recompute_derived();
+    assert_eq!(j.loan_limit_eur, lim_before + 40_000);
+    assert!(j.monthly_interest_eur < int_before);
+
+    // Verify BetonSyndikat cuts renovate cost by 30% & raises Grundsteuer by 20%.
+    let mut b = SimState::new_sandbox(Archetype::RentShark, 2027);
+    let starter = b
+        .grid
+        .buildings
+        .iter()
+        .find(|x| x.owner == crate::BuildingOwner::Player && x.kind.is_residential())
+        .unwrap()
+        .clone();
+    let reno_before = b.renovate_cost(&starter);
+    let tax_before = b.compute_quarterly_grundsteuer();
+    b.planner.pivots_mask |= crate::BoardroomPivotId::BetonSyndikat.mask_bit();
+    assert!(b.renovate_cost(&starter) < reno_before);
+    assert!(b.compute_quarterly_grundsteuer() > tax_before);
+}
