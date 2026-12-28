@@ -557,6 +557,7 @@ fn build_textured_swatches(
                 base_color_texture: Some(triad.albedo.clone()),
                 normal_map_texture: Some(triad.normal.clone()),
                 metallic_roughness_texture: Some(triad.roughness.clone()),
+                occlusion_texture: Some(triad.roughness.clone()),
                 perceptual_roughness: 1.0,
                 metallic: 0.0,
                 uv_transform: Affine2::from_scale(Vec2::splat(tile)),
@@ -750,7 +751,7 @@ pub fn init_materials_and_meshes_system(
         &mut assets.standard,
         &horizon_plaster_tints,
         &hybrid.stucco,
-        2.6,
+        1.8,
     );
 
     let vfx_smoke_tiers = [

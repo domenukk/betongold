@@ -149,9 +149,25 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
       annexed: r["annexed"] === true,
       cost_eur: isFiniteNumber(r["cost_eur"]) ? Math.round(r["cost_eur"]) : 18_000,
       min_senate_pct: isFiniteNumber(r["min_senate_pct"]) ? r["min_senate_pct"] : 70,
+      east_bridge_built: r["east_bridge_built"] === true,
+      east_bridge_cost_eur: isFiniteNumber(r["east_bridge_cost_eur"])
+        ? Math.round(r["east_bridge_cost_eur"])
+        : 24_000,
+      city_charter_active: r["city_charter_active"] === true,
+      city_charter_cost_eur: isFiniteNumber(r["city_charter_cost_eur"])
+        ? Math.round(r["city_charter_cost_eur"])
+        : 45_000,
     };
   } else {
-    parsed["reserve"] = { annexed: false, cost_eur: 18_000, min_senate_pct: 70 };
+    parsed["reserve"] = {
+      annexed: false,
+      cost_eur: 18_000,
+      min_senate_pct: 70,
+      east_bridge_built: false,
+      east_bridge_cost_eur: 24_000,
+      city_charter_active: false,
+      city_charter_cost_eur: 45_000,
+    };
   }
 
   if (isRecord(parsed["selected"])) {

@@ -157,7 +157,8 @@ impl SimState {
         let spec = building_spec(kind);
         let check = self.grid.check_placement(kind, tile);
         let unlocked = is_building_unlocked_for_stage(kind, self.unlock_stage);
-        let affordable = self.cash_eur >= spec.cost_eur;
+        let build_cost = self.effective_build_cost_eur(kind);
+        let affordable = self.cash_eur >= build_cost;
         let reason = if !unlocked {
             "locked"
         } else if !check.valid {
@@ -184,7 +185,7 @@ impl SimState {
             w: spec.w,
             h: spec.h,
             valid: reason == "ok",
-            cost_eur: spec.cost_eur,
+            cost_eur: build_cost,
             upkeep_delta_eur: upkeep_delta,
             rent_delta_eur: est_rent,
             reason_code: String::from(reason),
@@ -596,6 +597,10 @@ impl SimState {
             annexed: self.reserve_annexed,
             cost_eur: self.reserve_annex_cost_eur(),
             min_senate_pct: 70.0,
+            east_bridge_built: self.planner.east_bridge_built,
+            east_bridge_cost_eur: self.east_bridge_cost_eur(),
+            city_charter_active: self.planner.city_charter_active,
+            city_charter_cost_eur: self.city_charter_cost_eur(),
         };
         snap.run_stats = RunStatsSnapshot {
             loans_taken: self.achievements.loans_taken,

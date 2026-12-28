@@ -210,7 +210,7 @@ fn win_eval(
         is_club,
     );
 
-    let unlit_interior = surf_col * room_ao * mix(0.028, 0.010, night_f);
+    let unlit_interior = surf_col * room_ao * mix(0.028, 0.010, night_f) * (0.25 + 0.75 * aa_detail);
     let lit_interior = surf_col * room_ao * light_col * (0.42 + lamp_glow) * room_lit;
 
     // Sheer pleated curtains along left/right edges or subtle Venetian blinds near top.

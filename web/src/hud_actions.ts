@@ -500,6 +500,16 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       flashSenateStamp(btn, "UMGEWIDMET");
       break;
     }
+    case "build-east-bridge": {
+      ctx.onCommand({ cmd: "build_east_bridge" });
+      flashSenateStamp(btn, "BRÜCKE OST");
+      break;
+    }
+    case "claim-city-charter": {
+      ctx.onCommand({ cmd: "claim_city_charter" });
+      flashSenateStamp(btn, "STADTPLANER");
+      break;
+    }
     case "lobby-faction": {
       const faction = btn.dataset["faction"];
       if (

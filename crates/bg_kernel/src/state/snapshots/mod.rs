@@ -247,6 +247,11 @@ pub enum SimCommand {
     },
     /// Irreversibly rezones and annexes the 56-tile protected southern landmark reserve (Stage 4+, `>= 70%` Senate).
     AnnexReserve,
+    /// Commissions the 3rd Spree bridge (*Spree-Brücke Ost*, `x = 17`, Stage 5+, `>= 65%` Senate).
+    BuildEastBridge,
+    /// Enacts the *Stadtentwicklungs-Charta* (Stage 6+ / Endless, `>= 75%` Senate): unlocks park
+    /// rezoning and `-35%` Road / U-Bahn civic planning costs.
+    ClaimCityCharter,
 }
 
 /// Lightweight 3D diorama VFX event emitted by the kernel for `bg_render`.
@@ -1063,7 +1068,18 @@ pub struct HudSnapshot {
     pub reserve: LandmarkReserveSnapshot,
 }
 
-/// Status and Senate rezoning requirements for the 56-tile southern landmark reserve.
+/// Act IV City Planner persistent civic masterplan flags.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CityPlannerState {
+    /// `true` once *Spree-Brücke Ost* (`x = 17`) has been commissioned.
+    #[serde(default)]
+    pub east_bridge_built: bool,
+    /// `true` once the Act IV *Stadtentwicklungs-Charta* (City Planner Charter) is active.
+    #[serde(default)]
+    pub city_charter_active: bool,
+}
+
+/// Status and Senate requirements for the southern landmark reserve and Act IV City Planner projects.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Serialize, Deserialize)]
 pub struct LandmarkReserveSnapshot {
     /// `true` once the protected landmark reserve has been rezoned into buildable `Land`.
@@ -1072,6 +1088,18 @@ pub struct LandmarkReserveSnapshot {
     pub cost_eur: i64,
     /// Minimum Berlin Senate approval percentage required (`70.0`).
     pub min_senate_pct: f32,
+    /// `true` once the 3rd Spree bridge (*Spree-Brücke Ost* at `x = 17`) is built.
+    #[serde(default)]
+    pub east_bridge_built: bool,
+    /// One-time EUR cost to build *Spree-Brücke Ost* (`Stage 5+`, `Senate >= 65%`).
+    #[serde(default)]
+    pub east_bridge_cost_eur: i64,
+    /// `true` once the *Stadtentwicklungs-Charta* (City Planner Charter) is active.
+    #[serde(default)]
+    pub city_charter_active: bool,
+    /// One-time EUR cost to claim the *Stadtentwicklungs-Charta* (`Stage 6+`, `Senate >= 75%`).
+    #[serde(default)]
+    pub city_charter_cost_eur: i64,
 }
 
 /// Cumulative run-scoped statistics surfaced inside [`HudSnapshot`].

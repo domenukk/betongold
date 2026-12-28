@@ -913,7 +913,7 @@ function renderLandmarkReserveRowHtml(snap: HudSnapshot, locale: Locale): string
        <span class="chip-num chip-ico is-good">${svgSparkle()}<span>${escapeHtml(de ? "+56 Plätze" : "+56 lots")}</span></span>
        <span class="policy-stat${needsSenate ? " is-warn" : ""}">${svgSenate()}<span>${escapeHtml(de ? `≥${res.min_senate_pct} %` : `≥${res.min_senate_pct}%`)}</span></span>
        <span class="policy-stat is-danger">${svgMegaphone(false)}<span>+12%</span></span>`;
-  return `
+  const reserveRow = `
     <div class="policy-row is-landmark-reserve${res.annexed ? " is-annexed" : disabled ? " is-dim" : ""}">
       <span class="policy-ico-badge" aria-hidden="true">${svgCrown()}</span>
       <div class="policy-info">
@@ -923,6 +923,53 @@ function renderLandmarkReserveRowHtml(snap: HudSnapshot, locale: Locale): string
       </div>
       <button type="button" class="${res.annexed ? "btn-secondary" : "btn-primary"} btn-policy" data-action="annex-reserve" ${disabled ? "disabled" : ""}>${escapeHtml(btnLabel)}</button>
     </div>`;
+
+  // Act IV City Planner Masterplan projects (Stage 5+ East Spree Bridge, Stage 6+/Endless City Charter).
+  const stage = snap.unlock_stage || 1;
+  let plannerRows = "";
+  if (stage >= 5) {
+    const built = res.east_bridge_built === true;
+    const cost = res.east_bridge_cost_eur ?? 24_000;
+    const needSen = senatePct + 0.01 < 65;
+    const dis = built || needSen || snap.cash_eur < cost;
+    const lbl = built
+      ? de ? "Eröffnet" : "Opened"
+      : needSen ? (de ? "Senat 65 %" : "Senate 65%") : (de ? "Bauen" : "Build");
+    plannerRows += `
+      <div class="policy-row is-landmark-reserve${built ? " is-annexed" : dis ? " is-dim" : ""}">
+        <span class="policy-ico-badge" aria-hidden="true">${ICONS.road()}</span>
+        <div class="policy-info">
+          <div class="policy-title">${escapeHtml(de ? "Spree-Brücke Ost (x=17)" : "East Spree Bridge")}</div>
+          <div class="policy-flavor">${escapeHtml(de ? "3. Spree-Querung verbindet das Ost-Viertel." : "3rd Spree crossing linking east avenues.")}</div>
+          <div class="policy-chips tabular">
+            ${built ? `<span class="chip-num is-good">${escapeHtml(de ? "Ost-Boulevard verbunden" : "East avenue linked")}</span>` : `<span class="policy-stat">${svgCoin()}<span>${escapeHtml(formatCompactEur(cost, locale))}</span></span><span class="chip-num chip-ico is-good">${svgSparkle()}<span>+6 Hype</span></span><span class="policy-stat${needSen ? " is-warn" : ""}">${svgSenate()}<span>≥65%</span></span>`}
+          </div>
+        </div>
+        <button type="button" class="${built ? "btn-secondary" : "btn-primary"} btn-policy" data-action="build-east-bridge" ${dis ? "disabled" : ""}>${escapeHtml(lbl)}</button>
+      </div>`;
+  }
+  if (stage >= 6 || snap.phase === "endless") {
+    const active = res.city_charter_active === true;
+    const cost = res.city_charter_cost_eur ?? 45_000;
+    const needSen = senatePct + 0.01 < 75;
+    const dis = active || needSen || snap.cash_eur < cost;
+    const lbl = active
+      ? de ? "Aktiv" : "Active"
+      : needSen ? (de ? "Senat 75 %" : "Senate 75%") : (de ? "Erlassen" : "Enact");
+    plannerRows += `
+      <div class="policy-row is-landmark-reserve${active ? " is-annexed" : dis ? " is-dim" : ""}">
+        <span class="policy-ico-badge" aria-hidden="true">${svgSenate()}</span>
+        <div class="policy-info">
+          <div class="policy-title">${escapeHtml(de ? "Stadtentwicklungs-Charta" : "City Planner Charter")}</div>
+          <div class="policy-flavor">${escapeHtml(de ? "Parks bebauen · −35 % Straße & U-Bahn." : "Build on city parks · −35% Road & U-Bahn.")}</div>
+          <div class="policy-chips tabular">
+            ${active ? `<span class="chip-num is-good">${escapeHtml(de ? "Stadtplaner-Vollmacht aktiv" : "Full City Planner active")}</span>` : `<span class="policy-stat">${svgCoin()}<span>${escapeHtml(formatCompactEur(cost, locale))}</span></span><span class="chip-num chip-ico is-good">${svgSparkle()}<span>−35% Infra</span></span><span class="policy-stat${needSen ? " is-warn" : ""}">${svgSenate()}<span>≥75%</span></span><span class="policy-stat is-danger">${svgMegaphone(false)}<span>+8%</span></span>`}
+          </div>
+        </div>
+        <button type="button" class="${active ? "btn-secondary" : "btn-primary"} btn-policy" data-action="claim-city-charter" ${dis ? "disabled" : ""}>${escapeHtml(lbl)}</button>
+      </div>`;
+  }
+  return `${reserveRow}${plannerRows}`;
 }
 
 export function renderNewspaperHtml(snap: HudSnapshot, locale: Locale): string {

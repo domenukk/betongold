@@ -987,6 +987,8 @@ export function computeSenateModalKey(
     snap.monthly_net_eur,
     Math.round(snap.scandal_pct),
     snap.reserve?.annexed === true ? 1 : 0,
+    snap.reserve?.east_bridge_built === true ? 1 : 0,
+    snap.reserve?.city_charter_active === true ? 1 : 0,
     snap.factions
       .map((f) => `${Math.round(f.approval_pct)}:${f.lobby_cooldown_months ?? 0}:${f.lobby_cost_eur ?? 0}`)
       .join(","),

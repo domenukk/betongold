@@ -173,4 +173,14 @@
   .persona-preset-pill .persona-xs { width: 24px; height: 24px; }
   .title-character-story { font-size: 10.5px; }
   .insp-listing-line { display: none; }
+  /* De-crowd mobile Row 2: Trophy, Icon Guide, and Mute already live inside the Menu drawer */
+  .top-controls .top-trophy-btn,
+  .top-controls .top-help-btn,
+  .top-controls [data-action="toggle-mute"] { display: none; }
+  .top-controls .speed-btn,
+  .top-controls .top-btn { min-width: 38px; width: 38px; }
+  .top-controls .speed-cycle-mobile { min-width: 46px; width: auto; padding: 0 8px; }
+  /* Hide bottom dock while mobile Inspector sheet is open so more of the 3D city stays visible */
+  #hud-root:has(#inspector-panel:not(.is-hidden)) #bottom-dock-wrap { display: none; }
+  #inspector-panel { bottom: 10px; max-height: calc(100vh - 104px); }
 }

@@ -899,6 +899,158 @@ impl SimState {
         Ok(())
     }
 
+    /// Computes the effective build cost in EUR, applying the `-35%` Road / U-Bahn civic discount
+    /// when the Act IV *Stadtentwicklungs-Charta* is active.
+    #[must_use]
+    pub const fn effective_build_cost_eur(&self, kind: BuildingKind) -> i64 {
+        let base = crate::ids::building_spec(kind).cost_eur;
+        if self.planner.city_charter_active
+            && matches!(kind, BuildingKind::Road | BuildingKind::UbahnStation)
+        {
+            scale_bps(base, 6_500)
+        } else {
+            base
+        }
+    }
+
+    /// Computes the one-time EUR fee to commission *Spree-Brücke Ost* (`x = 17`, `Stage 5+`).
+    #[must_use]
+    pub const fn east_bridge_cost_eur(&self) -> i64 {
+        let base = 24_000_i64;
+        if matches!(self.archetype, crate::ids::Archetype::SubsidyBaron) {
+            scale_bps(base, 7_500)
+        } else {
+            base
+        }
+    }
+
+    /// Computes the one-time EUR fee to enact *Stadtentwicklungs-Charta* (`Stage 6+` / `Endless`).
+    #[must_use]
+    pub const fn city_charter_cost_eur(&self) -> i64 {
+        let base = 45_000_i64;
+        if matches!(self.archetype, crate::ids::Archetype::SubsidyBaron) {
+            scale_bps(base, 7_500)
+        } else {
+            base
+        }
+    }
+
+    /// Commissions the 3rd Spree crossing (*Spree-Brücke Ost* at column `x = 17`, rows `9..=10`),
+    /// linking north-east and south-east avenues and lifting district hype (`Stage 5+`, `Senate >= 65%`).
+    pub(super) fn cmd_build_east_bridge(&mut self) -> Result<(), SimError> {
+        self.require_playable()?;
+        if self.unlock_stage < 5 {
+            return Err(SimError::InvalidCommand("east_bridge_requires_stage_5"));
+        }
+        if self.planner.east_bridge_built {
+            return Err(SimError::InvalidCommand("east_bridge_already_built"));
+        }
+        if self.politics.approval(FactionId::Senate) + 0.01 < 65.0 {
+            return Err(SimError::InvalidCommand("east_bridge_requires_senate_65"));
+        }
+        let cost = self.east_bridge_cost_eur();
+        if self.cash_eur < cost {
+            return Err(SimError::InsufficientFunds {
+                required_eur: cost,
+                available_eur: self.cash_eur,
+            });
+        }
+        self.cash_eur = self.cash_eur.saturating_sub(cost);
+        self.planner.east_bridge_built = true;
+        let north = crate::grid::spree_north_row(17);
+        for tz in [north, north + 1] {
+            if let Some(cell) = self.grid.tile_mut(17, tz) {
+                cell.terrain = TerrainKind::Bridge;
+            }
+        }
+        self.grid.recompute_networks();
+        self.achievements.decrees_enacted = self.achievements.decrees_enacted.saturating_add(1);
+        self.politics.adjust_approval(FactionId::Senate, 8.0);
+        self.politics.adjust_approval(FactionId::Investors, 8.0);
+        self.bonus_hype = (self.bonus_hype + 6.0).min(25.0);
+        self.pending_vfx.push(SimVfxEvent::DustBurst {
+            x: 70.0,
+            y: 0.4,
+            z: 40.0,
+            scale: 2.0,
+        });
+        self.pending_vfx.push(SimVfxEvent::GoldBurst {
+            x: 70.0,
+            y: 2.6,
+            z: 40.0,
+            scale: 1.6,
+        });
+        self.emit_popup(70.0, 6.0, 40.0, "BRÜCKE OST OPEN!", "hype");
+        self.push_audio(AudioCue::UpgradeDone);
+        self.emit_banter(AdvisorId::Faxmann, "banter_east_bridge_built", -cost, "");
+        self.emit_ticker("ticker_east_bridge_built", -cost, "");
+        self.bump_building_revision();
+        self.recompute_derived();
+        self.evaluate_end_conditions();
+        self.bump_revision();
+        Ok(())
+    }
+
+    /// Enacts the Act IV *Stadtentwicklungs-Charta* (`Stage 6+` / `Endless`, `Senate >= 75%`),
+    /// rezoning municipal parks (preserving the Rathaus forecourt) into buildable `Land` and
+    /// discounting Road & U-Bahn construction by `35%`.
+    pub(super) fn cmd_claim_city_charter(&mut self) -> Result<(), SimError> {
+        self.require_playable()?;
+        if self.unlock_stage < 6 && self.phase != GamePhase::Endless {
+            return Err(SimError::InvalidCommand("charter_requires_stage_6"));
+        }
+        if self.planner.city_charter_active {
+            return Err(SimError::InvalidCommand("charter_already_active"));
+        }
+        if self.politics.approval(FactionId::Senate) + 0.01 < 75.0 {
+            return Err(SimError::InvalidCommand("charter_requires_senate_75"));
+        }
+        let cost = self.city_charter_cost_eur();
+        if self.cash_eur < cost {
+            return Err(SimError::InsufficientFunds {
+                required_eur: cost,
+                available_eur: self.cash_eur,
+            });
+        }
+        self.cash_eur = self.cash_eur.saturating_sub(cost);
+        self.planner.city_charter_active = true;
+        for z in 0..crate::GRID_SIZE_U8 {
+            for x in 0..crate::GRID_SIZE_U8 {
+                let is_plaza = (x == RATHAUS_ORIGIN_X || x == RATHAUS_ORIGIN_X + 1)
+                    && z == RATHAUS_ORIGIN_Z + 2;
+                if !is_plaza
+                    && let Some(cell) = self.grid.tile_mut(x, z)
+                    && cell.terrain == TerrainKind::Park
+                {
+                    cell.terrain = TerrainKind::Land;
+                }
+            }
+        }
+        self.grid.recompute_networks();
+        self.achievements.decrees_enacted = self.achievements.decrees_enacted.saturating_add(1);
+        self.politics.referendum_pct = (self.politics.referendum_pct + 8.0).clamp(0.0, 100.0);
+        self.politics.scandal_pct = (self.politics.scandal_pct + 8.0).clamp(0.0, 100.0);
+        self.politics.adjust_approval(FactionId::Tenants, -10.0);
+        self.politics.adjust_approval(FactionId::Investors, 12.0);
+        self.bonus_hype = (self.bonus_hype + 12.0).min(30.0);
+        let rathaus = tile_center_world(RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, 2, 2);
+        self.pending_vfx.push(SimVfxEvent::GoldBurst {
+            x: rathaus.x,
+            y: 6.4,
+            z: rathaus.z,
+            scale: 2.2,
+        });
+        self.emit_popup(rathaus.x, 7.8, rathaus.z, "CITY PLANNER!", "hype");
+        self.push_audio(AudioCue::StampDecree);
+        self.emit_banter(AdvisorId::Hebel, "banter_city_charter", -cost, "");
+        self.emit_ticker("ticker_city_charter", -cost, "");
+        self.bump_building_revision();
+        self.recompute_derived();
+        self.evaluate_end_conditions();
+        self.bump_revision();
+        Ok(())
+    }
+
     /// Passes on the active *Zwangsversteigerung*, awarding the `Altbau` to *`ImmoRex` AG*.
     pub(super) fn cmd_auction_pass(&mut self) -> Result<(), SimError> {
         self.require_playable()?;

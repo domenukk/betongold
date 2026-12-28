@@ -193,6 +193,8 @@ impl SimState {
             SimCommand::AuctionPass => self.cmd_auction_pass(),
             SimCommand::LobbyFaction { faction } => self.cmd_lobby_faction(*faction),
             SimCommand::AnnexReserve => self.cmd_annex_reserve(),
+            SimCommand::BuildEastBridge => self.cmd_build_east_bridge(),
+            SimCommand::ClaimCityCharter => self.cmd_claim_city_charter(),
             _ => Err(SimError::InvalidCommand("unhandled_command")),
         }
     }
@@ -275,7 +277,7 @@ impl SimState {
         if !is_building_unlocked_for_stage(kind, self.unlock_stage) {
             return Err(SimError::InvalidCommand("building_locked"));
         }
-        let cost = building_spec(kind).cost_eur;
+        let cost = self.effective_build_cost_eur(kind);
         if self.cash_eur < cost {
             return Err(SimError::InsufficientFunds {
                 required_eur: cost,

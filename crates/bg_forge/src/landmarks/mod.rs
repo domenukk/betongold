@@ -708,12 +708,22 @@ pub fn build_spree_bridge() -> BuiltMesh {
         add_bridge_arch_span(&mut b, arch_cz, 1.38, half_w, deck_y);
     }
 
+    // Dark charcoal asphalt bridge deck (matching the Berlin street surface seamlessly)
+    // flanked by slim dressed-stone pedestrian walkways tucked cleanly inside both brick parapets.
     b.rect_box(
-        MaterialSlot::ConcretePanel,
-        PlanRect::centered(half_w - 0.12, 4.16),
+        MaterialSlot::RoofTar,
+        PlanRect::centered(half_w - 0.18, 4.16),
         deck_y - 0.12,
         deck_y + 0.04,
     );
+    for sx in [-1.0_f64, 1.0_f64] {
+        b.rect_box(
+            MaterialSlot::StonePlinth,
+            PlanRect::at(sx * (half_w - 0.38), 0.0, 0.16, 4.14),
+            deck_y + 0.04,
+            deck_y + 0.11,
+        );
+    }
     for sx in [-1.0_f64, 1.0_f64] {
         let px = sx * (half_w - 0.08);
         b.rect_box(

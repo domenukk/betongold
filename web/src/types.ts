@@ -267,12 +267,18 @@ export type SimCommand =
   | { readonly cmd: "auction_bid" }
   | { readonly cmd: "auction_pass" }
   | { readonly cmd: "lobby_faction"; readonly faction: FactionId }
-  | { readonly cmd: "annex_reserve" };
+  | { readonly cmd: "annex_reserve" }
+  | { readonly cmd: "build_east_bridge" }
+  | { readonly cmd: "claim_city_charter" };
 
 export interface LandmarkReserveSnapshot {
   readonly annexed: boolean;
   readonly cost_eur: number;
   readonly min_senate_pct: number;
+  readonly east_bridge_built?: boolean;
+  readonly east_bridge_cost_eur?: number;
+  readonly city_charter_active?: boolean;
+  readonly city_charter_cost_eur?: number;
 }
 
 export interface AuctionSnapshot {

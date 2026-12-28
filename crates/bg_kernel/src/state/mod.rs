@@ -272,6 +272,9 @@ pub struct SimState {
     /// `true` once the 56-tile southern landmark reserve (*Tempelhofer Feld* / *Tiergarten* / *Gleisdreieck*) is rezoned.
     #[serde(default)]
     pub reserve_annexed: bool,
+    /// Act IV City Planner flags (*Spree-Brücke Ost*, *Stadtentwicklungs-Charta*).
+    #[serde(default)]
+    pub planner: snapshots::CityPlannerState,
 }
 
 const fn default_auction_cooldown() -> u8 {
@@ -324,11 +327,7 @@ impl SimState {
         politics.referendum_pct = 0.0;
         politics.scandal_pct = 0.0;
         let agents = AgentPool::new(seed);
-        let initial_stage = if archetype == Archetype::HonestCoop {
-            2
-        } else {
-            1
-        };
+        let initial_stage = u8::from(archetype == Archetype::HonestCoop) + 1;
         let mut state = Self {
             seed,
             tick: SimTick::ZERO,
@@ -411,6 +410,7 @@ impl SimState {
             achievements: AchievementProgress::default(),
             cousin_claims_used: 0,
             reserve_annexed: false,
+            planner: snapshots::CityPlannerState::default(),
         };
         state.emit_ticker("ticker_welcome", 0, "");
         state.emit_banter(AdvisorId::Hebel, "banter_welcome", 0, "");
@@ -513,6 +513,7 @@ impl SimState {
             achievements: AchievementProgress::default(),
             cousin_claims_used: 0,
             reserve_annexed: false,
+            planner: snapshots::CityPlannerState::default(),
         };
         state.recompute_derived();
         let target = state.desired_crowd_target();

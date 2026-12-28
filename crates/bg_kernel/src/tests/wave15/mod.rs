@@ -801,3 +801,48 @@ fn wave21_heizwerk_district_heat_and_fax_hub_senate_boost() {
         "digital_fax_hub must increase Senate approval"
     );
 }
+
+#[test]
+fn wave22_city_planner_east_bridge_and_charter() {
+    let mut state = SimState::new_sandbox(Archetype::RentShark, 2027);
+    state.cash_eur = 150_000;
+    state.politics.factions[FactionId::Senate.index()].approval_pct = 60.0;
+
+    // 1. East Spree Bridge requires Senate >= 65%
+    assert!(matches!(
+        state.apply_command(SimCommand::BuildEastBridge),
+        Err(SimError::InvalidCommand("east_bridge_requires_senate_65"))
+    ));
+    state.politics.factions[FactionId::Senate.index()].approval_pct = 68.0;
+    state.apply_command(SimCommand::BuildEastBridge).unwrap();
+    assert!(state.planner.east_bridge_built);
+    assert_eq!(
+        state.grid.tile(17, 9).unwrap().terrain,
+        crate::TerrainKind::Bridge
+    );
+    assert_eq!(
+        state.grid.tile(17, 10).unwrap().terrain,
+        crate::TerrainKind::Bridge
+    );
+
+    // 2. City Planner Charter requires Senate >= 75%, unlocks municipal park building & -35% Road/U-Bahn cost
+    state.politics.factions[FactionId::Senate.index()].approval_pct = 70.0;
+    assert!(matches!(
+        state.apply_command(SimCommand::ClaimCityCharter),
+        Err(SimError::InvalidCommand("charter_requires_senate_75"))
+    ));
+    state.politics.factions[FactionId::Senate.index()].approval_pct = 78.0;
+    let road_cost_before = state.effective_build_cost_eur(crate::BuildingKind::Road);
+    state.apply_command(SimCommand::ClaimCityCharter).unwrap();
+    assert!(state.planner.city_charter_active);
+    assert!(state.effective_build_cost_eur(crate::BuildingKind::Road) < road_cost_before);
+    // South Spree park (8, 12) is now rezoned to buildable Land while Rathaus forecourt (8, 6) stays Park!
+    assert_eq!(
+        state.grid.tile(8, 12).unwrap().terrain,
+        crate::TerrainKind::Land
+    );
+    assert_eq!(
+        state.grid.tile(8, 6).unwrap().terrain,
+        crate::TerrainKind::Park
+    );
+}

@@ -147,9 +147,9 @@ fn spree_eval_surface(world_xz: vec2<f32>, uv: vec2<f32>, view_dir: vec3<f32>, f
     let ph1 = dot(world_xz, d1) * 1.45 - time_s * 0.92;
     let ph2 = dot(world_xz, d2) * 2.25 + time_s * 0.68;
     let ph3 = dot(world_xz, d3) * 3.45 - time_s * 0.52;
-    let g1 = d1 * (cos(ph1) * 0.052);
-    let g2 = d2 * (cos(ph2) * 0.036);
-    let g3 = d3 * (cos(ph3) * 0.026);
+    let g1 = d1 * (cos(ph1) * 0.074);
+    let g2 = d2 * (cos(ph2) * 0.050);
+    let g3 = d3 * (cos(ph3) * 0.036);
     var gx = g1.x + g2.x + g3.x;
     var gz = g1.y + g2.y + g3.y;
 
@@ -223,9 +223,9 @@ fn spree_eval_surface(world_xz: vec2<f32>, uv: vec2<f32>, view_dir: vec3<f32>, f
     let half_sky = spree_safe_normalize(sky_dir + view_dir, vec3<f32>(0.0, 1.0, 0.0));
     let ndoth_sky = clamp(dot(water_n, half_sky), 0.0, 1.0);
     let sun_rgb = max(water.sun_color_gain.rgb, vec3<f32>(0.0));
-    let spec_sharp = pow(ndoth, 190.0) * 0.72 * aa;
-    let spec_broad = pow(ndoth, 38.0) * 0.09;
-    let spec_sky = pow(ndoth_sky, 78.0) * 0.14 * aa;
+    let spec_sharp = pow(ndoth, 165.0) * 0.88 * aa;
+    let spec_broad = pow(ndoth, 34.0) * 0.14;
+    let spec_sky = pow(ndoth_sky, 64.0) * 0.22 * aa;
     // Perceptual soft-knee rolloff on direct sun glint + warm liquid champagne-gold shift
     // (preserves cool silver-blue moonlight at night/rain while killing clipped white patches).
     let sun_spec_raw = (spec_sharp + spec_broad) * glint_gain;

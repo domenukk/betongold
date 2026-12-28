@@ -257,6 +257,8 @@ export const SATIRE_EN: SatireBundle = {
     lobby_tenants: "Free filter coffee bought us quiet hallways — for three months.",
     gentrify_flip: "The corner Späti just flipped into a €7.50 oat-milk matcha bar. RIP €1.50 pilsner.",
     reserve_annexed: "You rezoned 56 protected landmark lots?! Lay streets fast before the referendum explodes!",
+    east_bridge_built: "Spree-Brücke Ost is open! East-bank traffic and property values are surging.",
+    city_charter: "Stadtentwicklungs-Charta passed! Municipal parks are yours to rezone — shape Berlin!",
     lobby_senate: "A tasteful party donation just unstuck your fax folder!",
     lobby_investors: "Champagne pitch landed! Investors love our ‘scarcity narrative.’",
     lobby_creatives: "Secret loft rave packed! Everybody forgot who raised their rent.",

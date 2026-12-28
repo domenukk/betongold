@@ -60,6 +60,8 @@ impl SimState {
             u8::from(self.active_auction.is_some()),
             self.cousin_claims_used,
             u8::from(self.reserve_annexed),
+            u8::from(self.planner.east_bridge_built),
+            u8::from(self.planner.city_charter_active),
         ]);
         h.update(&self.achievements.loan_months_held.to_le_bytes());
         h.update(&self.loan_balance_eur.to_le_bytes());

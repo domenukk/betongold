@@ -258,12 +258,18 @@ pub fn rebuild_terrain(
                 });
             }
 
-            append_embankments_if_waterfront(&mut b, tx, tz, rect, has_road);
+            append_embankments_if_waterfront(&mut b, grid, tx, tz, rect, has_road);
         }
     }
 
+    let has_east_bridge = grid
+        .tile(17, spree_north_row(17))
+        .is_some_and(|c| c.terrain == TerrainKind::Bridge);
     append_horizon_embankments(&mut b);
     append_tram_bridge(&mut b);
+    if has_east_bridge {
+        append_east_bridge(&mut b);
+    }
     spawn_terrain_batches(commands, meshes, palette, b);
     spawn_hero_bridge_and_bridge_deck(commands, palette, catalog);
     spawn_plaza_fountain_and_quay_piers(commands, palette, catalog);
@@ -686,6 +692,7 @@ fn append_park_bench(b: &mut TerrainBatches, cx: f32, cz: f32, y: f32) {
 
 fn append_embankments_if_waterfront(
     b: &mut TerrainBatches,
+    grid: &CityGrid,
     tx: u8,
     tz: u8,
     r: TileRect,
@@ -697,7 +704,11 @@ fn append_embankments_if_waterfront(
     let z1 = r.z1;
     let ix = i16::from(tx);
     let iz = i16::from(tz);
-    let is_bridge_col = tx == HERO_BRIDGE_X || tx == TRAM_BRIDGE_X;
+    let is_east_bridge = tx == 17
+        && grid
+            .tile(17, spree_north_row(17))
+            .is_some_and(|c| c.terrain == TerrainKind::Bridge);
+    let is_bridge_col = tx == HERO_BRIDGE_X || tx == TRAM_BRIDGE_X || is_east_bridge;
 
     let wall_top = GROUND_Y_M + 0.08;
     if is_water_at(ix, iz + 1) {
@@ -907,6 +918,46 @@ fn append_tram_bridge(b: &mut TerrainBatches) {
         z0 + 0.8,
         z1 - 0.8,
         GROUND_Y_M + 0.068,
+        1.0,
+    );
+}
+
+fn append_east_bridge(b: &mut TerrainBatches) {
+    let x0 = 17.0_f32 * TILE_SIZE_M;
+    let x1 = x0 + TILE_SIZE_M;
+    let north = spree_north_row(17);
+    let z0 = f32::from(north) * TILE_SIZE_M - 0.25;
+    let z1 = z0 + TILE_SIZE_M * 2.0 + 0.50;
+    let cx = f32::midpoint(x0, x1);
+    let cz = f32::midpoint(z0, z1);
+
+    b.bridge_stone.push_box_no_bottom(BoxSpec {
+        min: Vec3::new(x0, GROUND_Y_M - 0.52, z0),
+        max: Vec3::new(x1, GROUND_Y_M + 0.04, z1),
+        uv_scale: 4.0,
+    });
+    for pz in [z0 + 0.65, cz, z1 - 0.65] {
+        b.bridge_stone.push_box_no_bottom(BoxSpec {
+            min: Vec3::new(x0 + 0.20, RIVERBED_Y_M, pz - 0.55),
+            max: Vec3::new(x1 - 0.20, GROUND_Y_M - 0.50, pz + 0.55),
+            uv_scale: 3.0,
+        });
+    }
+    for px0 in [x0, x1 - 0.42] {
+        b.coping.push_box_no_bottom(BoxSpec {
+            min: Vec3::new(px0, GROUND_Y_M + 0.04, z0),
+            max: Vec3::new(px0 + 0.42, GROUND_Y_M + 0.54, z1),
+            uv_scale: 2.0,
+        });
+    }
+    b.asphalt
+        .push_top_quad(x0 + 0.46, x1 - 0.46, z0, z1, GROUND_Y_M + 0.055, 4.0);
+    b.marking.push_top_quad(
+        cx - 0.04,
+        cx + 0.04,
+        z0 + 0.8,
+        z1 - 0.8,
+        GROUND_Y_M + 0.072,
         1.0,
     );
 }
