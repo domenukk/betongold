@@ -726,7 +726,7 @@ export interface OverlayFramePayload {
 }
 
 export interface BetongoldWasmExports {
-  default(input?: { readonly module_or_path?: string | URL } | string | URL): Promise<unknown>;
+  default(input?: { readonly module_or_path?: string | URL | BufferSource } | string | URL | BufferSource): Promise<unknown>;
   boot_betongold(): void;
   bg_dispatch_cmd(json: string): boolean;
   bg_set_view_options(cameraMode: string, mood: string, heatmap: string): void;

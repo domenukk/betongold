@@ -43,6 +43,7 @@ import { collectUiSummary, WorldOverlayLayer } from "./hud_overlays.js";
 import { ICONS } from "./icons.js";
 import { MinimapController } from "./minimap.js";
 import { applyPersonaNameToDom, cyclePersonaTrait, getPresetPersona, personaRenderKey, rollRandomPersona } from "./personas.js";
+import { applyFontSizeToDom, loadFontSizePref, pickLoadingTip, saveFontSizePref, type FontSizePref } from "./ui_prefs.js";
 import {
   GRID_SIZE,
   isBuildTool,
@@ -136,7 +137,9 @@ export class HudController {
   private readonly importInputEl: HTMLInputElement; private readonly recoveryEl: HTMLElement;
   private readonly curtainEl: HTMLElement; private readonly curtainFillEl: HTMLElement;
   private readonly curtainStatusEl: HTMLElement; private readonly curtainNoteEl: HTMLElement;
-  private readonly curtainTaglineEl: HTMLElement;
+  private readonly curtainTaglineEl: HTMLElement; private readonly curtainPctEl: HTMLElement | null;
+  private fontSize: FontSizePref = loadFontSizePref();
+  private curtainTipIdx = 0; private curtainTipTimer: number | null = null;
 
   private locale: Locale; private cleanHud: boolean; private hasSave: boolean;
   private autosaveMeta: SaveSlotMeta | null; private saveSlots: readonly (SaveSlotMeta | null)[];
@@ -216,6 +219,14 @@ export class HudController {
     this.recoveryEl = mustEl("recovery-banner"); this.curtainEl = mustEl("loading-curtain");
     this.curtainFillEl = mustEl("curtain-progress-fill"); this.curtainStatusEl = mustEl("curtain-status");
     this.curtainNoteEl = mustEl("curtain-note"); this.curtainTaglineEl = mustEl("curtain-tagline");
+    this.curtainPctEl = document.getElementById("curtain-pct");
+    applyFontSizeToDom(this.fontSize);
+    this.curtainNoteEl.textContent = pickLoadingTip(0, this.locale);
+    this.curtainTipTimer = window.setInterval(() => {
+      if (!this.curtainActive) return;
+      this.curtainTipIdx += 1;
+      this.curtainNoteEl.textContent = pickLoadingTip(this.curtainTipIdx, this.locale);
+    }, 3_500);
     this.onboarding = new HudOnboardingController(
       {
         onPersistAchievementsMask: (m) => this.cb.onPersistAchievementsMask(m),
@@ -302,12 +313,15 @@ export class HudController {
   public setCurtainProgress(pct: number, status: string, note = ""): void {
     const clamped = Math.max(0, Math.min(100, pct));
     this.curtainFillEl.style.width = `${clamped.toFixed(1)}%`;
-    this.curtainStatusEl.textContent = status; this.curtainNoteEl.textContent = note;
+    if (this.curtainPctEl !== null) this.curtainPctEl.textContent = `${Math.round(clamped)}%`;
+    this.curtainStatusEl.textContent = status;
+    if (note.length > 0) this.curtainNoteEl.textContent = note;
   }
 
   public dismissCurtain(): void {
     if (!this.curtainActive) return;
     this.curtainActive = false;
+    if (this.curtainTipTimer !== null) { window.clearInterval(this.curtainTipTimer); this.curtainTipTimer = null; }
     this.curtainEl.setAttribute("aria-busy", "false");
     this.curtainEl.classList.add("is-done");
     this.onboarding.setUiState(this.buildTrayOpen, this.activeModal, false);
@@ -814,7 +828,7 @@ export class HudController {
   private computeTitleKey(): string {
     const metaKey = this.autosaveMeta !== null ? `${this.autosaveMeta.houses}:${this.autosaveMeta.cashEur}:${this.autosaveMeta.persona?.name ?? ""}` : "";
     const slotsKey = this.saveSlots.map((m) => (m !== null ? `${m.houses}:${m.cashEur}:${m.persona?.name ?? ""}` : "")).join(",");
-    return `${this.locale}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${this.titleOptionsOpen ? 1 : 0}|${this.titleSavesOpen ? 1 : 0}|${this.personaEditorOpen ? 1 : 0}|${this.activeSlot ?? 0}|${personaRenderKey(this.persona)}|${this.hasSave ? 1 : 0}|${metaKey}|${slotsKey}|${this.onboarding.getUnlockedCount()}`;
+    return `${this.locale}|${this.fontSize}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${this.titleOptionsOpen ? 1 : 0}|${this.titleSavesOpen ? 1 : 0}|${this.personaEditorOpen ? 1 : 0}|${this.activeSlot ?? 0}|${personaRenderKey(this.persona)}|${this.hasSave ? 1 : 0}|${metaKey}|${slotsKey}|${this.onboarding.getUnlockedCount()}`;
   }
 
   private renderTitle(): void {
@@ -827,7 +841,7 @@ export class HudController {
     this.titleEl.innerHTML = renderTitleHtml(
       this.locale, this.selectedArchetype, this.selectedDifficulty, this.selectedScenario,
       this.selectedSandbox, this.titleOptionsOpen, this.hasSave, this.autosaveMeta, this.onboarding.getUnlockedCount(),
-      { persona: this.persona, personaEditorOpen: this.personaEditorOpen, saveSlots: this.saveSlots, activeSlot: this.activeSlot, titleSavesOpen: this.titleSavesOpen, selectedMutator: this.selectedMutator, dailySeed: this.dailySeed },
+      { persona: this.persona, personaEditorOpen: this.personaEditorOpen, saveSlots: this.saveSlots, activeSlot: this.activeSlot, titleSavesOpen: this.titleSavesOpen, selectedMutator: this.selectedMutator, dailySeed: this.dailySeed, fontSize: this.fontSize },
     );
   }
 
@@ -1043,7 +1057,7 @@ export class HudController {
       const isFs = document.fullscreenElement !== null;
       const slotsKey = this.saveSlots.map((m) => (m !== null ? `${m.houses}:${m.cashEur}:${m.savedAtMs}:${m.persona?.name ?? ""}` : "")).join(",");
       const trophies = this.onboarding.getUnlockedCount();
-      const key = `menu|${this.locale}|${stage}|${mood}|${camera}|${heatmap}|${this.persistentStorage ? 1 : 0}|${this.settingsStatus}|${this.menuNewGameOpen ? 1 : 0}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${isFs ? 1 : 0}|${this.edgeScrollEnabled ? 1 : 0}|${this.isTouchDevice ? 1 : 0}|${this.activeSlot ?? 0}|${slotsKey}|${trophies}`;
+      const key = `menu|${this.locale}|${this.fontSize}|${stage}|${mood}|${camera}|${heatmap}|${this.persistentStorage ? 1 : 0}|${this.settingsStatus}|${this.menuNewGameOpen ? 1 : 0}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${isFs ? 1 : 0}|${this.edgeScrollEnabled ? 1 : 0}|${this.isTouchDevice ? 1 : 0}|${this.activeSlot ?? 0}|${slotsKey}|${trophies}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
       this.modalHostEl.innerHTML = renderMenuModalHtml({
@@ -1054,7 +1068,7 @@ export class HudController {
         selectedMutator: this.selectedMutator, dailySeed: this.dailySeed,
         sandbox: this.selectedSandbox, isFullscreen: isFs,
         edgeScrollEnabled: this.edgeScrollEnabled, isTouchDevice: this.isTouchDevice,
-        saveSlots: this.saveSlots, activeSlot: this.activeSlot, trophyCount: trophies,
+        saveSlots: this.saveSlots, activeSlot: this.activeSlot, trophyCount: trophies, fontSize: this.fontSize,
       });
     }
   }
@@ -1135,6 +1149,7 @@ export class HudController {
       ...this.cb,
       locale: this.locale,
       snapshot: this.lastSnapshot,
+      setFontSize: (sz) => { this.fontSize = sz; saveFontSizePref(sz); refreshSelectionViews(); },
       toggleLedger: () => this.toggleLedger(),
       closeLedger: () => this.closeLedger(),
       toggleRoadmap: () => this.toggleRoadmap(),
@@ -1176,21 +1191,8 @@ export class HudController {
       setSettingsStatus: (msg) => { this.settingsStatus = msg; this.lastModalKey = ""; this.renderModal(); },
       pushLocalToast: (msg) => this.pushLocalToast(msg),
       triggerImportFile: () => this.importInputEl.click(),
-      refreshDock: () => {
-        this.lastDockKey = "";
-        this.lastBuildTrayKey = "";
-        if (this.lastSnapshot !== null) {
-          this.renderDock(this.lastSnapshot);
-          this.renderBuildTray(this.lastSnapshot);
-        }
-      },
-      dismissBanter: () => {
-        if (this.lastSnapshot?.active_banter !== null && this.lastSnapshot !== null) {
-          this.dismissedBanterId = this.lastSnapshot.active_banter.id;
-        }
-        this.banterExpiresAt = 0;
-        this.banterStripEl.classList.add("is-hidden");
-      },
+      refreshDock: () => { this.lastDockKey = ""; this.lastBuildTrayKey = ""; if (this.lastSnapshot !== null) { this.renderDock(this.lastSnapshot); this.renderBuildTray(this.lastSnapshot); } },
+      dismissBanter: () => { if (this.lastSnapshot?.active_banter !== null && this.lastSnapshot !== null) this.dismissedBanterId = this.lastSnapshot.active_banter.id; this.banterExpiresAt = 0; this.banterStripEl.classList.add("is-hidden"); },
     });
   }
 }

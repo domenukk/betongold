@@ -48,9 +48,62 @@ export function isWasmExports(mod: unknown): mod is BetongoldWasmExports {
   );
 }
 
+const FALLBACK_WASM_ESTIMATE_BYTES = 35_000_000;
+
+async function fetchWithProgress(
+  url: URL,
+  onProgress?: (fraction: number) => void,
+): Promise<Uint8Array<ArrayBuffer> | URL> {
+  if (onProgress === undefined) return url;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return url;
+    if (res.body === null) {
+      const buf = new Uint8Array(await res.arrayBuffer());
+      onProgress(1);
+      return buf;
+    }
+    const headerLen = Number(res.headers.get("content-length") ?? "0");
+    const encoding = (res.headers.get("content-encoding") ?? "").trim().toLowerCase();
+    const compressed = encoding.length > 0 && encoding !== "identity";
+    const reader = res.body.getReader();
+    const chunks: Uint8Array[] = [];
+    let received = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value !== undefined && value.byteLength > 0) {
+        chunks.push(value);
+        received += value.byteLength;
+        const estTotal =
+          !compressed && Number.isFinite(headerLen) && headerLen > 0 && received <= headerLen
+            ? headerLen
+            : Math.max(
+                compressed && Number.isFinite(headerLen) && headerLen > 0 ? headerLen * 3.4 : 0,
+                FALLBACK_WASM_ESTIMATE_BYTES,
+                received * 1.08,
+              );
+        onProgress(Math.min(0.99, received / estTotal));
+      }
+    }
+    const out = new Uint8Array(new ArrayBuffer(received));
+    let offset = 0;
+    for (const chunk of chunks) {
+      out.set(chunk, offset);
+      offset += chunk.byteLength;
+    }
+    onProgress(1);
+    return out;
+  } catch (err: unknown) {
+    console.warn("BETONGOLD: streaming download fallback:", err);
+    return url;
+  }
+}
+
 export async function loadWasmBundle(
   backend: RendererBackend,
   version: string,
+  onProgress?: (fraction: number) => void,
 ): Promise<BetongoldWasmExports> {
   const dir = backend === "webgpu" ? "pkg_webgpu" : "pkg_webgl2";
   const jsUrl = new URL(`./${dir}/bg_app.js?v=${encodeURIComponent(version)}`, document.baseURI);
@@ -62,7 +115,8 @@ export async function loadWasmBundle(
   if (!isWasmExports(mod)) {
     throw new Error(`Invalid WASM exports from ${jsUrl.href}`);
   }
-  await mod.default({ module_or_path: wasmUrl });
+  const source = await fetchWithProgress(wasmUrl, onProgress);
+  await mod.default({ module_or_path: source });
   return mod;
 }
 

@@ -61,6 +61,7 @@ import {
   renderTitlePersonaStudioHtml,
   renderTitleSavedGamesHtml,
 } from "./personas.js";
+import { renderFontSizeRowHtml, type FontSizePref } from "./ui_prefs.js";
 import {
   ARCHETYPE_ORDER,
   DIFFICULTY_ORDER,
@@ -105,6 +106,7 @@ export interface MenuRenderState {
   readonly saveSlots: readonly (SaveSlotMeta | null)[];
   readonly activeSlot?: 1 | 2 | 3 | null;
   readonly trophyCount?: number;
+  readonly fontSize?: FontSizePref;
 }
 
 export interface TitleStudioState {
@@ -115,6 +117,7 @@ export interface TitleStudioState {
   readonly titleSavesOpen: boolean;
   readonly selectedMutator?: RunMutator;
   readonly dailySeed?: boolean;
+  readonly fontSize?: FontSizePref;
 }
 
 interface TitlePersonaMeta {
@@ -205,6 +208,7 @@ export function renderTitleHtml(
               <span class="title-section-label">${escapeHtml(sat.ui.difficulty)}</span>
               <div class="seg-inline" role="group">${diffs}</div>
             </div>
+            ${renderFontSizeRowHtml(studio?.fontSize ?? "md", locale)}
             <button type="button" class="sandbox-toggle${sandbox ? " is-on" : ""}" data-action="toggle-sandbox" aria-pressed="${sandbox}">
               <span class="sandbox-box" aria-hidden="true">${sandbox ? "✓" : ""}</span>
               <span>${escapeHtml(sat.ui.sandbox)}</span>
@@ -783,6 +787,8 @@ export function renderMenuModalHtml(state: MenuRenderState): string {
             <button type="button" class="seg-inline-btn${state.locale === "de" ? " is-active" : ""}" data-action="set-locale" data-locale="de" aria-pressed="${state.locale === "de"}">DE</button>
           </div>
         </div>
+
+        ${renderFontSizeRowHtml(state.fontSize ?? "md", state.locale)}
 
         <div class="settings-row">
           <span class="settings-label">${svgSun()}<span>${escapeHtml(sat.ui.time)}</span></span>

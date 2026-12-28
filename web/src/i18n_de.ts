@@ -449,7 +449,6 @@ export const DE: CopyBundle = {
     importOk: "Spielstand geladen.",
     importFail: "Datei konnte nicht geladen werden.",
     memoryOnlyNote: "Sandbox-Modus: Spielstände gelten nur für diesen Tab — nutze JSON-Export.",
-    renderer: "Renderer",
   },
 
   help: {
@@ -474,13 +473,12 @@ export const DE: CopyBundle = {
   },
 
   loading: {
-    probing: "Prüfe Grafik-Hardware…",
-    webglFallback: "WebGPU nicht verfügbar — lade WebGL2-Renderer.",
-    downloading: (b) => `Lade Berliner Kiez (${b})…`,
-    booting: "Zeichne Altbau-Fassaden und flute die Spree…",
-    waitingFrame: "Schalte die Straßenlaternen ein…",
-    missingWasm: "Die WebAssembly-Engine konnte nicht gestartet werden. Bitte Seite neu laden oder einen aktuellen Browser mit WebGL2/WebGPU nutzen.",
-    contextLost: "Grafikkontext pausiert — warte auf Wiederherstellung.",
+    probing: "Öffne das Bauamt-Archiv…",
+    downloading: "Entwerfe Berliner Straßen & flute die Spree…",
+    booting: "Streiche Altbau-Fassaden & heize die Kessel vor…",
+    waitingFrame: "Schalte die Späti-Leuchtreklame ein…",
+    missingWasm: "BETONGOLD konnte nicht geladen werden. Bitte Seite neu laden oder einen aktuellen Browser nutzen.",
+    contextLost: "Darstellung pausiert — warte auf den Browser.",
   },
 
   preview: {

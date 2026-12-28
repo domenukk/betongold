@@ -220,3 +220,50 @@
     content: "▾"; font-size: 9px; opacity: 0.55; margin-left: 1px;
   }
 }
+
+/* Persisted Font Size preference (S / M / L) — scales UI surfaces cleanly while keeping 3D world-space pins 1:1 */
+html[data-font-size="sm"] .title-panel,
+html[data-font-size="sm"] .top-bar,
+html[data-font-size="sm"] .inspector-panel,
+html[data-font-size="sm"] .bottom-dock,
+html[data-font-size="sm"] .build-tray,
+html[data-font-size="sm"] .modal-sheet,
+html[data-font-size="sm"] .newspaper-sheet,
+html[data-font-size="sm"] .ledger-popover,
+html[data-font-size="sm"] .roadmap-popover,
+html[data-font-size="sm"] .legend-popover,
+html[data-font-size="sm"] .banter-strip,
+html[data-font-size="sm"] .tutorial-coach,
+html[data-font-size="sm"] .intro-card,
+html[data-font-size="sm"] .toast-card,
+html[data-font-size="sm"] .crisis-banner {
+  zoom: 0.88;
+}
+
+html[data-font-size="lg"] .title-panel,
+html[data-font-size="lg"] .top-bar,
+html[data-font-size="lg"] .inspector-panel,
+html[data-font-size="lg"] .bottom-dock,
+html[data-font-size="lg"] .build-tray,
+html[data-font-size="lg"] .modal-sheet,
+html[data-font-size="lg"] .newspaper-sheet,
+html[data-font-size="lg"] .ledger-popover,
+html[data-font-size="lg"] .roadmap-popover,
+html[data-font-size="lg"] .legend-popover,
+html[data-font-size="lg"] .banter-strip,
+html[data-font-size="lg"] .tutorial-coach,
+html[data-font-size="lg"] .intro-card,
+html[data-font-size="lg"] .toast-card,
+html[data-font-size="lg"] .crisis-banner {
+  zoom: 1.14;
+}
+
+html[data-font-size="lg"] .title-panel,
+html[data-font-size="lg"] .modal-sheet {
+  max-height: calc(100dvh / 1.14 - 22px);
+}
+
+.font-size-btn {
+  min-width: 34px;
+  font-weight: 800;
+}

@@ -1,5 +1,6 @@
 import type { AchievementCategory } from "./achievements.js";
 import { getCopy } from "./i18n.js";
+import { isFontSizePref, type FontSizePref } from "./ui_prefs.js";
 import type { IntroStep, TutorialStepId } from "./intro_tutorial.js";
 import { isPersonaPresetId, type PersonaTrait } from "./personas.js";
 import {
@@ -53,6 +54,7 @@ export interface HudActionContext {
   onSetHeatmap(heatmap: HeatmapMode): void;
   onFocusWorld(worldX: number, worldZ: number): void;
   onSetLocale(locale: Locale): void;
+  setFontSize(size: FontSizePref): void;
   onToggleMute(): void;
   onSaveNow(): boolean;
   onSaveSlot(slot: 1 | 2 | 3): boolean;
@@ -691,6 +693,13 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
     case "import-save":
       ctx.triggerImportFile();
       break;
+    case "set-font-size": {
+      const sz = btn.dataset["size"];
+      if (isFontSizePref(sz)) {
+        ctx.setFontSize(sz);
+      }
+      break;
+    }
     default:
       break;
   }

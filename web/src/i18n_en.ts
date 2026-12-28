@@ -449,7 +449,6 @@ export const EN: CopyBundle = {
     importOk: "Save imported.",
     importFail: "Could not load that save file.",
     memoryOnlyNote: "Sandboxed mode: saves live in this tab only — use Export JSON to keep a copy.",
-    renderer: "Renderer",
   },
 
   help: {
@@ -474,13 +473,12 @@ export const EN: CopyBundle = {
   },
 
   loading: {
-    probing: "Checking graphics hardware…",
-    webglFallback: "WebGPU unavailable here — loading smooth WebGL2 renderer.",
-    downloading: (b) => `Loading Berlin district (${b})…`,
-    booting: "Drafting Altbau facades and pouring the Spree…",
-    waitingFrame: "Warming up the streetlamps…",
-    missingWasm: "Could not start the WebAssembly engine. Reload the page or try a recent browser with WebGL2/WebGPU.",
-    contextLost: "Graphics context paused — waiting for the browser to restore it.",
+    probing: "Opening the Bauamt archive…",
+    downloading: "Drafting Berlin streets & pouring the Spree…",
+    booting: "Painting Altbau facades & warming the boilers…",
+    waitingFrame: "Switching on the Späti neon…",
+    missingWasm: "Could not load BETONGOLD. Please reload the page or try an updated browser.",
+    contextLost: "Display paused — waiting for the browser to resume.",
   },
 
   preview: {

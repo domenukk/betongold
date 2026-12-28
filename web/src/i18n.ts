@@ -211,7 +211,6 @@ export interface CopyBundle {
     readonly importOk: string;
     readonly importFail: string;
     readonly memoryOnlyNote: string;
-    readonly renderer: string;
   };
 
   readonly help: {
@@ -223,8 +222,7 @@ export interface CopyBundle {
 
   readonly loading: {
     readonly probing: string;
-    readonly webglFallback: string;
-    readonly downloading: (backend: string) => string;
+    readonly downloading: string;
     readonly booting: string;
     readonly waitingFrame: string;
     readonly missingWasm: string;

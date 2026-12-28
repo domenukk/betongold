@@ -106,16 +106,116 @@
       <!-- Recovery banner (context loss / boot error) -->
       <div id="recovery-banner" class="recovery-banner is-hidden" role="alert"></div>
 
-      <!-- Loading curtain (guards all hotkeys while active) -->
+      <!-- Illustrated Berlin editorial loading screen (guards all hotkeys while active) -->
       <div id="loading-curtain" class="loading-curtain" role="status" aria-busy="true">
-        <div class="curtain-inner">
-          <h1 class="curtain-title">BETONGOLD</h1>
-          <p class="curtain-tagline" id="curtain-tagline">Berlin Landlord Tycoon</p>
-          <div class="curtain-progress-track" aria-hidden="true">
-            <div class="curtain-progress-fill" id="curtain-progress-fill"></div>
+        <div class="curtain-card">
+          <div class="curtain-scene" aria-hidden="true">
+            <svg class="curtain-svg" viewBox="0 0 420 148" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <linearGradient id="bg-load-sky" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stop-color="#f7e5b4"/>
+                  <stop offset="68%" stop-color="#f4efe6"/>
+                  <stop offset="100%" stop-color="#eadbc2"/>
+                </linearGradient>
+                <linearGradient id="bg-load-water" x1="0" y1="0" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#4e8089"/>
+                  <stop offset="50%" stop-color="#6298a1"/>
+                  <stop offset="100%" stop-color="#4a7982"/>
+                </linearGradient>
+              </defs>
+              <rect width="420" height="148" rx="8" fill="url(#bg-load-sky)"/>
+              <circle cx="332" cy="40" r="24" fill="#eab91c" fill-opacity="0.32"/>
+              <circle cx="332" cy="40" r="15" fill="#eab91c" fill-opacity="0.58"/>
+              <!-- Distant Fernsehturm & misty Berlin skyline -->
+              <g fill="#c9baa1" fill-opacity="0.65">
+                <rect x="296" y="10" width="3" height="94"/>
+                <circle cx="297.5" cy="39" r="9.5"/>
+                <rect x="291" y="37" width="13" height="3.2" fill="#f7e5b4"/>
+                <rect x="24" y="68" width="28" height="38"/>
+                <rect x="248" y="64" width="34" height="42"/>
+                <rect x="348" y="66" width="44" height="40"/>
+              </g>
+              <!-- Rotes Rathaus brick clocktower -->
+              <g>
+                <rect x="160" y="54" width="66" height="52" fill="#a84334"/>
+                <rect x="184" y="28" width="18" height="30" fill="#a84334"/>
+                <polygon points="182,28 193,16 204,28" fill="#467058"/>
+                <circle cx="193" cy="40" r="5" fill="#f7f2e7" stroke="#6f281e" stroke-width="1.4"/>
+                <line x1="193" y1="40" x2="193" y2="37" stroke="#1d1f21" stroke-width="1.3" stroke-linecap="round"/>
+                <line x1="193" y1="40" x2="195.8" y2="41" stroke="#1d1f21" stroke-width="1.3" stroke-linecap="round"/>
+                <g fill="#f6e0a2" fill-opacity="0.88">
+                  <rect x="167" y="63" width="6" height="10" rx="1"/>
+                  <rect x="178" y="63" width="6" height="10" rx="1"/>
+                  <rect x="202" y="63" width="6" height="10" rx="1"/>
+                  <rect x="213" y="63" width="6" height="10" rx="1"/>
+                  <rect x="167" y="81" width="6" height="10" rx="1"/>
+                  <rect x="178" y="81" width="6" height="10" rx="1"/>
+                  <rect x="202" y="81" width="6" height="10" rx="1"/>
+                  <rect x="213" y="81" width="6" height="10" rx="1"/>
+                </g>
+              </g>
+              <!-- Gruenderzeit Altbau blocks -->
+              <g>
+                <rect x="46" y="58" width="52" height="48" fill="#dfd2bc" stroke="#b9a88e" stroke-width="1"/>
+                <polygon points="44,58 51,48 93,48 100,58" fill="#b45a3c"/>
+                <rect x="104" y="64" width="48" height="42" fill="#e6c8b6" stroke="#bf9d89" stroke-width="1"/>
+                <polygon points="102,64 108,55 148,55 154,64" fill="#545b63"/>
+                <rect x="234" y="56" width="52" height="50" fill="#e8d9a8" stroke="#c4b17b" stroke-width="1"/>
+                <polygon points="232,56 239,47 281,47 288,56" fill="#9f4834"/>
+                <g fill="#2c3540" fill-opacity="0.72">
+                  <rect x="54" y="66" width="7" height="10" rx="1"/><rect x="68" y="66" width="7" height="10" rx="1"/><rect x="82" y="66" width="7" height="10" rx="1"/>
+                  <rect x="54" y="83" width="7" height="10" rx="1"/><rect x="68" y="83" width="7" height="10" rx="1"/><rect x="82" y="83" width="7" height="10" rx="1"/>
+                  <rect x="112" y="72" width="7" height="9" rx="1"/><rect x="125" y="72" width="7" height="9" rx="1"/><rect x="138" y="72" width="7" height="9" rx="1"/>
+                  <rect x="242" y="65" width="7" height="10" rx="1"/><rect x="256" y="65" width="7" height="10" rx="1"/><rect x="270" y="65" width="7" height="10" rx="1"/>
+                  <rect x="242" y="82" width="7" height="10" rx="1"/><rect x="256" y="82" width="7" height="10" rx="1"/><rect x="270" y="82" width="7" height="10" rx="1"/>
+                </g>
+                <rect x="68" y="66" width="7" height="10" rx="1" fill="#f7cf54"/>
+                <rect x="256" y="82" width="7" height="10" rx="1" fill="#f7cf54"/>
+              </g>
+              <!-- Animated yellow construction tower crane -->
+              <g class="curtain-crane">
+                <rect x="328" y="34" width="6" height="72" fill="#eab91c" stroke="#9d7708" stroke-width="1"/>
+                <rect x="286" y="34" width="72" height="5" rx="1.5" fill="#eab91c" stroke="#9d7708" stroke-width="1"/>
+                <rect x="348" y="36" width="12" height="7" rx="1" fill="#3a3d42"/>
+                <g class="curtain-crane-hook">
+                  <line x1="302" y1="39" x2="302" y2="62" stroke="#1d1f21" stroke-width="1.3"/>
+                  <rect x="294" y="62" width="16" height="8" rx="1.5" fill="#eab91c" stroke="#1d1f21" stroke-width="1"/>
+                </g>
+              </g>
+              <!-- Boulevard embankment & gliding BVG-yellow tram -->
+              <rect x="0" y="106" width="420" height="14" fill="#63686f"/>
+              <line x1="0" y1="113" x2="420" y2="113" stroke="#e8e2d5" stroke-width="1.2" stroke-dasharray="10 8" stroke-opacity="0.65"/>
+              <g class="curtain-tram">
+                <rect x="0" y="96" width="46" height="13" rx="3" fill="#eab91c" stroke="#1d1f21" stroke-width="1.2"/>
+                <rect x="5" y="99" width="8" height="5.5" rx="1" fill="#2c3a47"/>
+                <rect x="16" y="99" width="12" height="5.5" rx="1" fill="#2c3a47"/>
+                <rect x="31" y="99" width="10" height="5.5" rx="1" fill="#2c3a47"/>
+                <line x1="16" y1="96" x2="22" y2="91" stroke="#1d1f21" stroke-width="1.2"/>
+                <line x1="28" y1="96" x2="22" y2="91" stroke="#1d1f21" stroke-width="1.2"/>
+              </g>
+              <!-- Spree canal embankment & water shimmer -->
+              <rect x="0" y="120" width="420" height="4" fill="#9a8d7a"/>
+              <rect x="0" y="124" width="420" height="24" fill="url(#bg-load-water)"/>
+              <g class="curtain-waves" stroke="#d8edf0" stroke-opacity="0.45" stroke-width="1.4" stroke-linecap="round">
+                <line x1="26" y1="132" x2="72" y2="132"/><line x1="120" y1="138" x2="178" y2="138"/>
+                <line x1="226" y1="131" x2="278" y2="131"/><line x1="322" y1="139" x2="386" y2="139"/>
+              </g>
+            </svg>
           </div>
-          <p class="curtain-status" id="curtain-status">Preparing the district…</p>
-          <p class="curtain-note" id="curtain-note"></p>
+          <div class="curtain-inner">
+            <div class="curtain-head">
+              <div>
+                <h1 class="curtain-title">BETONGOLD</h1>
+                <p class="curtain-tagline" id="curtain-tagline">Berlin Landlord Tycoon</p>
+              </div>
+              <span class="curtain-pct tabular" id="curtain-pct">10%</span>
+            </div>
+            <div class="curtain-progress-track" aria-hidden="true">
+              <div class="curtain-progress-fill" id="curtain-progress-fill"></div>
+            </div>
+            <p class="curtain-status" id="curtain-status">Opening the Bauamt archive…</p>
+            <p class="curtain-note" id="curtain-note">Tip: Placing a folding birch stool inside counts as 'furnished' under § 556d.</p>
+          </div>
         </div>
       </div>
     </main>

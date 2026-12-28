@@ -1068,56 +1068,49 @@ async function boot(): Promise<void> {
     heldKeys.delete(ev.code);
   });
 
-  // Boot WASM with WebGPU-first + automatic WebGL2 fallback
+  // Boot seamlessly (WebGPU-first with silent automatic WebGL2 fallback; zero tech jargon in UI)
   const copy = getCopy(hud.getLocale());
-  hud.setCurtainProgress(15, copy.loading.probing);
+  hud.setCurtainProgress(12, copy.loading.probing);
 
   let tryWebGpu = false;
-  let fallbackNote = params.webgpuFallback ? copy.loading.webglFallback : "";
-  if (params.requestedRenderer === "webgl2") {
-    tryWebGpu = false;
-  } else {
-    const ok = await probeWebGpu();
-    if (ok) {
-      tryWebGpu = true;
-    } else {
-      tryWebGpu = false;
-      fallbackNote = copy.loading.webglFallback;
-    }
+  if (params.requestedRenderer !== "webgl2") {
+    tryWebGpu = await probeWebGpu();
   }
 
   const webGpuFallbackGuard = createAsyncWebGpuFallbackGuard(() => lastSnapshot?.ready === true);
+  const onDownloadProgress = (frac: number): void => {
+    hud.setCurtainProgress(18 + frac * 56, copy.loading.downloading);
+  };
 
   let loaded: BetongoldWasmExports | null = null;
   if (tryWebGpu) {
     try {
-      hud.setCurtainProgress(40, copy.loading.downloading("WebGPU"));
-      const candidate = await loadWasmBundle("webgpu", buildVersion);
-      hud.setCurtainProgress(72, copy.loading.booting);
+      hud.setCurtainProgress(18, copy.loading.downloading);
+      const candidate = await loadWasmBundle("webgpu", buildVersion, onDownloadProgress);
+      hud.setCurtainProgress(80, copy.loading.booting);
       webGpuFallbackGuard.arm();
       startWasmApp(candidate);
       activeBackend = "webgpu";
       loaded = candidate;
     } catch (err: unknown) {
       webGpuFallbackGuard.disarm();
-      console.warn("BETONGOLD: WebGPU boot failed; retrying with WebGL2:", err);
-      fallbackNote = copy.loading.webglFallback;
+      console.warn("BETONGOLD: primary boot failed; retrying fallback:", err);
     }
   }
 
   if (loaded === null) {
     try {
-      hud.setCurtainProgress(45, copy.loading.downloading("WebGL2"), fallbackNote);
-      const candidate = await loadWasmBundle("webgl2", buildVersion);
-      hud.setCurtainProgress(75, copy.loading.booting, fallbackNote);
+      hud.setCurtainProgress(18, copy.loading.downloading);
+      const candidate = await loadWasmBundle("webgl2", buildVersion, onDownloadProgress);
+      hud.setCurtainProgress(82, copy.loading.booting);
       startWasmApp(candidate);
       activeBackend = "webgl2";
       loaded = candidate;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       lastError = msg;
-      console.warn("BETONGOLD: WASM bundle unavailable:", err);
-      hud.setCurtainProgress(100, copy.loading.missingWasm, msg);
+      console.warn("BETONGOLD: engine bundle unavailable:", err);
+      hud.setCurtainProgress(100, copy.loading.missingWasm);
       publishDebug();
       return;
     }
@@ -1127,7 +1120,7 @@ async function boot(): Promise<void> {
   bootDone = true;
   audio.attachSynth(wasm);
   syncEdgeScroll();
-  hud.setCurtainProgress(90, copy.loading.waitingFrame, fallbackNote);
+  hud.setCurtainProgress(92, copy.loading.waitingFrame);
 
   // Apply URL query overrides
   if (params.cleanHud) {

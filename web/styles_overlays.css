@@ -721,16 +721,21 @@
 }
 
 /* --------------------------------------------------------------------------
- * Loading Curtain & Recovery Banner
+ * Illustrated Berlin Editorial Loading Screen & Recovery Banner
  * ------------------------------------------------------------------------ */
 .loading-curtain {
   position: fixed;
   inset: 0;
-  background: var(--paper);
+  background:
+    radial-gradient(circle at 50% 24%, rgba(234, 185, 28, 0.16), transparent 60%),
+    repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(29, 31, 33, 0.03) 28px),
+    repeating-linear-gradient(90deg, transparent, transparent 27px, rgba(29, 31, 33, 0.03) 28px),
+    var(--paper);
   display: grid;
   place-items: center;
+  padding: 18px;
   z-index: 100;
-  transition: opacity 280ms ease, visibility 280ms ease;
+  transition: opacity 340ms ease, visibility 340ms ease;
 }
 
 .loading-curtain.is-done {
@@ -739,52 +744,135 @@
   pointer-events: none;
 }
 
+.curtain-card {
+  width: min(460px, 92vw);
+  padding: 18px 20px 20px;
+  border-radius: 14px;
+  background: rgba(255, 252, 245, 0.94);
+  box-shadow: 0 22px 54px rgba(29, 31, 33, 0.14);
+}
+
+.curtain-scene {
+  border-radius: 9px;
+  overflow: hidden;
+  margin-bottom: 16px;
+}
+
+.curtain-svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.curtain-tram {
+  animation: curtainTramGlide 7.5s linear infinite;
+}
+
+.curtain-crane-hook {
+  transform-origin: 302px 39px;
+  animation: curtainHookSway 3.4s ease-in-out infinite;
+}
+
+.curtain-waves {
+  animation: curtainWaveDrift 4.2s ease-in-out infinite alternate;
+}
+
+@keyframes curtainTramGlide {
+  0% { transform: translateX(-56px); }
+  100% { transform: translateX(440px); }
+}
+
+@keyframes curtainHookSway {
+  0%, 100% { transform: rotate(-3.5deg); }
+  50% { transform: rotate(3.5deg); }
+}
+
+@keyframes curtainWaveDrift {
+  0% { transform: translateX(-6px); opacity: 0.45; }
+  100% { transform: translateX(8px); opacity: 0.85; }
+}
+
 .curtain-inner {
-  width: min(380px, 86vw);
+  width: 100%;
   text-align: left;
+}
+
+.curtain-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
 }
 
 .curtain-title {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 52px;
+  font-size: 40px;
   letter-spacing: 0.05em;
-  line-height: 0.96;
+  line-height: 0.94;
 }
 
 .curtain-tagline {
-  margin: 6px 0 22px;
-  font-size: 15px;
+  margin: 4px 0 0;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--terra);
 }
 
+.curtain-pct {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 800;
+  color: var(--ink);
+  min-width: 48px;
+  text-align: right;
+}
+
 .curtain-progress-track {
-  height: 6px;
+  height: 8px;
   background: var(--paper-3);
-  border-radius: 3px;
+  border-radius: 999px;
   overflow: hidden;
 }
 
 .curtain-progress-fill {
   height: 100%;
-  width: 8%;
-  background: var(--yellow);
-  transition: width 220ms ease;
+  width: 10%;
+  border-radius: 999px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--yellow),
+    var(--yellow) 10px,
+    #f2cb44 10px,
+    #f2cb44 20px
+  );
+  background-size: 28px 28px;
+  animation: curtainBarSlide 1.1s linear infinite;
+  transition: width 240ms ease;
+}
+
+@keyframes curtainBarSlide {
+  0% { background-position: 0 0; }
+  100% { background-position: 28px 0; }
 }
 
 .curtain-status {
   margin: 10px 0 0;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink);
 }
 
 .curtain-note {
-  margin: 4px 0 0;
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(29, 31, 33, 0.045);
   font-size: 12px;
+  line-height: 1.38;
   color: var(--ink-muted);
-  min-height: 16px;
+  min-height: 36px;
 }
 
 .recovery-banner {
