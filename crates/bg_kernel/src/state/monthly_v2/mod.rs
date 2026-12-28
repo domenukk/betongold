@@ -180,9 +180,12 @@ impl SimState {
         } else {
             base_speed
         };
+        let mut rival_rng = crate::core::Xoshiro256PlusPlus::from_seed(
+            crate::core::derive_sub_seed(self.seed, "bg_rival", u64::from(self.elapsed_months)),
+        );
         let outcome = step_rival_month_with_cap(
             &mut self.grid,
-            &mut self.rng,
+            &mut rival_rng,
             month_num,
             self.elapsed_months,
             &mut self.rival_cash_eur,
@@ -196,19 +199,55 @@ impl SimState {
         } else {
             self.rival_dominance_months = 0;
         }
+        if outcome.lobbied_senate {
+            let senate_drop = if self.archetype == crate::ids::Archetype::SubsidyBaron {
+                1.5
+            } else {
+                3.0
+            };
+            let senate_slot = &mut self.politics.factions[FactionId::Senate.index()];
+            senate_slot.approval_pct = (senate_slot.approval_pct - senate_drop).max(15.0);
+            let inv_slot = &mut self.politics.factions[FactionId::Investors.index()];
+            inv_slot.approval_pct = (inv_slot.approval_pct - 2.5).max(15.0);
+            let ref_bump = if self.archetype == crate::ids::Archetype::SubsidyBaron {
+                0.8
+            } else {
+                1.5
+            };
+            self.politics.referendum_pct = (self.politics.referendum_pct + ref_bump).min(100.0);
+            self.push_audio(AudioCue::RivalTaunt);
+            self.emit_banter(AdvisorId::Quadratmeter, "banter_rival_lobby", 0, "");
+            self.emit_ticker("ticker_rival_lobby", 0, "");
+            self.push_toast("rival_lobby", 0, ToastSeverity::Warning);
+        }
         if outcome.poached_hype {
             self.bonus_hype = (self.bonus_hype - 2.0).max(-8.0);
             self.push_audio(AudioCue::RivalTaunt);
             self.emit_banter(AdvisorId::Quadratmeter, "banter_rival_taunt", 0, "");
             self.emit_ticker("ticker_rival_taunt", i64::from(self.rival_buildings), "");
         }
-        if let Some(id) = outcome.built_id {
+        if let Some(id) = outcome.merged_id {
             self.push_audio(AudioCue::RivalTaunt);
-            self.emit_banter(AdvisorId::Quadratmeter, "banter_rival_built", 0, "");
-            self.emit_ticker("ticker_rival_built", 0, "");
+            self.emit_banter(AdvisorId::Quadratmeter, "banter_rival_merged", 0, "");
+            self.emit_ticker("ticker_rival_merged", 0, "");
+            self.push_toast("rival_merged", 0, ToastSeverity::Warning);
             if let Some(b) = self.grid.building(id) {
                 let p = tile_center_world(b.x, b.z, b.w, b.h);
-                self.emit_popup(p.x, 5.5, p.z, "IMMOREX AG", "alert");
+                self.emit_popup(p.x, 6.2, p.z, "IMMOREX TOWER!", "alert");
+            }
+            self.bump_building_revision();
+        } else if let Some(id) = outcome.built_id {
+            self.push_audio(AudioCue::RivalTaunt);
+            let (banter_key, ticker_key, pop) = if outcome.sniped_lot {
+                ("banter_rival_sniped", "ticker_rival_sniped", "SNIPED!")
+            } else {
+                ("banter_rival_built", "ticker_rival_built", "IMMOREX AG")
+            };
+            self.emit_banter(AdvisorId::Quadratmeter, banter_key, 0, "");
+            self.emit_ticker(ticker_key, 0, "");
+            if let Some(b) = self.grid.building(id) {
+                let p = tile_center_world(b.x, b.z, b.w, b.h);
+                self.emit_popup(p.x, 5.5, p.z, pop, "alert");
             }
             self.bump_building_revision();
         } else if outcome.upgraded_id.is_some() {

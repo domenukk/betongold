@@ -17,15 +17,21 @@ use crate::{
 pub struct RivalTurnOutcome {
     /// Building built by the rival this month, if any.
     pub built_id: Option<BuildingId>,
+    /// `true` when `built_id` sniped a prime lot directly adjacent to a player residence.
+    pub sniped_lot: bool,
+    /// `2x1` super-block forged by merging two adjacent rival houses this month, if any.
+    pub merged_id: Option<BuildingId>,
     /// Building upgraded by the rival this month, if any.
     pub upgraded_id: Option<BuildingId>,
     /// Building whose rent tier the rival hiked this month, if any.
     pub hiked_id: Option<BuildingId>,
     /// `true` when the rival launched a hype-poaching taunt this month.
     pub poached_hype: bool,
+    /// `true` when the rival hosted a Rathaus gala to erode player Senate & Investor approval.
+    pub lobbied_senate: bool,
     /// Estimated total rival portfolio net worth after the turn.
     pub rival_net_worth_eur: i64,
-    /// Number of rival-owned buildings after the turn.
+    /// Number of rival-owned building slots after the turn (superblocks count as 2).
     pub rival_buildings: u32,
 }
 
@@ -63,7 +69,7 @@ pub struct RivalSummary {
     pub net_worth_eur: i64,
 }
 
-/// Summarizes rival-owned assets currently on `grid`.
+/// Summarizes rival-owned assets currently on `grid` (merged superblocks count as 2 slots).
 #[must_use]
 pub fn summarize_rival(grid: &CityGrid, rival_cash_eur: i64) -> RivalSummary {
     let mut count = 0_u32;
@@ -72,7 +78,8 @@ pub fn summarize_rival(grid: &CityGrid, rival_cash_eur: i64) -> RivalSummary {
         if bldg.owner != BuildingOwner::Rival {
             continue;
         }
-        count = count.saturating_add(1);
+        let weight = if bldg.kind.is_superblock() { 2 } else { 1 };
+        count = count.saturating_add(weight);
         let spec = building_spec(bldg.kind);
         let mut val = spec.cost_eur;
         if bldg.luxury {
@@ -84,6 +91,88 @@ pub fn summarize_rival(grid: &CityGrid, rival_cash_eur: i64) -> RivalSummary {
         count,
         net_worth_eur: rival_cash_eur.saturating_add(assets),
     }
+}
+
+/// Attempts to merge two horizontally adjacent rival `1x1` houses into a rival `Superblock2x1`.
+fn try_rival_merge_2x1(grid: &mut CityGrid, elapsed_months: u32) -> Option<BuildingId> {
+    let pair = grid.buildings.iter().find_map(|left| {
+        if left.owner != BuildingOwner::Rival
+            || !matches!(left.kind, BuildingKind::Altbau | BuildingKind::Plattenbau)
+            || left.condition != BuildingCondition::Normal
+        {
+            return None;
+        }
+        let rx = left.x.checked_add(1)?;
+        let right = grid.building_at(rx, left.z)?;
+        if right.owner == BuildingOwner::Rival
+            && matches!(right.kind, BuildingKind::Altbau | BuildingKind::Plattenbau)
+            && right.condition == BuildingCondition::Normal
+            && right.id != left.id
+        {
+            Some((
+                left.id,
+                right.id,
+                TileCoord::new(left.x, left.z),
+                left.luxury || right.luxury,
+            ))
+        } else {
+            None
+        }
+    });
+    let (left_id, right_id, origin, any_luxury) = pair?;
+    if grid.remove_building(left_id).is_err() || grid.remove_building(right_id).is_err() {
+        return None;
+    }
+    let new_id =
+        grid.insert_building_unchecked(BuildingKind::Superblock2x1, origin, 0, elapsed_months);
+    if let Some(bldg) = grid.building_mut(new_id) {
+        bldg.owner = BuildingOwner::Rival;
+        bldg.rent_tier = RentTier::Shark;
+        bldg.luxury = any_luxury;
+    }
+    grid.recompute_networks();
+    Some(new_id)
+}
+
+/// Finds the highest-hype buildable empty lot adjacent (orthogonal preferred, then diagonal
+/// corner) to a player residence so *`ImmoRex` AG* can tactically snipe player `2x2` merges.
+fn find_adjacent_snipe_lot(grid: &CityGrid) -> Option<TileCoord> {
+    let mut best: Option<(TileCoord, i32)> = None;
+    for bldg in &grid.buildings {
+        if bldg.owner != BuildingOwner::Player || !bldg.kind.is_residential() {
+            continue;
+        }
+        for dx in -1_i16..=i16::from(bldg.w) {
+            for dz in -1_i16..=i16::from(bldg.h) {
+                let on_x = dx == -1 || dx == i16::from(bldg.w);
+                let on_z = dz == -1 || dz == i16::from(bldg.h);
+                if !on_x && !on_z {
+                    continue;
+                }
+                let nx = i16::from(bldg.x) + dx;
+                let nz = i16::from(bldg.z) + dz;
+                let (Ok(ux), Ok(uz)) = (u8::try_from(nx), u8::try_from(nz)) else {
+                    continue;
+                };
+                if ux == 6 && uz == 5 {
+                    continue;
+                }
+                let coord = TileCoord::new(ux, uz);
+                if !grid.check_placement(BuildingKind::Altbau, coord).valid {
+                    continue;
+                }
+                let ortho_bonus = if on_x ^ on_z { 200 } else { 0 };
+                let hype_score = ortho_bonus
+                    + grid
+                        .tile(ux, uz)
+                        .map_or(0, |t| crate::numeric::f32_to_i32_round(t.hype * 10.0));
+                if best.is_none_or(|(_, prev)| hype_score > prev) {
+                    best = Some((coord, hype_score));
+                }
+            }
+        }
+    }
+    best.map(|(c, _)| c)
 }
 
 /// Candidate south-bank, east-expansion, unclaimed north-bank, and rezoned reserve lots
@@ -193,6 +282,54 @@ pub fn step_rival_month(
     )
 }
 
+/// Places a new rival `Altbau` by either tactically sniping a player-adjacent lot (45%) or
+/// claiming the next open slot in `RIVAL_LOTS`.
+fn try_rival_expand(
+    grid: &mut CityGrid,
+    rng: &mut Xoshiro256PlusPlus,
+    elapsed_months: u32,
+    rival_count: u32,
+    rival_cash_eur: &mut i64,
+    outcome: &mut RivalTurnOutcome,
+) {
+    if rival_count >= 2
+        && rng.chance(0.45)
+        && let Some(coord) = find_adjacent_snipe_lot(grid)
+    {
+        let variant = u8::try_from(rng.range_usize(0, 2)).unwrap_or(0);
+        if let Ok(id) =
+            grid.try_place_internal(BuildingKind::Altbau, coord, variant, elapsed_months)
+        {
+            if let Some(bldg) = grid.building_mut(id) {
+                bldg.owner = BuildingOwner::Rival;
+                bldg.rent_tier = RentTier::Greedy;
+            }
+            *rival_cash_eur = rival_cash_eur.saturating_sub(13_500);
+            outcome.built_id = Some(id);
+            outcome.sniped_lot = true;
+            return;
+        }
+    }
+    let start = rng.range_usize(0, RIVAL_LOTS.len() - 1);
+    for off in 0..RIVAL_LOTS.len() {
+        let coord = RIVAL_LOTS[(start + off) % RIVAL_LOTS.len()];
+        if grid.check_placement(BuildingKind::Altbau, coord).valid {
+            let variant = u8::try_from(rng.range_usize(0, 2)).unwrap_or(0);
+            if let Ok(id) =
+                grid.try_place_internal(BuildingKind::Altbau, coord, variant, elapsed_months)
+            {
+                if let Some(bldg) = grid.building_mut(id) {
+                    bldg.owner = BuildingOwner::Rival;
+                    bldg.rent_tier = RentTier::Greedy;
+                }
+                *rival_cash_eur = rival_cash_eur.saturating_sub(13_500);
+                outcome.built_id = Some(id);
+            }
+            break;
+        }
+    }
+}
+
 /// Executes one monthly autonomous AI turn for *Graf von Quadratmeter* with an optional
 /// scenario-specific maximum building cap (e.g. `16` on `mitte_spitze`).
 pub fn step_rival_month_with_cap(
@@ -229,7 +366,7 @@ pub fn step_rival_month_with_cap(
         return outcome;
     }
 
-    // 1. Expand aggressively across unclaimed lots (up to 14 on Standard, 16 on Berlin Hell).
+    // 1. Expand aggressively (sniping player-adjacent lots or claiming RIVAL_LOTS).
     let base_max = if difficulty_speed_bps >= 12_000 {
         16
     } else if difficulty_speed_bps <= 8_000 {
@@ -238,27 +375,25 @@ pub fn step_rival_month_with_cap(
         14
     };
     let max_rival = max_rival_override.map_or(base_max, |cap| cap.max(base_max));
-    if summary_before.count < max_rival && *rival_cash_eur >= 13_500 && rng.chance(0.38) {
-        let start = rng.range_usize(0, RIVAL_LOTS.len() - 1);
-        for off in 0..RIVAL_LOTS.len() {
-            let coord = RIVAL_LOTS[(start + off) % RIVAL_LOTS.len()];
-            if grid.check_placement(BuildingKind::Altbau, coord).valid {
-                let variant = u8::try_from(rng.range_usize(0, 2)).unwrap_or(0);
-                if let Ok(id) =
-                    grid.try_place_internal(BuildingKind::Altbau, coord, variant, elapsed_months)
-                {
-                    if let Some(bldg) = grid.building_mut(id) {
-                        bldg.owner = BuildingOwner::Rival;
-                        bldg.rent_tier = RentTier::Greedy;
-                    }
-                    *rival_cash_eur = rival_cash_eur.saturating_sub(13_500);
-                    outcome.built_id = Some(id);
-                }
-                break;
-            }
-        }
-    } else if *rival_cash_eur >= 10_000 && rng.chance(0.38) {
-        // 2. Upgrade an unrenovated rival block.
+    if summary_before.count < max_rival && *rival_cash_eur >= 13_500 && rng.chance(0.40) {
+        try_rival_expand(
+            grid,
+            rng,
+            elapsed_months,
+            summary_before.count,
+            rival_cash_eur,
+            &mut outcome,
+        );
+    } else if summary_before.count >= 3
+        && *rival_cash_eur >= 16_000
+        && rng.chance(0.35)
+        && let Some(merged_id) = try_rival_merge_2x1(grid, elapsed_months)
+    {
+        // 2. Fuse two adjacent rival houses into a 2x1 luxury super-block.
+        *rival_cash_eur = rival_cash_eur.saturating_sub(12_000);
+        outcome.merged_id = Some(merged_id);
+    } else if *rival_cash_eur >= 10_000 && rng.chance(0.35) {
+        // 3. Upgrade an unrenovated rival block.
         let target = grid
             .buildings
             .iter()
@@ -275,8 +410,12 @@ pub fn step_rival_month_with_cap(
             *rival_cash_eur = rival_cash_eur.saturating_sub(9_500);
             outcome.upgraded_id = Some(id);
         }
-    } else if rng.chance(0.30) {
-        // 3. Hike rent tier on one rival block.
+    } else if summary_before.count >= 4 && *rival_cash_eur >= 8_000 && rng.chance(0.22) {
+        // 4. Host a Rathaus counter-lobbying gala & press smear against the player.
+        *rival_cash_eur = rival_cash_eur.saturating_sub(6_000);
+        outcome.lobbied_senate = true;
+    } else if rng.chance(0.28) {
+        // 5. Hike rent tier on one rival block.
         let target = grid
             .buildings
             .iter()

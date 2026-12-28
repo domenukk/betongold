@@ -1112,3 +1112,63 @@ fn wave26_tenant_switch_turnover_and_distinct_district_layouts() {
     assert!(mitte.grid.count_kind(crate::BuildingKind::CityPark) >= 4);
     assert!(ost.grid.count_kind(crate::BuildingKind::KlangwerkClub) >= 1);
 }
+
+#[test]
+fn wave27_rival_ai_merges_snipes_and_lobbies_senate() {
+    use crate::core::Xoshiro256PlusPlus;
+    use crate::rival::{seed_starter_rival, step_rival_month_with_cap};
+
+    let mut merged_seen = false;
+    let mut sniped_seen = false;
+    let mut lobbied_seen = false;
+
+    for seed in 1_u64..=80 {
+        let mut state = SimState::new_sandbox(Archetype::RentShark, seed);
+        // Player expands onto (3, 5) so adjacent open lots like (3, 4) exist to be sniped.
+        let pid = state
+            .grid
+            .try_place_internal(
+                crate::BuildingKind::Altbau,
+                crate::TileCoord::new(3, 5),
+                0,
+                0,
+            )
+            .unwrap();
+        state.grid.building_mut(pid).unwrap().owner = crate::BuildingOwner::Player;
+        seed_starter_rival(&mut state.grid);
+        let mut rng =
+            Xoshiro256PlusPlus::from_seed(crate::core::derive_sub_seed(seed, "bg_rival_test", 17));
+        let mut cash = 45_000_i64;
+        for m in 1_u32..=18 {
+            let out =
+                step_rival_month_with_cap(&mut state.grid, &mut rng, m, m, &mut cash, 12_000, None);
+            if out.merged_id.is_some() {
+                merged_seen = true;
+            }
+            if out.sniped_lot {
+                sniped_seen = true;
+            }
+            if out.lobbied_senate {
+                lobbied_seen = true;
+            }
+            if merged_seen && sniped_seen && lobbied_seen {
+                break;
+            }
+        }
+        if merged_seen && sniped_seen && lobbied_seen {
+            break;
+        }
+    }
+    assert!(
+        merged_seen,
+        "ImmoRex AG should merge adjacent houses into Superblock2x1"
+    );
+    assert!(
+        sniped_seen,
+        "ImmoRex AG should tactically snipe player-adjacent lots"
+    );
+    assert!(
+        lobbied_seen,
+        "ImmoRex AG should run Rathaus Senate counter-lobbying"
+    );
+}

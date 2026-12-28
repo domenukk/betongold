@@ -138,6 +138,43 @@ export function renderMutatorAndSeedHtml(
     </div>`;
 }
 
+export function renderTitleQuickRunStripHtml(
+  selectedScenario: ScenarioId,
+  selectedMutator: RunMutator,
+  dailySeed: boolean,
+  locale: Locale,
+): string {
+  const de = locale === "de";
+  const districts: readonly { readonly id: ScenarioId; readonly label: string; readonly tip: string }[] = [
+    { id: "kreuz_kiez", label: "Kreuz-Kiez", tip: de ? "Ausgewogen · Ziel 550k €" : "Balanced · €550k target" },
+    { id: "mitte_spitze", label: "Mitte-Spitze", tip: de ? "Edel · Boulevards & Parks · 820k €" : "Affluent · boulevards & parks · €820k" },
+    { id: "ost_platte", label: "Ost-Platte", tip: de ? "Dicht · Supergrid & Plattenbau · 500k €" : "Dense · supergrid & slabs · €500k" },
+  ];
+  const districtBtns = districts
+    .map((d) => {
+      const active = d.id === selectedScenario;
+      return `<button type="button" class="title-quick-tab${active ? " is-active" : ""}" data-action="select-scenario" data-scenario="${d.id}" title="${escapeHtml(d.tip)}" aria-pressed="${active}">${escapeHtml(d.label)}</button>`;
+    })
+    .join("");
+  const mutatorBtns = RUN_MUTATOR_ORDER.map((id) => {
+    const m = MUTATOR_META[id];
+    const active = id === selectedMutator;
+    const tip = de ? m.hintDe : m.hintEn;
+    return `<button type="button" class="title-quick-tab${active ? " is-active" : ""}" data-action="select-mutator" data-mutator="${id}" title="${escapeHtml(tip)}" aria-pressed="${active}">${m.icon()}<span>${escapeHtml(de ? m.labelDe : m.labelEn)}</span></button>`;
+  }).join("");
+  const dailyBadge = formatDailyDateBadge(locale);
+  const dailyTip = de
+    ? `Tages-Berlin (${dailyBadge}): heute für alle derselbe Kiez-Seed`
+    : `Daily Berlin (${dailyBadge}): deterministic shared neighborhood seed for today`;
+  const dailyNext = dailySeed ? "false" : "true";
+  const dailyBtn = `<button type="button" class="title-quick-tab title-daily-tab${dailySeed ? " is-active" : ""}" data-action="set-daily-seed" data-daily="${dailyNext}" title="${escapeHtml(dailyTip)}" aria-pressed="${dailySeed}">${svgSparkle()}<span>${escapeHtml(de ? "Tag" : "Daily")}</span></button>`;
+  return `
+    <div class="title-quick-strip">
+      <div class="title-quick-row" role="group" aria-label="${escapeHtml(de ? "Bezirk" : "District")}">${districtBtns}</div>
+      <div class="title-quick-row" role="group" aria-label="${escapeHtml(de ? "Modus" : "Challenge")}">${mutatorBtns}${dailyBtn}</div>
+    </div>`;
+}
+
 export function renderTitleModeSummary(
   scenario: ScenarioId,
   mutator: RunMutator,

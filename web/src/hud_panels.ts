@@ -3,7 +3,7 @@ import {
   renderBoroughExpandDecreeRowHtml,
   renderMutatorAndSeedHtml,
   renderNewspaperExpandBtnHtml,
-  renderTitleModeSummary,
+  renderTitleQuickRunStripHtml,
 } from "./empire_ui.js";
 import { policyVisualMeta, renderScenarioPickerHtml, scenarioDisplayName } from "./hud_depth.js";
 import {
@@ -201,12 +201,10 @@ export function renderTitleHtml(
 
         return `
           <div class="title-options-drawer">
-            ${renderScenarioPickerHtml(selectedScenario, locale, false)}
             <div class="title-opt-row">
               <span class="title-section-label">${escapeHtml(sat.ui.difficulty)}</span>
               <div class="seg-inline" role="group">${diffs}</div>
             </div>
-            ${renderMutatorAndSeedHtml(studio?.selectedMutator ?? "none", studio?.dailySeed === true, locale)}
             <button type="button" class="sandbox-toggle${sandbox ? " is-on" : ""}" data-action="toggle-sandbox" aria-pressed="${sandbox}">
               <span class="sandbox-box" aria-hidden="true">${sandbox ? "✓" : ""}</span>
               <span>${escapeHtml(sat.ui.sandbox)}</span>
@@ -248,6 +246,8 @@ export function renderTitleHtml(
         <p class="title-persona-perk">${escapeHtml(personaPerk)}</p>
       </div>
 
+      ${renderTitleQuickRunStripHtml(selectedScenario, studio?.selectedMutator ?? "none", studio?.dailySeed === true, locale)}
+
       <div class="title-actions">
         <button type="button" class="btn-primary btn-play-hero" data-action="start-game">${escapeHtml(c.play)}</button>
         ${
@@ -275,7 +275,7 @@ export function renderTitleHtml(
 
       <div class="title-options-bar">
         <button type="button" class="btn-options-link" data-action="toggle-title-options" aria-expanded="${optionsOpen}">
-          ${escapeHtml(sat.ui.options)} · ${escapeHtml(renderTitleModeSummary(selectedScenario, studio?.selectedMutator ?? "none", studio?.dailySeed === true, locale))} ${optionsOpen ? "▴" : "▾"}
+          ${escapeHtml(sat.ui.options)} · ${escapeHtml(sat.difficulties[selectedDifficulty].label)}${sandbox ? ` · ${escapeHtml(de ? "Sandbox" : "Sandbox")}` : ""} ${optionsOpen ? "▴" : "▾"}
         </button>
       </div>
 
