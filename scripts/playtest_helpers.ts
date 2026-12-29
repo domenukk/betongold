@@ -827,3 +827,168 @@ export async function runMobileViewportCheck(
     }
   }
 }
+
+/**
+ * Non-vacuous protest-banner regression check on `crisis_protest`:
+ * 1. Demolishes the preset `Polizeiwache` at `(11, 6)` -> asserts `polizeiwache_count === 0`
+ *    and live DOM updates to `€3.2k` / `−2` / `+9.5%`.
+ * 2. Lowers cash into `[2_000, 3_199]` via real commands -> asserts `police_gala` is `disabled`.
+ * 3. Rebuilds `Polizeiwache` at `(11, 6)` -> waits for `polizeiwache_count` `0 -> 1`, sets cash
+ *    back into `[2_000, 3_199]` via `repay_loan`, and asserts live DOM updates to
+ *    `€2k` / `−3` / `+7%` and becomes enabled, then clicks it to disperse the protest.
+ */
+export async function verifyPolizeiwacheProtestBanner(cdp: CdpClient): Promise<CheckResult> {
+  await cdp.evalValue(`(() => {
+    const api = window.__BETONGOLD__;
+    api?.openModal(null);
+    api?.dispatch({ cmd: "set_speed", speed: 0 });
+  })()`);
+  await sleep(120);
+
+  // 1. Demolish existing Polizeiwache at (11, 6) -> assert polizeiwache_count === 0.
+  await cdp.evalValue(`(() => {
+    const api = window.__BETONGOLD__;
+    api?.dispatch({ cmd: "set_tool", tool: "demolish" });
+    api?.dispatch({ cmd: "tile_action", x: 11, z: 6 });
+  })()`);
+  const droppedToZero = await waitForCondition(
+    cdp,
+    `(window.__BETONGOLD__?.lastSnapshot?.polizeiwache_count ?? -1) === 0`,
+    6_000,
+  );
+  await sleep(160);
+
+  // 2. Spend cash deterministically into [2_000, 3_199] while polizeiwache_count === 0 by
+  //    cycling build+demolish on the vacated (11, 6) lot (zero RNG, leaves (11, 6) empty).
+  for (let step = 0; step < 12; step += 1) {
+    const cash = (await cdp.evalValue(`window.__BETONGOLD__?.lastSnapshot?.cash_eur ?? 0`)) as number;
+    if (cash >= 2_000 && cash < 3_200) break;
+    const tool = cash >= 13_000 ? "build_neubau" : cash >= 4_000 ? "build_spaeti" : "build_road";
+    await cdp.evalValue(`(() => {
+      const api = window.__BETONGOLD__;
+      api?.dispatch({ cmd: "set_tool", tool: "${tool}" });
+      api?.dispatch({ cmd: "tile_action", x: 11, z: 6 });
+    })()`);
+    await waitForCondition(
+      cdp,
+      `(window.__BETONGOLD__?.lastSnapshot?.cash_eur ?? 999999) < ${cash}`,
+      4_000,
+    );
+    const cashAfterBuild = (await cdp.evalValue(`window.__BETONGOLD__?.lastSnapshot?.cash_eur ?? 0`)) as number;
+    await cdp.evalValue(`(() => {
+      const api = window.__BETONGOLD__;
+      api?.dispatch({ cmd: "set_tool", tool: "demolish" });
+      api?.dispatch({ cmd: "tile_action", x: 11, z: 6 });
+    })()`);
+    await waitForCondition(
+      cdp,
+      `(window.__BETONGOLD__?.lastSnapshot?.cash_eur ?? -1) > ${cashAfterBuild}`,
+      4_000,
+    );
+  }
+  await sleep(180);
+
+  const withoutPrecinct = (await cdp.evalValue(`(() => {
+    const snap = window.__BETONGOLD__?.lastSnapshot;
+    const btn = document.querySelector('[data-action="protest-method"][data-method="police_gala"]');
+    return {
+      cnt: snap?.polizeiwache_count ?? -1,
+      cash: snap?.cash_eur ?? -1,
+      protests: snap?.active_protest_count ?? 0,
+      text: (btn?.textContent ?? "").trim(),
+      disabled: btn instanceof HTMLButtonElement ? btn.disabled : null,
+    };
+  })()`)) as {
+    readonly cnt: number;
+    readonly cash: number;
+    readonly protests: number;
+    readonly text: string;
+    readonly disabled: boolean | null;
+  };
+
+  // 3. Take €20k loan, rebuild Polizeiwache at (11, 6), wait for 0 -> 1, and repay down to €2,500.
+  await cdp.evalValue(`window.__BETONGOLD__?.dispatch({ cmd: "take_loan", amount_eur: 20_000 })`);
+  await waitForCondition(
+    cdp,
+    `(window.__BETONGOLD__?.lastSnapshot?.cash_eur ?? 0) >= ${withoutPrecinct.cash + 20_000}`,
+    5_000,
+  );
+  await cdp.evalValue(`(() => {
+    const api = window.__BETONGOLD__;
+    api?.dispatch({ cmd: "set_tool", tool: "build_polizeiwache" });
+    api?.dispatch({ cmd: "tile_action", x: 11, z: 6 });
+  })()`);
+  const rebuiltToOne = await waitForCondition(
+    cdp,
+    `(window.__BETONGOLD__?.lastSnapshot?.polizeiwache_count ?? 0) === 1`,
+    6_000,
+  );
+  const cashAfterRebuild = (await cdp.evalValue(`window.__BETONGOLD__?.lastSnapshot?.cash_eur ?? 0`)) as number;
+  const repayAmt = Math.max(0, cashAfterRebuild - 2_500);
+  if (repayAmt >= 1_000) {
+    await cdp.evalValue(`window.__BETONGOLD__?.dispatch({ cmd: "repay_loan", amount_eur: ${repayAmt} })`);
+    await waitForCondition(
+      cdp,
+      `(window.__BETONGOLD__?.lastSnapshot?.cash_eur ?? 999999) === ${cashAfterRebuild - repayAmt}`,
+      5_000,
+    );
+  }
+  await sleep(180);
+
+  const withPrecinct = (await cdp.evalValue(`(() => {
+    const snap = window.__BETONGOLD__?.lastSnapshot;
+    const btn = document.querySelector('[data-action="protest-method"][data-method="police_gala"]');
+    return {
+      cnt: snap?.polizeiwache_count ?? -1,
+      cash: snap?.cash_eur ?? -1,
+      protests: snap?.active_protest_count ?? 0,
+      text: (btn?.textContent ?? "").trim(),
+      disabled: btn instanceof HTMLButtonElement ? btn.disabled : null,
+    };
+  })()`)) as {
+    readonly cnt: number;
+    readonly cash: number;
+    readonly protests: number;
+    readonly text: string;
+    readonly disabled: boolean | null;
+  };
+
+  // 4. Click enabled Police Gala at ~€2,500 cash -> verify real dispersal succeeds.
+  const clicked = await clickSelector(cdp, '[data-action="protest-method"][data-method="police_gala"]');
+  const dispersed = await waitForCondition(
+    cdp,
+    `(window.__BETONGOLD__?.lastSnapshot?.active_protest_count ?? 1) === 0`,
+    5_000,
+  );
+  const cashAfter = (await cdp.evalValue(`window.__BETONGOLD__?.lastSnapshot?.cash_eur ?? -1`)) as number;
+
+  const withoutOk =
+    droppedToZero &&
+    withoutPrecinct.cnt === 0 &&
+    withoutPrecinct.protests >= 1 &&
+    withoutPrecinct.cash >= 2_000 &&
+    withoutPrecinct.cash < 3_200 &&
+    withoutPrecinct.text.includes("3.2k") &&
+    withoutPrecinct.text.includes("−2") &&
+    withoutPrecinct.text.includes("+9.5%") &&
+    withoutPrecinct.disabled === true;
+  const withOk =
+    rebuiltToOne &&
+    withPrecinct.cnt === 1 &&
+    withPrecinct.protests >= 1 &&
+    withPrecinct.cash >= 2_000 &&
+    withPrecinct.cash < 3_200 &&
+    withPrecinct.text.includes("2k") &&
+    withPrecinct.text.includes("−3") &&
+    withPrecinct.text.includes("+7%") &&
+    withPrecinct.disabled === false &&
+    clicked &&
+    dispersed &&
+    cashAfter === withPrecinct.cash - 2_000;
+
+  return {
+    name: "polizeiwache_protest_banner_discount_transition",
+    ok: withoutOk && withOk,
+    detail: JSON.stringify({ withoutPrecinct, withPrecinct, clicked, dispersed, cashAfter }),
+  };
+}

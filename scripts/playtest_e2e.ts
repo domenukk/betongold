@@ -15,6 +15,7 @@ import {
   startServer,
   terminateChild,
   TICKS_PER_MONTH,
+  verifyPolizeiwacheProtestBanner,
   waitForCondition,
   type CheckResult,
 } from "./playtest_helpers.js";
@@ -1136,6 +1137,7 @@ async function main(): Promise<void> {
           JSON.stringify({ opened: courtOpened, ...courtQuirk }),
         );
         record("zero_text_close_buttons", foundTextClose.length === 0, JSON.stringify(foundTextClose));
+        checks.push(await verifyPolizeiwacheProtestBanner(cdp));
       }
     } finally {
       cdp.close();
