@@ -1,4 +1,5 @@
 import { lagePerksList, renderLageBadgeHtml } from "./empire_ui.js";
+import type { MetricInfoTopic } from "./metric_info.js";
 import {
   escapeHtml,
   formatCompactEur,
@@ -242,7 +243,7 @@ export function renderTopBarHtml(
   cashPopped = false,
   phasePulsed = false,
   unrestPulsed = false,
-  ledgerOpen = false,
+  ledgerTopic: MetricInfoTopic | null = null,
   roadmapOpen = false,
   trophyCount = 0,
   trophyPulsed = false,
@@ -295,9 +296,16 @@ export function renderTopBarHtml(
   const cycleAria = de
     ? `Tempo ${cycleLbl} (${cycleNext}×)`
     : `Speed ${cycleLbl} (${cycleNext}×)`;
+  const cashOpen = ledgerTopic === "cash";
+  const housesOpen = ledgerTopic === "houses";
+  const winOpen = ledgerTopic === "win";
+  const unrestOpen = ledgerTopic === "unrest";
+  const dateOpen = ledgerTopic === "date";
+  const dateText = formatDate(snap.year, snap.month, locale);
+  const dateTip = de ? `Kalender: ${dateText} · Klicken für Details` : `Calendar: ${dateText} · Click for info`;
   return `
     <div class="top-group top-metrics${stage >= 4 ? " has-depth" : ""} ui-interactive">
-      <button type="button" class="metric-pill metric-cash-btn${ledgerOpen ? " is-open" : ""} tabular" data-action="toggle-ledger" aria-expanded="${ledgerOpen}" title="${escapeHtml(cashTip)}">
+      <button type="button" class="metric-pill metric-pill-btn metric-cash-btn${cashOpen ? " is-open" : ""} tabular" data-action="toggle-ledger" data-topic="cash" aria-expanded="${cashOpen}" title="${escapeHtml(cashTip)}">
         <span class="metric-ico">${svgCoin()}</span>
         <span class="metric-cash-stack">
           <strong class="metric-cash-val${cashPopped ? " is-pop" : ""}">${escapeHtml(formatEur(snap.cash_eur, locale))}</strong>
@@ -305,35 +313,35 @@ export function renderTopBarHtml(
         </span>
       </button>
       <span class="top-sep" aria-hidden="true"></span>
-      <div class="metric-pill metric-houses tabular" title="${escapeHtml(sat.ui.housesCount(houses))}" aria-label="${escapeHtml(sat.ui.housesCount(houses))}">
+      <button type="button" class="metric-pill metric-pill-btn metric-houses${housesOpen ? " is-open" : ""} tabular" data-action="toggle-ledger" data-topic="houses" aria-expanded="${housesOpen}" title="${escapeHtml(sat.ui.housesCount(houses))}" aria-label="${escapeHtml(sat.ui.housesCount(houses))}">
         <span class="metric-ico metric-ico-house">${svgHouseFilled()}</span>
         <strong>${houses}</strong>
-      </div>
+      </button>
       <span class="top-sep" aria-hidden="true"></span>
-      <div class="metric-pill metric-gauge metric-win tabular" title="${escapeHtml(winTip)}" aria-label="${escapeHtml(winTip)}">
+      <button type="button" class="metric-pill metric-pill-btn metric-gauge metric-win${winOpen ? " is-open" : ""} tabular" data-action="toggle-ledger" data-topic="win" aria-expanded="${winOpen}" title="${escapeHtml(winTip)}" aria-label="${escapeHtml(winTip)}">
         <span class="metric-ico metric-ico-crown">${svgCrown()}</span>
         <span class="metric-gauge-stack">
           <strong>${winPct}%</strong>
           <span class="ref-track"><span class="ref-fill is-gold" style="width:${winPct}%"></span></span>
         </span>
-      </div>
+      </button>
       <span class="top-sep" aria-hidden="true"></span>
-      <div class="metric-pill metric-gauge metric-unrest${unrestPulsed ? " is-unrest-pulse" : ""} tabular" title="${escapeHtml(loseTip)}" aria-label="${escapeHtml(loseTip)}">
+      <button type="button" class="metric-pill metric-pill-btn metric-gauge metric-unrest${unrestPulsed ? " is-unrest-pulse" : ""}${unrestOpen ? " is-open" : ""} tabular" data-action="toggle-ledger" data-topic="unrest" aria-expanded="${unrestOpen}" title="${escapeHtml(loseTip)}" aria-label="${escapeHtml(loseTip)}">
         <span class="metric-ico metric-ico-unrest ${refTone}">${svgMegaphone(refPct >= 50 || unrestPulsed)}</span>
         <span class="metric-gauge-stack">
           <strong class="${refTone}">${escapeHtml(formatPct(refPct))}</strong>
           <span class="ref-track"><span class="ref-fill ${refTone}" style="width:${refPct.toFixed(1)}%"></span></span>
         </span>
-      </div>
+      </button>
       ${
         stage >= 4
           ? `
             <span class="top-sep" aria-hidden="true"></span>
-            <div class="metric-pill metric-date tabular">
-              <strong>${escapeHtml(formatDate(snap.year, snap.month, locale))}</strong>
+            <button type="button" class="metric-pill metric-pill-btn metric-date${dateOpen ? " is-open" : ""} tabular" data-action="toggle-ledger" data-topic="date" aria-expanded="${dateOpen}" title="${escapeHtml(dateTip)}" aria-label="${escapeHtml(dateTip)}">
+              <strong>${escapeHtml(dateText)}</strong>
               <span class="month-track"><span id="month-progress-fill" class="month-fill" style="width:${Math.round(snap.month_progress * 100)}%"></span></span>
-            </div>
-            ${renderTopBarDepthHtml(snap, locale, phasePulsed)}`
+            </button>
+            ${renderTopBarDepthHtml(snap, locale, phasePulsed, ledgerTopic)}`
           : ""
       }
     </div>

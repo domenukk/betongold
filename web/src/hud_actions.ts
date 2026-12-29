@@ -1,6 +1,7 @@
 import type { AchievementCategory } from "./achievements.js";
 import { getCopy } from "./i18n.js";
 import { isFontSizePref, type FontSizePref } from "./ui_prefs.js";
+import { isMetricInfoTopic, type MetricInfoTopic } from "./metric_info.js";
 import type { IntroStep, TutorialStepId } from "./intro_tutorial.js";
 import { isPersonaPresetId, type PersonaTrait } from "./personas.js";
 import {
@@ -63,7 +64,7 @@ export interface HudActionContext {
   onToggleFullscreen(): void;
   onSetEdgeScroll(enabled: boolean): void;
   onUiClick(): void;
-  toggleLedger(): void;
+  toggleLedger(topic?: MetricInfoTopic): void;
   closeLedger(): void;
   toggleRoadmap(): void;
   closeRoadmap(): void;
@@ -290,8 +291,15 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
     case "set-edge-scroll":
       ctx.onSetEdgeScroll(btn.dataset["enabled"] === "true");
       break;
-    case "toggle-ledger":
-      ctx.toggleLedger();
+    case "toggle-ledger": {
+      const raw = btn.dataset["topic"];
+      ctx.toggleLedger(isMetricInfoTopic(raw) ? raw : "cash");
+      break;
+    }
+    case "open-senate-bank":
+      ctx.closeLedger();
+      ctx.setSenateTab("empire");
+      ctx.openModal("senate");
       break;
     case "close-ledger":
       ctx.closeLedger();

@@ -7,12 +7,12 @@ import {
   computeTopBarKey,
   isEndgamePhase,
   reconcileAutoModal,
-  renderLedgerPopoverHtml,
   renderRoadmapPopoverHtml,
   renderStageBannerHtml,
   resolveGoalFocus,
   type SuppressedModalState,
 } from "./hud_depth.js";
+import { computeMetricPopoverKey, renderMetricPopoverHtml, type MetricInfoTopic } from "./metric_info.js";
 import { HudOnboardingController } from "./hud_onboarding.js";
 import {
   renderMenuModalHtml,
@@ -159,7 +159,7 @@ export class HudController {
   private pendingFocusBuildingId: number | null = null; private hasOverlaySync = false;
   private lastOverlay: OverlayFramePayload | null = null; private lastCashEur: number | null = null;
   private lastReferendumPct: number | null = null; private unrestPulseUntil = 0;
-  private ledgerOpen = false; private roadmapOpen = false;
+  private ledgerTopic: MetricInfoTopic | null = null; private roadmapOpen = false;
   private stageBannerStage: number | null = null; private stageBannerExpiresAt = 0;
   private lastMarketPhase: MarketPhase | null = null; private marketPhasePulseUntil = 0;
   private seenBuildPulse = false; private seenMergePulse = false; private seenSenatePulse = false;
@@ -399,7 +399,7 @@ export class HudController {
     }
     if (modal !== null) {
       this.buildTrayOpen = false;
-      this.ledgerOpen = false;
+      this.ledgerTopic = null;
       this.ledgerEl.classList.add("is-hidden");
       this.roadmapOpen = false;
       this.roadmapEl.classList.add("is-hidden");
@@ -467,7 +467,7 @@ export class HudController {
     if (this.onboarding.isIntroOpen()) { this.onboarding.skipIntro(); return; }
     if (this.onboarding.isLegendOpen()) { this.onboarding.closeLegend(); return; }
     if (this.roadmapOpen) { this.closeRoadmap(); return; }
-    if (this.ledgerOpen) { this.closeLedger(); return; }
+    if (this.ledgerTopic !== null) { this.closeLedger(); return; }
     if (this.activeModal !== null) {
       this.openModal(null);
       return;
@@ -680,12 +680,12 @@ export class HudController {
     this.lastPreviewKey = ""; this.lastLedgerKey = ""; this.lastRoadmapKey = ""; this.lastBanterKey = ""; this.lastMinimapStripKey = "";
   }
 
-  private toggleLedger(): void {
-    if (this.ledgerOpen) { this.closeLedger(); return; }
+  private toggleLedger(topic: MetricInfoTopic = "cash"): void {
+    if (this.ledgerTopic === topic) { this.closeLedger(); return; }
     this.roadmapOpen = false;
     this.roadmapEl.classList.add("is-hidden");
     this.onboarding.closeLegend();
-    this.ledgerOpen = true;
+    this.ledgerTopic = topic;
     this.lastLedgerKey = "";
     this.lastTopKey = "";
     if (this.lastSnapshot !== null) {
@@ -695,8 +695,8 @@ export class HudController {
   }
 
   private closeLedger(): void {
-    if (!this.ledgerOpen) return;
-    this.ledgerOpen = false;
+    if (this.ledgerTopic === null) return;
+    this.ledgerTopic = null;
     this.ledgerEl.classList.add("is-hidden");
     this.lastTopKey = "";
     if (this.lastSnapshot !== null) this.renderTopBar(this.lastSnapshot);
@@ -704,7 +704,7 @@ export class HudController {
 
   private toggleRoadmap(): void {
     if (this.roadmapOpen) { this.closeRoadmap(); return; }
-    this.ledgerOpen = false;
+    this.ledgerTopic = null;
     this.ledgerEl.classList.add("is-hidden");
     this.onboarding.closeLegend();
     this.roadmapOpen = true;
@@ -743,13 +743,14 @@ export class HudController {
   }
 
   private renderLedger(snap: HudSnapshot): void {
-    const visible = this.ledgerOpen && this.activeModal === null && !this.curtainActive;
+    const topic = this.ledgerTopic;
+    const visible = topic !== null && this.activeModal === null && !this.curtainActive;
     this.ledgerEl.classList.toggle("is-hidden", !visible);
-    if (!visible) return;
-    const key = `${this.locale}|${snap.unlock_stage}|${snap.monthly_income_eur}|${snap.monthly_upkeep_eur}|${snap.monthly_interest_eur}|${snap.monthly_debt_service_eur ?? 0}|${snap.monthly_net_eur}|${Math.round(snap.avg_rent_eur_sqm * 10)}|${Math.round(snap.avg_occupancy_pct)}|${Math.floor(snap.net_worth_eur / 500)}|${Math.round(snap.referendum_pct)}|${Math.round(snap.scandal_pct)}`;
+    if (!visible || topic === null) return;
+    const key = computeMetricPopoverKey(topic, snap, this.locale);
     if (key === this.lastLedgerKey) return;
     this.lastLedgerKey = key;
-    this.ledgerEl.innerHTML = renderLedgerPopoverHtml(snap, this.locale);
+    this.ledgerEl.innerHTML = renderMetricPopoverHtml(topic, snap, this.locale);
   }
 
   private renderAll(): void {
@@ -760,7 +761,7 @@ export class HudController {
       for (const el of [this.topBarEl, this.ledgerEl, this.roadmapEl, this.stageBannerEl, this.dockWrapEl, this.inspectorEl, this.crisisBannerEl, this.hoverPreviewEl, this.newspaperEl, this.toastStackEl, this.minimapWrapEl, this.banterStripEl]) {
         el.classList.add("is-hidden");
       }
-      this.ledgerOpen = false; this.roadmapOpen = false; this.stageBannerStage = null;
+      this.ledgerTopic = null; this.roadmapOpen = false; this.stageBannerStage = null;
       this.vignetteEl.classList.remove("is-active");
       this.overlays.clearAll();
       this.renderModal();
@@ -822,7 +823,7 @@ export class HudController {
       for (const el of [this.ledgerEl, this.roadmapEl, this.stageBannerEl, this.inspectorEl, this.crisisBannerEl, this.hoverPreviewEl, this.minimapWrapEl, this.banterStripEl]) {
         el.classList.add("is-hidden");
       }
-      this.ledgerOpen = false; this.roadmapOpen = false; this.stageBannerStage = null;
+      this.ledgerTopic = null; this.roadmapOpen = false; this.stageBannerStage = null;
       this.overlays.clearAll();
     }
 
@@ -857,12 +858,12 @@ export class HudController {
     const trophies = this.onboarding.getUnlockedCount();
     const trophyPulsed = this.onboarding.isTrophyPulsing(now);
     const legendOpen = this.onboarding.isLegendOpen();
-    const key = computeTopBarKey(snap, this.locale, this.muted, this.activeModal, phasePulsed, unrestPulsed, this.ledgerOpen, this.roadmapOpen, trophies, trophyPulsed, legendOpen);
+    const key = computeTopBarKey(snap, this.locale, this.muted, this.activeModal, phasePulsed, unrestPulsed, this.ledgerTopic, this.roadmapOpen, trophies, trophyPulsed, legendOpen);
     if (key !== this.lastTopKey) {
       const cashPopped = this.lastCashEur !== null && this.lastCashEur !== snap.cash_eur;
       this.lastCashEur = snap.cash_eur;
       this.lastTopKey = key;
-      this.topBarEl.innerHTML = renderTopBarHtml(snap, this.locale, this.muted, this.activeModal, cashPopped, phasePulsed, unrestPulsed, this.ledgerOpen, this.roadmapOpen, trophies, trophyPulsed, legendOpen);
+      this.topBarEl.innerHTML = renderTopBarHtml(snap, this.locale, this.muted, this.activeModal, cashPopped, phasePulsed, unrestPulsed, this.ledgerTopic, this.roadmapOpen, trophies, trophyPulsed, legendOpen);
     } else {
       const pct = Math.max(0, Math.min(100, snap.month_progress * 100));
       const fill = document.getElementById("month-progress-fill");
@@ -1100,7 +1101,7 @@ export class HudController {
       onUiClick: () => this.cb.onUiClick(),
       onCloseModal: () => this.openModal(null),
       onCloseLedger: () => this.closeLedger(),
-      isLedgerOpen: () => this.ledgerOpen,
+      isLedgerOpen: () => this.ledgerTopic !== null,
       onCloseRoadmap: () => this.closeRoadmap(),
       isRoadmapOpen: () => this.roadmapOpen,
       onCloseLegend: () => this.onboarding.closeLegend(),
@@ -1144,7 +1145,7 @@ export class HudController {
       locale: this.locale,
       snapshot: this.lastSnapshot,
       setFontSize: (sz) => { this.fontSize = sz; saveFontSizePref(sz); refreshSelectionViews(); },
-      toggleLedger: () => this.toggleLedger(),
+      toggleLedger: (topic) => this.toggleLedger(topic),
       closeLedger: () => this.closeLedger(),
       toggleRoadmap: () => this.toggleRoadmap(),
       closeRoadmap: () => this.closeRoadmap(),

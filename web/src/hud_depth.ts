@@ -126,6 +126,7 @@ export function renderTopBarDepthHtml(
   snap: HudSnapshot,
   locale: Locale,
   phasePulsed: boolean,
+  activeTopic: string | null = null,
 ): string {
   if ((snap.unlock_stage || 1) < 4) return "";
   const de = locale === "de";
@@ -135,13 +136,14 @@ export function renderTopBarDepthHtml(
   const mcPill = marginCall
     ? `<span class="margin-call-badge is-topbar" title="${escapeHtml(mcLabel)}">${ICONS.warning()}<span>${escapeHtml(mcLabel)}</span></span>`
     : "";
+  const marketOpen = activeTopic === "market";
   const marketPill = `
     <span class="top-sep" aria-hidden="true"></span>
-    <div class="metric-pill metric-market ${pm.tone}${phasePulsed ? " is-phase-pulse" : ""}${marginCall ? " is-margin-call" : ""} tabular" title="${escapeHtml(marginCall ? `${pm.tip} · ${mcLabel}` : pm.tip)}" aria-label="${escapeHtml(marginCall ? `${pm.tip}, ${mcLabel}` : pm.tip)}">
+    <button type="button" class="metric-pill metric-pill-btn metric-market ${pm.tone}${phasePulsed ? " is-phase-pulse" : ""}${marginCall ? " is-margin-call" : ""}${marketOpen ? " is-open" : ""} tabular" data-action="toggle-ledger" data-topic="market" aria-expanded="${marketOpen}" title="${escapeHtml(marginCall ? `${pm.tip} · ${mcLabel}` : pm.tip)}" aria-label="${escapeHtml(marginCall ? `${pm.tip}, ${mcLabel}` : pm.tip)}">
       <span class="metric-ico">${pm.icon}</span>
       <strong>${escapeHtml(pm.label)}</strong>
       ${mcPill}
-    </div>`;
+    </button>`;
 
   const used = Math.max(0, Math.round(snap.power_used));
   const cap = Math.max(0, Math.round(snap.power_capacity));
@@ -149,14 +151,16 @@ export function renderTopBarDepthHtml(
   const nearLimit = !overload && cap > 0 && used / cap >= 0.85;
   const powerTone = overload ? "is-danger" : nearLimit ? "is-warn" : "is-calm";
   const powerTip = de ? `Fernwärme: ${used}/${cap}` : `Power: ${used}/${cap}`;
+  const powerOpen = activeTopic === "power";
   const powerPill = `
     <span class="top-sep" aria-hidden="true"></span>
-    <div class="metric-pill metric-power ${powerTone} tabular" title="${escapeHtml(powerTip)}" aria-label="${escapeHtml(powerTip)}">
+    <button type="button" class="metric-pill metric-pill-btn metric-power ${powerTone}${powerOpen ? " is-open" : ""} tabular" data-action="toggle-ledger" data-topic="power" aria-expanded="${powerOpen}" title="${escapeHtml(powerTip)}" aria-label="${escapeHtml(powerTip)}">
       <span class="metric-ico">${svgBolt()}</span>
       <strong>${used}/${cap}</strong>
-    </div>`;
+    </button>`;
 
   const voteMonths = snap.referendum_countdown_months;
+  const voteOpen = activeTopic === "vote";
   const votePill =
     voteMonths !== null
       ? (() => {
@@ -165,10 +169,10 @@ export function renderTopBarDepthHtml(
           const tip = de ? "Volksentscheid-Countdown" : "Referendum countdown";
           return `
             <span class="top-sep" aria-hidden="true"></span>
-            <div class="metric-pill metric-vote tabular" title="${escapeHtml(tip)}" aria-label="${escapeHtml(lbl)}">
+            <button type="button" class="metric-pill metric-pill-btn metric-vote${voteOpen ? " is-open" : ""} tabular" data-action="toggle-ledger" data-topic="vote" aria-expanded="${voteOpen}" title="${escapeHtml(tip)}" aria-label="${escapeHtml(lbl)}">
               <span class="metric-ico">${svgBallot()}</span>
               <strong>${escapeHtml(lbl)}</strong>
-            </div>`;
+            </button>`;
         })()
       : "";
 
@@ -884,7 +888,7 @@ export function computeTopBarKey(
   activeModal: ModalId | null,
   phasePulsed: boolean,
   unrestPulsed: boolean,
-  ledgerOpen: boolean,
+  ledgerTopic: string | null,
   roadmapOpen = false,
   trophyCount = 0,
   trophyPulsed = false,
@@ -922,7 +926,7 @@ export function computeTopBarKey(
     snap.referendum_countdown_months ?? -1,
     phasePulsed ? 1 : 0,
     unrestPulsed ? 1 : 0,
-    ledgerOpen ? 1 : 0,
+    ledgerTopic ?? "",
     roadmapOpen ? 1 : 0,
     trophyCount,
     trophyPulsed ? 1 : 0,
