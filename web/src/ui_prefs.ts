@@ -81,28 +81,36 @@ export function renderFontSizeRowHtml(current: FontSizePref, locale: Locale): st
 
 const LOADING_TIPS: readonly { readonly en: string; readonly de: string }[] = [
   {
-    en: "Tip: Placing a folding birch stool inside counts as 'furnished' under § 556d.",
-    de: "Tipp: Ein Birken-Klapphocker gilt rechtlich bereits als ‚voll möbliert‘.",
+    en: "One birch folding stool in the hallway legally counts as 'furnished' — goodbye, rent cap.",
+    de: "Ein Birken-Klapphocker im Flur reicht rechtlich für ‚voll möbliert‘ — tschüss Mietendeckel.",
   },
   {
-    en: "Tip: Parks, Spätis, and U-Bahn stops raise neighborhood rent willingness before you hike.",
-    de: "Tipp: Parks, Spätis und U-Bahn-Stationen heben die Zahlungsbereitschaft im Kiez.",
+    en: "Open the matcha bar first, raise rent second. Oat milk pays for itself.",
+    de: "Bau erst das Matcha-Bistro, erhöhe dann die Miete. Hafermilch zahlt sich selbst.",
   },
   {
-    en: "Tip: Merge adjacent houses into 2×1 or 2×2 super-blocks to unlock courtyard perks.",
-    de: "Tipp: Vereine Nachbarhäuser zu 2×1- oder 2×2-Großblöcken für Innenhof-Boni.",
+    en: "Merge adjacent houses into a super-block — turn the courtyard green, or cram in micro-lofts.",
+    de: "Vereine Nachbarhäuser zum Großblock — der Hof taugt als Garten oder für noch mehr Mikro-Lofts.",
   },
   {
-    en: "Tip: Vacant flats still bleed § 2 BetrKV heating & upkeep — watch occupancy after hikes.",
-    de: "Tipp: Leerstand frisst trotzdem §-2-BetrKV-Nebenkosten — achte auf die Belegung.",
+    en: "Surround your artists with tech startups and the DJs move to Leipzig, taking your hype with them.",
+    de: "Umzingelst du deine Künstler mit Tech-Startups, ziehen die DJs nach Leipzig — samt deinem Hype.",
   },
   {
-    en: "Tip: Spree-Bank slashes credit limits in Recessions. Keep cash before Margin Calls hit.",
-    de: "Tipp: Die Spree-Bank kürzt Kreditlinien in Krisen — halte Liquidität vor dem Margin Call.",
+    en: "Evicting for a 'cousin from Munich' works in court — just don't reuse the same cousin three times.",
+    de: "Eigenbedarf für den ‚Cousin aus München‘ klappt vor Gericht — nur nicht dreimal derselbe Cousin.",
   },
   {
-    en: "Tip: Too many Tech blocks next to Creatives kill their hype aura (Gentrification Paradox).",
-    de: "Tipp: Zu viele Tech-Blöcke neben Kreativen zerstören deren Hype-Aura.",
+    en: "'Cash only' at the Späti quietly fills your Zürich vault — until a tax auditor buys a Club-Mate.",
+    de: "‚Nur Barzahlung‘ im Späti füllt diskret dein Zürich-Konto — bis die Steuerfahndung ein Bier kauft.",
+  },
+  {
+    en: "Protesters outside? Free oat-matcha calms your conscience; the Police Gala clears the street.",
+    de: "Demo vor der Tür? Gratis-Matcha beruhigt das Gewissen, die Polizei-Gala räumt die Straße.",
+  },
+  {
+    en: "ImmoRex AG loves sniping your merge lots. One anonymous protected-lizard tip freezes their crane.",
+    de: "ImmoRex AG schnappt dir Fusions-Flächen weg? Ein anonymer Eidechsen-Tipp stoppt deren Kran.",
   },
 ];
 

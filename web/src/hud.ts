@@ -224,7 +224,8 @@ export class HudController {
     this.curtainNoteEl = mustEl("curtain-note"); this.curtainTaglineEl = mustEl("curtain-tagline");
     this.curtainPctEl = document.getElementById("curtain-pct");
     applyFontSizeToDom(this.fontSize);
-    this.curtainNoteEl.textContent = pickLoadingTip(0, this.locale);
+    this.curtainTipIdx = Math.floor(Math.random() * 8);
+    this.curtainNoteEl.textContent = pickLoadingTip(this.curtainTipIdx, this.locale);
     this.curtainTipTimer = window.setInterval(() => {
       if (!this.curtainActive) return;
       this.curtainTipIdx += 1;
