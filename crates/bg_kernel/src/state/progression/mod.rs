@@ -351,7 +351,9 @@ impl SimState {
             if bldg.owner != BuildingOwner::Player {
                 return Err(SimError::InvalidOwner);
             }
-            if !bldg.kind.is_residential() || matches!(bldg.kind, BuildingKind::MegaTower) {
+            if !(bldg.kind.is_residential() || bldg.kind.is_creative_venue())
+                || matches!(bldg.kind, BuildingKind::MegaTower)
+            {
                 return Err(SimError::NotDemolishable);
             }
             if !matches!(
@@ -371,6 +373,7 @@ impl SimState {
             bldg.rent_tier = RentTier::Fair;
             bldg.vacation_rental = false;
             bldg.heat_throttled = false;
+            bldg.cash_front = false;
             bldg.condition = BuildingCondition::Normal;
             bldg.condition_age_months = 0;
         }

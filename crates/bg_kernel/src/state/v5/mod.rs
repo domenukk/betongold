@@ -81,7 +81,12 @@ impl SimState {
         } else {
             base_invested
         };
-        let max_refund = scale_bps(effective_invested, 9_000);
+        let cap_bps = if bldg.kind.is_creative_venue() {
+            7_000
+        } else {
+            9_000
+        };
+        let max_refund = scale_bps(effective_invested, cap_bps);
         if market_scaled > max_refund {
             max_refund
         } else {

@@ -715,3 +715,75 @@ fn wave35_commercial_shop_income_and_cash_front_laundering() {
             .is_err()
     );
 }
+
+#[test]
+fn wave37_sell_commercial_shop_returns_to_neutral() {
+    use crate::{BuildingKind, BuildingOwner, TileCoord};
+
+    let mut state = SimState::new_sandbox(Archetype::HipsterFlipper, 2027);
+    state.market_phase = MarketPhase::Bubble;
+    let m_lot = (0..20_u8)
+        .flat_map(|z| (0..20_u8).map(move |x| TileCoord::new(x, z)))
+        .find(|&c| {
+            state
+                .grid
+                .check_placement(BuildingKind::MatchaBistro, c)
+                .valid
+        })
+        .unwrap();
+    let matcha_id = state
+        .grid
+        .try_place_internal(BuildingKind::MatchaBistro, m_lot, 0, 0)
+        .unwrap();
+    {
+        let m = state.grid.building_mut(matcha_id).unwrap();
+        m.owner = BuildingOwner::Player;
+        m.cash_front = true;
+    }
+    state.recompute_derived();
+    let hype_before = state.grid.tile(m_lot.x, m_lot.z).unwrap().hype;
+    let income_before = state.economy.monthly_income_eur;
+    let upkeep_before = state.economy.monthly_upkeep_eur;
+
+    let build_cost = state.effective_build_cost_eur(BuildingKind::MatchaBistro);
+    let refund = state.player_sell_refund(state.grid.building(matcha_id).unwrap());
+    assert!(refund > 0 && refund < build_cost);
+
+    let cash_pre = state.cash_eur;
+    state
+        .apply_command(SimCommand::SellBuilding { id: matcha_id.0 })
+        .unwrap();
+    assert_eq!(state.cash_eur, cash_pre + refund);
+
+    let sold = state
+        .grid
+        .building(matcha_id)
+        .expect("sold MatchaBistro must remain standing on the street");
+    assert_eq!(sold.owner, BuildingOwner::Neutral);
+    assert!(!sold.cash_front);
+    assert_eq!(sold.monthly_rent_eur, 0);
+    assert!(
+        state.economy.monthly_income_eur < income_before,
+        "selling MatchaBistro must remove its revenue from player monthly income"
+    );
+    assert!(
+        state.economy.monthly_upkeep_eur < upkeep_before,
+        "selling MatchaBistro must remove its upkeep from player monthly expenses"
+    );
+    let hype_after = state.grid.tile(m_lot.x, m_lot.z).unwrap().hype;
+    assert!(
+        (hype_after - hype_before).abs() < 0.01,
+        "sold MatchaBistro must keep its neighborhood hype aura (before={hype_before}, after={hype_after})"
+    );
+
+    // Can also be bought back cleanly as a Neutral venue, strictly above resale refund.
+    let buyback = state.neutral_buy_price(BuildingKind::MatchaBistro, false);
+    assert!(buyback > refund);
+    state
+        .apply_command(SimCommand::BuyNeutral { id: matcha_id.0 })
+        .unwrap();
+    assert_eq!(
+        state.grid.building(matcha_id).unwrap().owner,
+        BuildingOwner::Player
+    );
+}

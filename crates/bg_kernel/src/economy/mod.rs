@@ -7,7 +7,8 @@ use serde::{Deserialize, Serialize};
 
 pub use self::v5::{
     BASE_CITY_GRID_CAPACITY, OccupancyStepOutcome, apply_power_capacity_overload,
-    compute_power_stats, step_occupancy_and_condition,
+    compute_power_stats, neutral_buy_price_eur, player_sell_refund_eur,
+    step_occupancy_and_condition,
 };
 use self::v5::{
     FLAG_CITY_PARK, FLAG_CLUB_ADJ, FLAG_DISTRICT_HEAT, add_radial_flat,
@@ -185,46 +186,6 @@ pub const fn repair_cost_eur(bldg: &Building, archetype: Archetype) -> i64 {
 #[must_use]
 pub const fn demolish_refund_eur(kind: BuildingKind) -> i64 {
     scale_bps(building_spec(kind).cost_eur, 2_500)
-}
-
-const fn base_property_value_eur(kind: BuildingKind) -> i64 {
-    match kind {
-        BuildingKind::Superblock2x1 => 38_000,
-        BuildingKind::Superblock2x2 => 72_000,
-        _ => building_spec(kind).cost_eur,
-    }
-}
-
-/// Computes the purchase price in EUR for a `BuildingOwner::Neutral` building (`~1.15x` base cost,
-/// rounded to the nearest `500 EUR`, e.g. `Altbau` `14_000` -> `16_000`).
-#[must_use]
-pub const fn neutral_buy_price_eur(kind: BuildingKind, luxury: bool) -> i64 {
-    let mut base = base_property_value_eur(kind);
-    if base <= 0 || matches!(kind, BuildingKind::Road | BuildingKind::Rathaus) {
-        return 0;
-    }
-    if luxury {
-        base = scale_bps(base, 15_000);
-    }
-    let raw = scale_bps(base, 11_500);
-    (raw.saturating_add(250) / 500).saturating_mul(500)
-}
-
-/// Computes the resale refund in EUR when selling a player-owned residential building back to
-/// `Neutral` (`75%` of invested property and renovation value; non-residential venues/infra must
-/// be demolished rather than sold back as zero-upkeep permanent buffs).
-#[must_use]
-pub const fn player_sell_refund_eur(bldg: &Building) -> i64 {
-    let base = base_property_value_eur(bldg.kind);
-    if base <= 0 || !bldg.kind.is_residential() || matches!(bldg.kind, BuildingKind::MegaTower) {
-        return 0;
-    }
-    let invested = if bldg.luxury {
-        base.saturating_add(renovate_cost_eur(bldg, Archetype::SubsidyBaron))
-    } else {
-        base
-    };
-    scale_bps(invested, 7_500)
 }
 
 /// Previews the exact monthly gross rent in EUR that `bldg` would generate at `tier` as a
