@@ -1,7 +1,6 @@
-// Wave 23 replayability helpers: Daily Berlin deterministic seed, Run Mutator challenge picker,
-// and Multi-District Berlin Empire expansion cards (Senate Masterplan + Victory Newspaper).
+// Replayability helpers: Daily Berlin deterministic seed, Run Mutator challenge picker,
+// Jahres-Strategie (Boardroom Pivot) draft cards, Lage badges, and Sandbox tools.
 
-import { scenarioDisplayName } from "./hud_depth.js";
 import { escapeHtml, formatCompactEur } from "./i18n.js";
 import {
   svgBank,
@@ -17,14 +16,13 @@ import {
   svgSuitcase,
   svgTopHat,
 } from "./icons_v2.js";
-import {
-  SCENARIO_ORDER,
-  type BoardroomPivotId,
-  type HudSnapshot,
-  type Locale,
-  type LocationTier,
-  type RunMutator,
-  type ScenarioId,
+import type {
+  BoardroomPivotId,
+  HudSnapshot,
+  Locale,
+  LocationTier,
+  RunMutator,
+  ScenarioId,
 } from "./types.js";
 
 export const RUN_MUTATOR_ORDER: readonly RunMutator[] = [
@@ -54,20 +52,6 @@ export function rollRunSeed(override: number | null, dailySeed: boolean): number
   if (dailySeed) return dailyBerlinSeed();
   const raw = (Date.now() ^ Math.floor(Math.random() * 0x7fff_ffff)) >>> 0;
   return raw === 0 || raw === DEFAULT_SEED ? DEFAULT_SEED + 1 : raw;
-}
-
-export function countConqueredBoroughs(mask: number): number {
-  return ((mask & 1) !== 0 ? 1 : 0) + ((mask & 2) !== 0 ? 1 : 0) + ((mask & 4) !== 0 ? 1 : 0);
-}
-
-export function nextUnconqueredBorough(current: ScenarioId, mask: number): ScenarioId {
-  const idx = SCENARIO_ORDER.indexOf(current);
-  for (let step = 1; step <= SCENARIO_ORDER.length; step += 1) {
-    const candidate = SCENARIO_ORDER[(idx + step) % SCENARIO_ORDER.length]!;
-    const bit = candidate === "kreuz_kiez" ? 1 : candidate === "mitte_spitze" ? 2 : 4;
-    if ((mask & bit) === 0 && candidate !== current) return candidate;
-  }
-  return SCENARIO_ORDER[(idx + 1) % SCENARIO_ORDER.length]!;
 }
 
 interface MutatorMeta {
@@ -150,99 +134,17 @@ export function renderMutatorAndSeedHtml(
     </div>`;
 }
 
-export function renderTitleQuickRunStripHtml(
-  selectedScenario: ScenarioId,
-  selectedMutator: RunMutator,
-  dailySeed: boolean,
-  locale: Locale,
-): string {
-  const de = locale === "de";
-  const districts: readonly { readonly id: ScenarioId; readonly label: string; readonly tip: string }[] = [
-    { id: "kreuz_kiez", label: "Kreuz-Kiez", tip: de ? "Ausgewogen · Ziel 550k €" : "Balanced · €550k target" },
-    { id: "mitte_spitze", label: "Mitte-Spitze", tip: de ? "Edel · Boulevards & Parks · 820k €" : "Affluent · boulevards & parks · €820k" },
-    { id: "ost_platte", label: "Ost-Platte", tip: de ? "Dicht · Supergrid & Plattenbau · 500k €" : "Dense · supergrid & slabs · €500k" },
-  ];
-  const districtBtns = districts
-    .map((d) => {
-      const active = d.id === selectedScenario;
-      return `<button type="button" class="title-quick-tab${active ? " is-active" : ""}" data-action="select-scenario" data-scenario="${d.id}" title="${escapeHtml(d.tip)}" aria-pressed="${active}">${escapeHtml(d.label)}</button>`;
-    })
-    .join("");
-  const mutatorBtns = RUN_MUTATOR_ORDER.map((id) => {
-    const m = MUTATOR_META[id];
-    const active = id === selectedMutator;
-    const tip = de ? m.hintDe : m.hintEn;
-    return `<button type="button" class="title-quick-tab${active ? " is-active" : ""}" data-action="select-mutator" data-mutator="${id}" title="${escapeHtml(tip)}" aria-pressed="${active}">${m.icon()}<span>${escapeHtml(de ? m.labelDe : m.labelEn)}</span></button>`;
-  }).join("");
-  const dailyBadge = formatDailyDateBadge(locale);
-  const dailyTip = de
-    ? `Tages-Berlin (${dailyBadge}): heute für alle derselbe Kiez-Seed`
-    : `Daily Berlin (${dailyBadge}): deterministic shared neighborhood seed for today`;
-  const dailyNext = dailySeed ? "false" : "true";
-  const dailyBtn = `<button type="button" class="title-quick-tab title-daily-tab${dailySeed ? " is-active" : ""}" data-action="set-daily-seed" data-daily="${dailyNext}" title="${escapeHtml(dailyTip)}" aria-pressed="${dailySeed}">${svgSparkle()}<span>${escapeHtml(de ? "Tag" : "Daily")}</span></button>`;
-  return `
-    <div class="title-quick-strip">
-      <div class="title-quick-row" role="group" aria-label="${escapeHtml(de ? "Bezirk" : "District")}">${districtBtns}</div>
-      <div class="title-quick-row" role="group" aria-label="${escapeHtml(de ? "Modus" : "Challenge")}">${mutatorBtns}${dailyBtn}</div>
-    </div>`;
-}
-
 export function renderTitleModeSummary(
-  scenario: ScenarioId,
+  _scenario: ScenarioId,
   mutator: RunMutator,
   dailySeed: boolean,
   locale: Locale,
 ): string {
   const de = locale === "de";
   const m = MUTATOR_META[mutator];
-  const distName =
-    scenario === "mitte_spitze" ? "Mitte" : scenario === "ost_platte" ? "Marzahn" : "Kreuzberg";
-  const parts = [distName, de ? m.labelDe : m.labelEn];
-  if (dailySeed) parts.push(de ? `Tages-Berlin` : `Daily`);
+  const parts = ["Berlin", de ? m.labelDe : m.labelEn];
+  if (dailySeed) parts.push(de ? "Tages-Berlin" : "Daily");
   return parts.join(" · ");
-}
-
-export function renderBoroughExpandDecreeRowHtml(snap: HudSnapshot, locale: Locale): string {
-  const res = snap.reserve;
-  if (res === undefined) return "";
-  const stage = snap.unlock_stage || 1;
-  if (stage < 6 && snap.phase !== "endless") return "";
-  const de = locale === "de";
-  const mask = res.boroughs_conquered_mask ?? 0;
-  const count = countConqueredBoroughs(mask);
-  const nextSc = nextUnconqueredBorough(snap.scenario, mask);
-  const nextName = scenarioDisplayName(nextSc);
-  const eligible = snap.phase === "endless" || res.city_charter_active === true;
-  const btnLabel = eligible
-    ? de ? `Nach ${nextName} →` : `Expand: ${nextName}`
-    : de ? "Charta nötig" : "Needs Charter";
-  return `
-    <div class="policy-row is-landmark-reserve${eligible ? "" : " is-dim"}">
-      <span class="policy-ico-badge" aria-hidden="true">${svgCrown()}</span>
-      <div class="policy-info">
-        <div class="policy-title">${escapeHtml(de ? `Nächster Bezirk: ${nextName}` : `Next Borough: ${nextName}`)}</div>
-        <div class="policy-flavor">${escapeHtml(de ? "Nimm 25 % Kriegskasse & Figur mit in den nächsten Bezirk." : "Carry 25% war chest & persona into the next Berlin district.")}</div>
-        <div class="policy-chips tabular">
-          <span class="chip-num is-good">${escapeHtml(`${count}/3 ${de ? "Bezirke" : "Boroughs"}`)}</span>
-          <span class="policy-stat">${svgSparkle()}<span>${escapeHtml(de ? "€28k–60k + Dividende" : "€28k–60k + dividends")}</span></span>
-        </div>
-      </div>
-      <button type="button" class="btn-primary btn-policy" data-action="expand-borough" data-scenario="${nextSc}" ${eligible ? "" : "disabled"}>${escapeHtml(btnLabel)}</button>
-    </div>`;
-}
-
-export function renderNewspaperExpandBtnHtml(snap: HudSnapshot, locale: Locale): string {
-  const mask = (snap.reserve?.boroughs_conquered_mask ?? 0) |
-    (snap.scenario === "kreuz_kiez" ? 1 : snap.scenario === "mitte_spitze" ? 2 : 4);
-  const nextSc = nextUnconqueredBorough(snap.scenario, mask);
-  const nextName = scenarioDisplayName(nextSc);
-  const count = countConqueredBoroughs(mask);
-  const de = locale === "de";
-  const lbl =
-    count >= 3
-      ? de ? `Berlin-Kaiser (3/3) · ${nextName} →` : `Berlin Emperor (3/3) · ${nextName} →`
-      : de ? `Weiter nach ${nextName} (${count}/3) →` : `Expand to ${nextName} (${count}/3) →`;
-  return `<button type="button" class="btn-primary" data-action="expand-borough" data-scenario="${nextSc}">${escapeHtml(lbl)}</button>`;
 }
 
 interface PivotMeta {

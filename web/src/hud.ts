@@ -43,7 +43,7 @@ import { collectUiSummary, WorldOverlayLayer } from "./hud_overlays.js";
 import { ICONS } from "./icons.js";
 import { MinimapController } from "./minimap.js";
 import { applyPersonaNameToDom, cyclePersonaTrait, getPresetPersona, personaRenderKey, rollRandomPersona } from "./personas.js";
-import { applyFontSizeToDom, loadFontSizePref, pickLoadingTip, saveFontSizePref, type FontSizePref } from "./ui_prefs.js";
+import { applyFontSizeToDom, loadFontSizePref, pickLoadingTip, replaceHtmlPreservingScroll, saveFontSizePref, type FontSizePref } from "./ui_prefs.js";
 import {
   GRID_SIZE,
   isBuildTool,
@@ -168,7 +168,7 @@ export class HudController {
   private lastSnapshot: HudSnapshot | null = null;
   private lastTopKey = ""; private lastDockKey = ""; private lastBuildTrayKey = "";
   private lastInspectorKey = ""; private lastCrisisKey = ""; private lastToastKey = "";
-  private lastModalKey = ""; private lastNewspaperKey = ""; private lastTitleKey = "";
+  private lastModalKey = ""; private lastModalScope = ""; private lastNewspaperKey = ""; private lastTitleKey = "";
   private lastPreviewKey = ""; private lastLedgerKey = ""; private lastRoadmapKey = "";
   private lastTooltipText = ""; private lastBanterKey = ""; private lastMinimapStripKey = "";
 
@@ -845,11 +845,12 @@ export class HudController {
     const key = this.computeTitleKey();
     if (key === this.lastTitleKey) return;
     this.lastTitleKey = key;
-    this.titleEl.innerHTML = renderTitleHtml(
+    const titleHtml = renderTitleHtml(
       this.locale, this.selectedArchetype, this.selectedDifficulty, this.selectedScenario,
       this.selectedSandbox, this.titleOptionsOpen, this.hasSave, this.autosaveMeta, this.onboarding.getUnlockedCount(),
       { persona: this.persona, personaEditorOpen: this.personaEditorOpen, saveSlots: this.saveSlots, activeSlot: this.activeSlot, titleSavesOpen: this.titleSavesOpen, selectedMutator: this.selectedMutator, dailySeed: this.dailySeed, fontSize: this.fontSize },
     );
+    replaceHtmlPreservingScroll(this.titleEl, titleHtml, true, [".title-panel"]);
   }
 
   private renderTopBar(snap: HudSnapshot): void {
@@ -913,7 +914,7 @@ export class HudController {
     const key = `${computeInspectorKey(b, snap, this.locale, upgradePct)}|${this.inspectorTab}`;
     if (key === this.lastInspectorKey) return;
     this.lastInspectorKey = key;
-    this.inspectorEl.innerHTML = renderInspectorHtml(b, snap, this.locale, upgradePct, this.inspectorTab);
+    replaceHtmlPreservingScroll(this.inspectorEl, renderInspectorHtml(b, snap, this.locale, upgradePct, this.inspectorTab), this.lastInspectedId === b.id, [".insp-card"]);
   }
 
   private renderCrisisBanner(snap: HudSnapshot): void {
@@ -998,24 +999,24 @@ export class HudController {
     const visible = modal !== null && !this.curtainActive;
     this.modalBackdropEl.classList.toggle("is-hidden", !visible);
     this.modalBackdropEl.setAttribute("aria-hidden", String(!visible));
-    if (!visible) {
-      this.modalHostEl.innerHTML = "";
-      this.lastModalKey = "";
-      return;
-    }
+    if (!visible) { this.modalHostEl.innerHTML = ""; this.lastModalKey = ""; this.lastModalScope = ""; return; }
+    const setModal = (scope: string, html: string): void => {
+      replaceHtmlPreservingScroll(this.modalHostEl, html, scope === this.lastModalScope, [".modal-body", ".trophy-grid"]);
+      this.lastModalScope = scope;
+    };
 
     const snap = this.lastSnapshot;
     if (modal === "senate" && snap !== null) {
       const key = computeSenateModalKey(snap, this.senateTab, this.locale);
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
-      this.modalHostEl.innerHTML = renderSenateModalHtml(snap, this.senateTab, this.locale);
+      setModal(`senate:${this.senateTab}`, renderSenateModalHtml(snap, this.senateTab, this.locale));
     } else if (modal === "court" && snap !== null && snap.active_court !== null) {
       const ct = snap.active_court;
       const key = `court|${this.locale}|${ct.building_id}|r${ct.round}|${ct.rebuttal_key ?? ""}|${ct.judge_quirk ?? ""}|${ct.cousin_claims_used ?? 0}|${ct.hazard_bonus_active === true ? 1 : 0}|${Math.floor(snap.cash_eur / 100)}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
-      this.modalHostEl.innerHTML = renderCourtModalV2Html(ct, snap.cash_eur, this.locale);
+      setModal(`court:${ct.building_id}:${ct.round}`, renderCourtModalV2Html(ct, snap.cash_eur, this.locale));
     } else if (modal === "dilemma" && snap !== null && snap.active_dilemma !== null) {
       const key = `dilemma|${this.locale}|${snap.active_dilemma.id}|${snap.active_dilemma.expires_months}|${Math.floor(snap.cash_eur / 100)}`;
       if (key === this.lastModalKey) return;
@@ -1025,26 +1026,26 @@ export class HudController {
         snap.selected !== null
           ? formatBuildingAddress(snap.selected.id, snap.selected.x, snap.selected.z, snap.selected.kind)
           : formatBuildingAddress((dHash % 90) + 10, (dHash % 12) + 2, ((dHash >> 4) % 8) + 2, "altbau");
-      this.modalHostEl.innerHTML = renderDilemmaModalHtml(snap.active_dilemma, snap.cash_eur, this.locale, addr);
+      setModal(`dilemma:${snap.active_dilemma.id}`, renderDilemmaModalHtml(snap.active_dilemma, snap.cash_eur, this.locale, addr));
     } else if (modal === "auction" && snap !== null && snap.active_auction !== null) {
       const a = snap.active_auction;
       const key = `auction|${this.locale}|${a.id}|${a.current_bid_eur}|${a.next_bid_eur}|${a.player_leading ? 1 : 0}|${a.rounds_left}|${a.months_left}|${Math.floor(snap.cash_eur / 500)}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
-      this.modalHostEl.innerHTML = renderAuctionModalHtml(a, snap.cash_eur, this.locale);
+      setModal(`auction:${a.id}`, renderAuctionModalHtml(a, snap.cash_eur, this.locale));
     } else if (modal === "pivot" && snap !== null) {
       const pending = snap.reserve?.pending_pivots ?? [];
       const key = `pivot|${this.locale}|${snap.year}|${pending.join(",")}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
-      this.modalHostEl.innerHTML = renderBoardroomPivotModalHtml(pending, snap, this.locale);
+      setModal(`pivot:${snap.year}`, renderBoardroomPivotModalHtml(pending, snap, this.locale));
     } else if (modal === "trophies") {
       const lm = this.onboarding.getLifetimeMask(); const rm = this.onboarding.getRunMask();
       const tab = this.onboarding.getTrophyTab(); const rs = snap?.run_stats ?? null;
       const key = `trophies|${this.locale}|${tab}|${lm}|${rm}|${snap?.phase ?? "title"}|${snap?.player_building_count ?? 0}|${Math.floor(snap?.avg_rent_eur_sqm ?? 0)}|${Math.floor((snap?.offshore_eur ?? 0) / 1000)}|${snap?.courts_won ?? 0}|${rs?.merges_completed ?? 0}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
-      this.modalHostEl.innerHTML = renderTrophyModalHtml(lm, rm, snap, rs, tab, this.locale);
+      setModal(`trophies:${tab}`, renderTrophyModalHtml(lm, rm, snap, rs, tab, this.locale));
     } else if (modal === "menu") {
       const stage = snap?.unlock_stage ?? 1;
       const mood = snap?.mood ?? "midday";
@@ -1056,7 +1057,7 @@ export class HudController {
       const key = `menu|${this.locale}|${this.fontSize}|${snap?.reserve?.sandbox === true ? 1 : 0}|${stage}|${mood}|${camera}|${heatmap}|${this.persistentStorage ? 1 : 0}|${this.settingsStatus}|${this.menuNewGameOpen ? 1 : 0}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${isFs ? 1 : 0}|${this.edgeScrollEnabled ? 1 : 0}|${this.isTouchDevice ? 1 : 0}|${this.activeSlot ?? 0}|${slotsKey}|${trophies}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
-      this.modalHostEl.innerHTML = renderMenuModalHtml({
+      setModal("menu", renderMenuModalHtml({
         locale: this.locale, stage, mood, camera, heatmap, volumes: this.volumes,
         persistentStorage: this.persistentStorage, statusMessage: this.settingsStatus,
         newGameOpen: this.menuNewGameOpen, selectedArchetype: this.selectedArchetype,
@@ -1065,7 +1066,7 @@ export class HudController {
         sandbox: this.selectedSandbox, isFullscreen: isFs,
         edgeScrollEnabled: this.edgeScrollEnabled, isTouchDevice: this.isTouchDevice,
         saveSlots: this.saveSlots, activeSlot: this.activeSlot, trophyCount: trophies, fontSize: this.fontSize, activeSandbox: snap?.reserve?.sandbox === true,
-      });
+      }));
     }
   }
 

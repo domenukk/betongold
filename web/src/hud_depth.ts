@@ -53,7 +53,6 @@ import {
   isResidentialKind,
   isSuperblockKind,
   MARKET_PHASE_ORDER,
-  SCENARIO_ORDER,
   TILE_SIZE_M,
   type BuildingSnapshot,
   type CourtyardSpec,
@@ -485,64 +484,6 @@ export function renderBankCreditCardHtml(snap: HudSnapshot, locale: Locale): str
     </div>`;
 }
 
-/** Title -> Options & Menu -> New Game: compact 3-Scenario Berlin Map picker. */
-export function renderScenarioPickerHtml(
-  selected: ScenarioId,
-  locale: Locale,
-  compact: boolean,
-): string {
-  const de = locale === "de";
-  const heading = de ? "Stadtteil" : "Neighborhood";
-  const scenarios: readonly {
-    readonly id: ScenarioId;
-    readonly name: string;
-    readonly tag: string;
-    readonly desc: string;
-    readonly icon: string;
-  }[] = [
-    {
-      id: "kreuz_kiez",
-      name: "Kreuzberg",
-      tag: de ? "Klassisch · 550k €" : "Balanced · €550k",
-      desc: de
-        ? "Ausgewogener Berliner Altbau-Kiez — ideal zum Starten (Ziel: 550k €)."
-        : "Balanced classic Berlin neighborhood — best place to start (€550k goal).",
-      icon: svgHouseMini(),
-    },
-    {
-      id: "mitte_spitze",
-      name: "Mitte",
-      tag: de ? "Edel · 820k €" : "Wealthy · €820k",
-      desc: de
-        ? "Boulevards & Parks mit hoher Nachfrage, aber teurer Sanierung und 820k-€-Ziel."
-        : "Embassy boulevards & parks with high rent demand, steeper upgrades, and an €820k goal.",
-      icon: svgCrown(),
-    },
-    {
-      id: "ost_platte",
-      name: "Marzahn",
-      tag: de ? "Dicht · 500k €" : "Dense · €500k",
-      desc: de
-        ? "Günstige Plattenbauten & weite Straßen — weniger Hype, schnelleres 500k-€-Ziel."
-        : "Dense concrete blocks & cheaper lots — lower starting hype, faster €500k goal.",
-      icon: svgGrid(),
-    },
-  ];
-  const activeSc = scenarios.find((s) => s.id === selected) ?? scenarios[0]!;
-  return `
-    <div class="scenario-picker">
-      <div class="title-section-label">${escapeHtml(heading)}</div>
-      <div class="scenario-grid${compact ? " is-compact" : ""}" role="radiogroup" aria-label="${escapeHtml(heading)}">
-        ${SCENARIO_ORDER.map((id) => {
-          const sc = scenarios.find((s) => s.id === id)!;
-          const active = id === selected;
-          return `<button type="button" class="scenario-card${active ? " is-selected" : ""}" data-action="select-scenario" data-scenario="${id}" aria-pressed="${active}"><span class="scenario-name">${sc.icon}<span>${escapeHtml(sc.name)}</span></span>${compact ? "" : `<span class="scenario-tag">${escapeHtml(sc.tag)}</span>`}</button>`;
-        }).join("")}
-      </div>
-      ${compact ? "" : `<p class="opt-explain-line">${escapeHtml(activeSc.desc)}</p>`}
-    </div>`;
-}
-
 export interface PolicyVisual {
   readonly icon: string;
   readonly punchline: string;
@@ -671,15 +612,8 @@ export function isEndgamePhase(phase: HudSnapshot["phase"]): boolean {
   );
 }
 
-export function scenarioDisplayName(id: ScenarioId): string {
-  switch (id) {
-    case "mitte_spitze":
-      return "Mitte-Spitze";
-    case "ost_platte":
-      return "Ost-Platte";
-    default:
-      return "Kreuz-Kiez";
-  }
+export function scenarioDisplayName(_id: ScenarioId): string {
+  return "Berlin";
 }
 
 /** 1-click floating financial ledger popover toggled from the top-left cash pill (#88). */

@@ -222,3 +222,25 @@ export class EdgeCornerScroller {
     };
   }
 }
+
+/** Replaces `host.innerHTML` while preserving `scrollTop` on `host` and matching inner scroll containers. */
+export function replaceHtmlPreservingScroll(
+  host: HTMLElement,
+  html: string,
+  preserve: boolean,
+  selectors: readonly string[],
+): void {
+  const hostTop = preserve ? host.scrollTop : 0;
+  const saved: readonly (readonly [string, number])[] = preserve
+    ? selectors.map((sel) => [sel, host.querySelector<HTMLElement>(sel)?.scrollTop ?? 0] as const)
+    : [];
+  host.innerHTML = html;
+  if (!preserve) return;
+  if (hostTop > 0) host.scrollTop = hostTop;
+  for (const [sel, top] of saved) {
+    if (top > 0) {
+      const el = host.querySelector<HTMLElement>(sel);
+      if (el !== null) el.scrollTop = top;
+    }
+  }
+}

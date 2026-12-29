@@ -1,12 +1,10 @@
 import {
   renderActivePivotsStripHtml,
-  renderBoroughExpandDecreeRowHtml,
   renderMutatorAndSeedHtml,
-  renderNewspaperExpandBtnHtml,
   renderSandboxToolsGroupHtml,
   renderTitleModeSummary,
 } from "./empire_ui.js";
-import { policyVisualMeta, renderScenarioPickerHtml, scenarioDisplayName } from "./hud_depth.js";
+import { policyVisualMeta, scenarioDisplayName } from "./hud_depth.js";
 import {
   renderBankCreditCardHtml,
   renderDemandCardHtml,
@@ -207,7 +205,6 @@ export function renderTitleHtml(
         const activeDiffHint = sat.difficulties[selectedDifficulty].hint;
         return `
           <div class="title-options-drawer">
-            ${renderScenarioPickerHtml(selectedScenario, locale, false)}
             ${renderMutatorAndSeedHtml(studio?.selectedMutator ?? "none", studio?.dailySeed === true, locale)}
             <div class="title-opt-row">
               <span class="title-section-label">${escapeHtml(sat.ui.difficulty)}</span>
@@ -752,7 +749,6 @@ export function renderMenuModalHtml(state: MenuRenderState): string {
   const newGamePanel = state.newGameOpen
     ? `
       <div class="menu-newgame-box">
-        ${renderScenarioPickerHtml(state.selectedScenario, state.locale, true)}
         <div class="arch-grid-compact">
           ${ARCHETYPE_ORDER.map((id) => {
             const a = c.archetypes[id];
@@ -1011,7 +1007,7 @@ function renderLandmarkReserveRowHtml(snap: HudSnapshot, locale: Locale): string
         <button type="button" class="${active ? "btn-secondary" : "btn-primary"} btn-policy" data-action="claim-city-charter" ${dis ? "disabled" : ""}>${escapeHtml(lbl)}</button>
       </div>`;
   }
-  return `${reserveRow}${plannerRows}${renderBoroughExpandDecreeRowHtml(snap, locale)}`;
+  return `${reserveRow}${plannerRows}`;
 }
 
 export function renderNewspaperHtml(snap: HudSnapshot, locale: Locale): string {
@@ -1105,8 +1101,7 @@ export function renderNewspaperHtml(snap: HudSnapshot, locale: Locale): string {
       </div>
 
       <div class="news-actions">
-        ${isVictory ? renderNewspaperExpandBtnHtml(snap, locale) : ""}
-        ${isVictory ? `<button type="button" class="btn-secondary" data-action="continue-endless">${escapeHtml(c.continueEndless)}</button>` : ""}
+        ${isVictory ? `<button type="button" class="btn-primary" data-action="continue-endless">${escapeHtml(c.continueEndless)}</button>` : ""}
         <button type="button" class="${isVictory ? "btn-secondary" : "btn-primary"}" data-action="restart-run">${escapeHtml(c.playAgain)}</button>
       </div>
     </article>`;

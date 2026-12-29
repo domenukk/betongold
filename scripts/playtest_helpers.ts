@@ -1046,6 +1046,24 @@ export async function verifyPolizeiwacheProtestBanner(cdp: CdpClient): Promise<C
   const camPop1 = (await cdp.evalValue(`(() => { const o = window.__BETONGOLD__?.lastOverlay; return o ? { x: o.camera_target_x, z: o.camera_target_z } : null; })()`)) as { readonly x: number; readonly z: number } | null;
   const popoverDrift = camPop0 && camPop1 ? Math.hypot(camPop1.x - camPop0.x, camPop1.z - camPop0.z) : 99;
   await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 640, y: 360, button: "none" });
+  // Verify scroll preservation inside Menu modal & unified Berlin (zero select-scenario buttons).
+  await clickSelector(cdp, '[data-action="open-menu"]');
+  await sleep(150);
+  const menuScrollCheck = (await cdp.evalValue(`(() => {
+    const body = document.querySelector(".modal-menu .modal-body");
+    if (!(body instanceof HTMLElement)) return { ok: false, before: 0, after: 0, scenBtns: -1 };
+    body.scrollTop = Math.min(180, Math.max(40, body.scrollHeight - body.clientHeight));
+    const before = body.scrollTop;
+    const btn = document.querySelector('[data-action="set-font-size"][data-size="lg"]');
+    if (btn instanceof HTMLElement) btn.click();
+    const bodyAfter = document.querySelector(".modal-menu .modal-body");
+    const after = bodyAfter instanceof HTMLElement ? bodyAfter.scrollTop : 0;
+    const resetBtn = document.querySelector('[data-action="set-font-size"][data-size="md"]');
+    if (resetBtn instanceof HTMLElement) resetBtn.click();
+    const scenBtns = document.querySelectorAll('[data-action="select-scenario"]').length;
+    return { ok: before > 0 && Math.abs(after - before) <= 4 && scenBtns === 0, before, after, scenBtns };
+  })()`)) as { readonly ok: boolean; readonly before: number; readonly after: number; readonly scenBtns: number };
+  await cdp.evalValue(`window.__BETONGOLD__?.openModal(null)`);
 
   const wave39UiOk =
     !cfBefore.hasGold &&
@@ -1055,7 +1073,8 @@ export async function verifyPolizeiwacheProtestBanner(cdp: CdpClient): Promise<C
     cfAfter.bg.includes("234") &&
     neutralShopLageCount === 0 &&
     menuDrift < 0.05 &&
-    popoverDrift < 0.05;
+    popoverDrift < 0.05 &&
+    menuScrollCheck.ok;
 
   return {
     name: "polizeiwache_protest_banner_discount_transition",
@@ -1071,6 +1090,7 @@ export async function verifyPolizeiwacheProtestBanner(cdp: CdpClient): Promise<C
       neutralShopLageCount,
       menuDrift: Number(menuDrift.toFixed(3)),
       popoverDrift: Number(popoverDrift.toFixed(3)),
+      menuScrollCheck,
     }),
   };
 }
