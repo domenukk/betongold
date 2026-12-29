@@ -6,6 +6,7 @@ import { SafeStorage, type SaveSlotIndex } from "./storage.js";
 import { EdgeCornerScroller } from "./ui_prefs.js";
 import {
   createAsyncWebGpuFallbackGuard,
+  isMobileClient,
   isWinitControlFlowError,
   loadWasmBundle,
   probeWebGpu,
@@ -1078,7 +1079,7 @@ async function boot(): Promise<void> {
   hud.setCurtainProgress(12, copy.loading.probing);
 
   let tryWebGpu = false;
-  if (params.requestedRenderer !== "webgl2") {
+  if (params.requestedRenderer === "webgpu" || (params.requestedRenderer !== "webgl2" && !isMobileClient())) {
     tryWebGpu = await probeWebGpu();
   }
 

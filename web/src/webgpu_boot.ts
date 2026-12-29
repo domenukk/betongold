@@ -4,10 +4,41 @@ import type { BetongoldWasmExports, RendererBackend } from "./types.js";
 
 const REQUIRED_WEBGPU_BLOOM_FEATURE = "rg11b10ufloat-renderable";
 const ASYNC_WEBGPU_READY_TIMEOUT_MS = 12_000;
+const MOBILE_UA_RE = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i;
+
+/** Returns `true` on phones/tablets where browser WebGPU drivers are prone to OOM/black-canvas bugs. */
+export function isMobileClient(): boolean {
+  if (MOBILE_UA_RE.test(navigator.userAgent)) return true;
+  if (navigator.maxTouchPoints > 0 && window.matchMedia?.("(pointer: coarse)").matches) {
+    return true;
+  }
+  return false;
+}
 
 export function isWinitControlFlowError(err: unknown): boolean {
   const text = err instanceof Error ? err.message : String(err);
   return text.includes("Using exceptions for control flow");
+}
+
+interface GpuLimitsLike {
+  readonly maxTextureDimension2D?: number;
+  readonly maxTextureArrayLayers?: number;
+  readonly maxStorageBuffersPerShaderStage?: number;
+  readonly maxBindGroups?: number;
+  readonly maxColorAttachments?: number;
+  readonly maxInterStageShaderVariables?: number;
+}
+
+function meetsWebGpuLimits(limits: GpuLimitsLike | undefined): boolean {
+  if (limits === undefined) return true;
+  return (
+    (limits.maxTextureDimension2D ?? 2048) >= 2048 &&
+    (limits.maxTextureArrayLayers ?? 6) >= 6 &&
+    (limits.maxStorageBuffersPerShaderStage ?? 8) >= 8 &&
+    (limits.maxBindGroups ?? 4) >= 4 &&
+    (limits.maxColorAttachments ?? 4) >= 4 &&
+    (limits.maxInterStageShaderVariables ?? 16) >= 16
+  );
 }
 
 export async function probeWebGpu(): Promise<boolean> {
@@ -24,6 +55,11 @@ export async function probeWebGpu(): Promise<boolean> {
       console.warn(
         `BETONGOLD: WebGPU adapter lacks ${REQUIRED_WEBGPU_BLOOM_FEATURE}; falling back to WebGL2.`,
       );
+      return false;
+    }
+    const adapterRec = adapter as unknown as { readonly limits?: GpuLimitsLike };
+    if (!meetsWebGpuLimits(adapterRec.limits)) {
+      console.warn("BETONGOLD: WebGPU adapter limits below safe floor; falling back to WebGL2.");
       return false;
     }
     const device = await adapter.requestDevice();
@@ -126,9 +162,9 @@ export interface AsyncWebGpuFallbackGuard {
 }
 
 /**
- * Guards against Bevy 0.20's detached `spawn_local` WebGPU initialization failing or hanging
- * after winit's synchronous control-flow return. If WebGPU throws asynchronously or does not
- * render a ready frame within 12 s, redirects cleanly to `?renderer=webgl2&webgpu_fallback=1`.
+ * Guards against Bevy 0.20's detached `spawn_local` WebGPU initialization failing, hanging, or
+ * hitting runtime `uncapturederror` / `device.lost` (which leaves the 3D canvas black while the
+ * HTML HUD loads). Redirects cleanly to `?renderer=webgl2&webgpu_fallback=1`.
  */
 export function createAsyncWebGpuFallbackGuard(
   isReady: () => boolean,
@@ -136,16 +172,50 @@ export function createAsyncWebGpuFallbackGuard(
   let armed = false;
   let redirected = false;
   let watchdogId: number | null = null;
+  let gpuHooked = false;
 
-  const trigger = (reason: string): void => {
-    if (!armed || redirected || isReady()) return;
+  const trigger = (reason: string, allowAfterReady = false): void => {
+    if (redirected) return;
+    if (!allowAfterReady && (!armed || isReady())) return;
     redirected = true;
     disarm();
-    console.warn("BETONGOLD: async WebGPU init failed; switching to WebGL2:", reason);
+    console.warn("BETONGOLD: WebGPU error detected; switching to WebGL2:", reason);
     const nextUrl = new URL(window.location.href);
     nextUrl.searchParams.set("renderer", "webgl2");
     nextUrl.searchParams.set("webgpu_fallback", "1");
     window.location.replace(nextUrl.toString());
+  };
+
+  const hookWebGpuDeviceErrors = (): void => {
+    if (gpuHooked) return;
+    const gpuAdapterCtor = (globalThis as unknown as {
+      readonly GPUAdapter?: { prototype?: { requestDevice?: (...args: unknown[]) => Promise<unknown> } };
+    }).GPUAdapter;
+    const proto = gpuAdapterCtor?.prototype;
+    const orig = proto?.requestDevice;
+    if (proto === undefined || typeof orig !== "function") return;
+    gpuHooked = true;
+    proto.requestDevice = function (...args: unknown[]): Promise<unknown> {
+      return orig.apply(this, args).then((dev: unknown) => {
+        const d = dev as {
+          addEventListener?: (type: string, fn: (ev: { readonly error?: { readonly message?: string } }) => void) => void;
+          readonly lost?: Promise<{ readonly reason?: string; readonly message?: string }>;
+        } | null;
+        if (d !== null && typeof d.addEventListener === "function") {
+          d.addEventListener("uncapturederror", (ev) => {
+            trigger(`GPU uncapturederror: ${ev.error?.message ?? "unknown"}`, true);
+          });
+        }
+        if (d !== null && d.lost !== undefined) {
+          void d.lost.then((info) => {
+            if (info?.reason !== "destroyed") {
+              trigger(`GPU device lost: ${info?.message ?? info?.reason ?? "unknown"}`, true);
+            }
+          });
+        }
+        return dev;
+      });
+    };
   };
 
   const onRejection = (ev: PromiseRejectionEvent): void => {
@@ -172,6 +242,7 @@ export function createAsyncWebGpuFallbackGuard(
   const arm = (): void => {
     if (armed || redirected) return;
     armed = true;
+    hookWebGpuDeviceErrors();
     window.addEventListener("unhandledrejection", onRejection);
     window.addEventListener("error", onError);
     watchdogId = window.setTimeout(() => {

@@ -92,10 +92,9 @@ impl Default for BetongoldRenderConfig {
             render_width: DEFAULT_RENDER_WIDTH_PX,
             render_height: DEFAULT_RENDER_HEIGHT_PX,
             enable_shadows: true,
-            shadow_map_size: if backend == RenderBackend::WebGl2 {
-                2048
-            } else {
-                4096
+            shadow_map_size: match backend {
+                RenderBackend::NativeVulkanLavapipe => 4096,
+                RenderBackend::WebGpu | RenderBackend::WebGl2 => 2048,
             },
             enable_bloom: backend.supports_hdr(),
         }
@@ -117,7 +116,7 @@ impl BetongoldRenderConfig {
         }
     }
 
-    /// Builds a browser `WebGPU` primary configuration.
+    /// Builds a browser `WebGPU` primary configuration (`2048` 3-cascade shadows — 5x lighter VRAM).
     #[must_use]
     pub const fn webgpu() -> Self {
         Self {
@@ -126,7 +125,7 @@ impl BetongoldRenderConfig {
             render_width: DEFAULT_RENDER_WIDTH_PX,
             render_height: DEFAULT_RENDER_HEIGHT_PX,
             enable_shadows: true,
-            shadow_map_size: 4096,
+            shadow_map_size: 2048,
             enable_bloom: true,
         }
     }
@@ -142,6 +141,15 @@ impl BetongoldRenderConfig {
             enable_shadows: true,
             shadow_map_size: 2048,
             enable_bloom: false,
+        }
+    }
+
+    /// Builds a low-VRAM mobile `WebGL2` configuration (`1024` shadow map for phone GPUs).
+    #[must_use]
+    pub const fn webgl2_mobile() -> Self {
+        Self {
+            shadow_map_size: 1024,
+            ..Self::webgl2()
         }
     }
 }

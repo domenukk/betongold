@@ -125,23 +125,30 @@ pub fn setup_lighting_system(
     });
     commands.insert_resource(ClearColor(preset.clear_color));
 
-    let cascades = if config.backend == RenderBackend::WebGl2 {
-        CascadeShadowConfigBuilder {
+    let cascades = match config.backend {
+        RenderBackend::WebGl2 => CascadeShadowConfigBuilder {
             num_cascades: 1,
             minimum_distance: 1.5,
             maximum_distance: 145.0,
             ..CascadeShadowConfigBuilder::default()
         }
-        .build()
-    } else {
-        CascadeShadowConfigBuilder {
+        .build(),
+        RenderBackend::WebGpu => CascadeShadowConfigBuilder {
+            num_cascades: 3,
+            minimum_distance: 1.5,
+            first_cascade_far_bound: 32.0,
+            maximum_distance: 200.0,
+            overlap_proportion: 0.25,
+        }
+        .build(),
+        RenderBackend::NativeVulkanLavapipe => CascadeShadowConfigBuilder {
             num_cascades: 4,
             minimum_distance: 1.5,
             first_cascade_far_bound: 28.0,
             maximum_distance: 220.0,
             overlap_proportion: 0.30,
         }
-        .build()
+        .build(),
     };
 
     // Hardware2x2 + 4096 shadow maps + tighter 28 m near cascade eliminates blocky close-up shadow texels.

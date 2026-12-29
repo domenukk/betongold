@@ -416,18 +416,45 @@ mod wasm_exports {
         static OVERLAY_CALLBACK: RefCell<Option<js_sys::Function>> = const { RefCell::new(None) };
     }
 
-    const fn wasm_render_config() -> BetongoldRenderConfig {
+    fn wasm_is_mobile_viewport() -> bool {
+        let Some(win) = web_sys::window() else {
+            return false;
+        };
+        let width_px = win
+            .inner_width()
+            .ok()
+            .and_then(|v| v.as_f64())
+            .unwrap_or(1280.0);
+        let dpr = win.device_pixel_ratio();
+        width_px <= 900.0 || dpr >= 2.5
+    }
+
+    fn wasm_render_config() -> BetongoldRenderConfig {
+        let mobile = wasm_is_mobile_viewport();
         #[cfg(feature = "webgpu")]
         {
-            BetongoldRenderConfig::webgpu()
+            let mut cfg = BetongoldRenderConfig::webgpu();
+            if mobile {
+                cfg.shadow_map_size = 1024;
+                cfg.enable_bloom = false;
+            }
+            cfg
         }
         #[cfg(all(feature = "webgl2", not(feature = "webgpu")))]
         {
-            BetongoldRenderConfig::webgl2()
+            if mobile {
+                BetongoldRenderConfig::webgl2_mobile()
+            } else {
+                BetongoldRenderConfig::webgl2()
+            }
         }
         #[cfg(all(not(feature = "webgpu"), not(feature = "webgl2")))]
         {
-            BetongoldRenderConfig::webgl2()
+            if mobile {
+                BetongoldRenderConfig::webgl2_mobile()
+            } else {
+                BetongoldRenderConfig::webgl2()
+            }
         }
     }
 
