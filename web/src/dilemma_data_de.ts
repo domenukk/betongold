@@ -143,7 +143,7 @@ export const DILEMMAS_DE: Readonly<Record<string, DilemmaCopy>> = {
     body: "Der Bezirk will achtzehn SUV-Plätze für einen Radweg. Deine Penthouse-Mieter zittern.",
     choices: [
       { label: "Radweg fördern", hint: "−Volksentscheid · +Mieter" },
-      { label: "Für SUVs lobbyieren", hint: "+Investoren · +Unruhe" },
+      { label: "SUV-Lobby unterstützen", hint: "+Investoren · +Unruhe" },
       { label: "Zickzack malen", hint: "Günstig · pures Chaos" },
     ],
   },

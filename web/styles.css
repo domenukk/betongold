@@ -447,7 +447,7 @@ html[data-clean-hud="true"] .hud-root,
   display: flex;
   flex-direction: column;
   gap: 6px;
-  max-width: 310px;
+  max-width: min(380px, calc(100vw - 28px));
   z-index: 24;
 }
 
