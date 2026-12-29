@@ -3,7 +3,7 @@
 
 import { scenarioDisplayName } from "./hud_depth.js";
 import { escapeHtml, formatCompactEur } from "./i18n.js";
-import { svgCrown, svgSparkle } from "./icons_v2.js";
+import { svgCrown } from "./icons_v2.js";
 import { svgLoad, svgSave } from "./icons_v3.js";
 import type { Archetype, Locale, PlayerPersona, PersonaPresetId, SaveSlotMeta } from "./types.js";
 
@@ -220,6 +220,11 @@ export function defaultPersona(): PlayerPersona {
 
 export function getPresetPersona(id: PersonaPresetId): PersonaPresetDef {
   return PERSONA_PRESETS.find((p) => p.id === id) ?? PERSONA_PRESETS[0]!;
+}
+
+export function personaForArchetype(archetype: Archetype): PlayerPersona {
+  const match = PERSONA_PRESETS.find((p) => p.defaultArchetype === archetype) ?? PERSONA_PRESETS[0]!;
+  return { ...match.persona };
 }
 
 export function getPersonaBackstory(persona: PlayerPersona, locale: Locale): string {
@@ -579,58 +584,6 @@ export function applyPersonaNameToDom(titleEl: HTMLElement, raw: string, prev: P
   const heroSvg = titleEl.querySelector<SVGElement>(".title-hero .persona-svg");
   if (heroSvg !== null) heroSvg.setAttribute("aria-label", display);
   return { ...prev, presetId: "custom", name: display };
-}
-
-export function renderTitlePersonaStudioHtml(
-  persona: PlayerPersona,
-  editorOpen: boolean,
-  locale: Locale,
-): string {
-  const de = locale === "de";
-  const backstory = getPersonaBackstory(persona, locale);
-  const presetBtns = PERSONA_PRESET_ORDER.map((id) => {
-    const def = getPresetPersona(id);
-    const active = persona.presetId === id;
-    return `<button type="button" class="persona-preset-pill${active ? " is-selected" : ""}" data-action="select-persona-preset" data-preset="${id}" aria-pressed="${active}" aria-label="${escapeHtml(def.persona.name)}" title="${escapeHtml(def.persona.name)}">${renderPersonaSvg(def.persona, "xs")}</button>`;
-  }).join("");
-
-  const sw = ACCENT_SWATCHES[Math.abs(persona.accentIdx) % ACCENT_SWATCHES.length] ?? ACCENT_SWATCHES[0]!;
-  const editorDrawer = editorOpen
-    ? `<div class="persona-editor-drawer">
-        <div class="persona-name-row">
-          <input type="text" id="persona-name-input" class="persona-name-input" maxlength="28" value="${escapeHtml(persona.name)}" aria-label="${escapeHtml(de ? "Vermieter-Name" : "Landlord name")}" placeholder="${escapeHtml(de ? "Name eingeben…" : "Enter landlord name…")}" />
-          <button type="button" class="persona-mini-btn" data-action="cycle-persona-trait" data-trait="backstory" title="${escapeHtml(de ? "Neue Hintergrundgeschichte" : "Cycle backstory")}">${svgSparkle()}<span>${escapeHtml(de ? "Story" : "Story")}</span></button>
-        </div>
-        <div class="persona-trait-strip" role="group" aria-label="${escapeHtml(de ? "SVG-Baukasten" : "SVG Avatar Layers")}">
-          <button type="button" class="persona-trait-btn" data-action="cycle-persona-trait" data-trait="hair">${escapeHtml(de ? "Kopf" : "Head")} ${persona.hairIdx + 1}/6</button>
-          <button type="button" class="persona-trait-btn" data-action="cycle-persona-trait" data-trait="glasses">${escapeHtml(de ? "Brille" : "Eyes")} ${persona.glassesIdx + 1}/6</button>
-          <button type="button" class="persona-trait-btn" data-action="cycle-persona-trait" data-trait="outfit">${escapeHtml(de ? "Stil" : "Suit")} ${persona.outfitIdx + 1}/5</button>
-          <button type="button" class="persona-trait-btn" data-action="cycle-persona-trait" data-trait="prop">${escapeHtml(de ? "Extra" : "Prop")} ${persona.propIdx + 1}/6</button>
-          <button type="button" class="persona-trait-btn" data-action="cycle-persona-trait" data-trait="accent">${escapeHtml(de ? sw.labelDe : sw.labelEn)}</button>
-        </div>
-      </div>`
-    : "";
-
-  return `
-    <div class="title-character-card">
-      <div class="title-character-top">
-        <span class="title-persona-kicker">${escapeHtml(de ? "Vermieter-Avatar (kosmetisch)" : "Landlord Avatar (cosmetic)")}</span>
-        <div class="persona-preset-row" role="group" aria-label="${escapeHtml(de ? "Figuren" : "Personas")}">
-          ${presetBtns}
-          <button type="button" class="persona-tool-btn" data-action="roll-persona" aria-label="${escapeHtml(de ? "Zufällige Figur würfeln" : "Roll random persona")}" title="${escapeHtml(de ? "Zufällige Figur würfeln" : "Roll random persona")}">
-            <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="3"/><circle cx="7" cy="7" r="1.1" fill="currentColor"/><circle cx="13" cy="13" r="1.1" fill="currentColor"/><circle cx="10" cy="10" r="1.1" fill="currentColor"/></svg>
-          </button>
-          <button type="button" class="persona-tool-btn${editorOpen ? " is-active" : ""}" data-action="toggle-persona-editor" aria-expanded="${editorOpen}" aria-label="${escapeHtml(de ? "Figur anpassen" : "Customize SVG persona")}" title="${escapeHtml(de ? "SVG-Editor öffnen" : "Customize SVG persona")}">
-            <svg class="ico" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M13.5 3.5 L16.5 6.5 L7 16 H4 V13 Z"/></svg>
-          </button>
-        </div>
-      </div>
-      <div class="title-character-bio">
-        <strong class="title-character-name">${escapeHtml(persona.name)}</strong>
-        <p class="title-character-story">“${escapeHtml(backstory)}”</p>
-      </div>
-      ${editorDrawer}
-    </div>`;
 }
 
 export function renderTitleSavedGamesHtml(

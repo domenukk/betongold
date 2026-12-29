@@ -42,7 +42,7 @@ import { escapeHtml, formatBuildingAddress, getCopy } from "./i18n.js";
 import { collectUiSummary, WorldOverlayLayer } from "./hud_overlays.js";
 import { ICONS } from "./icons.js";
 import { MinimapController } from "./minimap.js";
-import { applyPersonaNameToDom, cyclePersonaTrait, getPresetPersona, personaRenderKey, rollRandomPersona } from "./personas.js";
+import { applyPersonaNameToDom, cyclePersonaTrait, getPresetPersona, personaForArchetype, personaRenderKey, rollRandomPersona } from "./personas.js";
 import { applyFontSizeToDom, loadFontSizePref, pickLoadingTip, replaceHtmlPreservingScroll, saveFontSizePref, type FontSizePref } from "./ui_prefs.js";
 import {
   GRID_SIZE,
@@ -1162,7 +1162,7 @@ export class HudController {
       getTutorialStep: () => this.onboarding.getTutorialStep(),
       setTrophyTab: (tab) => this.onboarding.setTrophyTab(tab),
       clearHoverPreview: () => this.hideHoverPreview(),
-      selectArchetype: (a) => { this.selectedArchetype = a; refreshSelectionViews(); },
+      selectArchetype: (a) => { this.selectedArchetype = a; this.persona = personaForArchetype(a); this.cb.onPersonaChanged(this.persona); refreshSelectionViews(); },
       getArchetype: () => this.selectedArchetype,
       selectDifficulty: (d) => { this.selectedDifficulty = d; refreshSelectionViews(); },
       getDifficulty: () => this.selectedDifficulty,

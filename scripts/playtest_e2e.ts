@@ -91,7 +91,7 @@ async function main(): Promise<void> {
         if (typeof n === "number" && n > 0) foundTextClose.push(`${label}:${n}`);
       };
 
-      // 0. Title screen (verify clean hero portrait, 4 playstyles, and Customize Run drawer with persona studio)
+      // 0. Title screen (verify clean hero portrait, 4 playstyles, and uncluttered Customize Run drawer)
       await waitForCondition(
         cdp,
         `document.querySelector(".title-overlay .title-hero .persona-svg") instanceof SVGSVGElement`,
@@ -105,15 +105,6 @@ async function main(): Promise<void> {
       const presetPillCount = (await cdp.evalValue(
         `document.querySelectorAll(".persona-preset-pill").length`,
       )) as number;
-      await clickSelector(cdp, '[data-action="select-persona-preset"][data-preset="mila"]');
-      await sleep(60);
-      const personaAfterClick = await cdp.evalValue(`document.querySelector(".title-character-name")?.textContent?.trim() ?? ""`);
-      await clickSelector(cdp, '[data-action="toggle-persona-editor"]');
-      await sleep(60);
-      const hasPersonaInput = await cdp.evalValue(`document.getElementById("persona-name-input") instanceof HTMLInputElement`);
-      await clickSelector(cdp, '[data-action="toggle-persona-editor"]');
-      await clickSelector(cdp, '[data-action="select-persona-preset"][data-preset="justus"]');
-      await sleep(60);
       await clickSelector(cdp, '[data-action="toggle-title-options"]');
       await sleep(80);
       const titleSum = await getSummary(cdp);
@@ -135,10 +126,9 @@ async function main(): Promise<void> {
         "title_clean",
         titleSum !== null && titleSum.phase === "title" && titleSum.unlabeledButtons.length === 0 &&
           titleSum.maxDilemmaWords <= 16 && !titleSum.tickerVisible && titleAccents.hasLoopStrip &&
-          titleAccents.hasTrophyBtn && titleAccents.personaCount === 4 && presetPillCount === 6 &&
-          titleAccents.hasPersonaPerk && dupArchInOptions === 0 && titleAccents.portraitLoaded &&
-          personaAfterClick === "DJ Kaution" && hasPersonaInput === true,
-        JSON.stringify({ ...titleSum, ...titleAccents, presetPillCount, dupArchInOptions, personaAfterClick, hasPersonaInput }),
+          titleAccents.hasTrophyBtn && titleAccents.personaCount === 4 && presetPillCount === 0 &&
+          titleAccents.hasPersonaPerk && dupArchInOptions === 0 && titleAccents.portraitLoaded,
+        JSON.stringify({ ...titleSum, ...titleAccents, presetPillCount, dupArchInOptions }),
       );
       await snapShot("01_title.png");
 

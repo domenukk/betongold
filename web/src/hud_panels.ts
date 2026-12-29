@@ -57,7 +57,6 @@ import {
   defaultPersona,
   normalizePersona,
   renderPersonaSvg,
-  renderTitlePersonaStudioHtml,
   renderTitleSavedGamesHtml,
 } from "./personas.js";
 import { renderFontSizeRowHtml, type FontSizePref } from "./ui_prefs.js";
@@ -176,7 +175,6 @@ export function renderTitleHtml(
   const de = locale === "de";
   const trophyAria = `${de ? "Erfolge" : "Achievements"}: ${trophyCount}/16`;
   const persona = studio?.persona ?? defaultPersona();
-  const personaEditorOpen = studio?.personaEditorOpen === true;
   const saveSlots = studio?.saveSlots ?? [null, null, null];
   const activeSlot = studio?.activeSlot ?? null;
   const titleSavesOpen = studio?.titleSavesOpen === true;
@@ -211,7 +209,6 @@ export function renderTitleHtml(
               <div class="seg-inline" role="group">${diffs}</div>
               <p class="opt-explain-line">${escapeHtml(activeDiffHint)}</p>
             </div>
-            ${renderTitlePersonaStudioHtml(persona, personaEditorOpen, locale)}
             ${renderFontSizeRowHtml(studio?.fontSize ?? "md", locale)}
             <button type="button" class="sandbox-toggle${sandbox ? " is-on" : ""}" data-action="toggle-sandbox" aria-pressed="${sandbox}">
               <span class="sandbox-box" aria-hidden="true">${sandbox ? "✓" : ""}</span>
