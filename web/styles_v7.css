@@ -194,6 +194,9 @@
 /* Baseline alignment for top-bar crown/unrest gauges */
 .metric-pill.metric-gauge { align-items: center; }
 .metric-gauge-stack { justify-content: center; gap: 1px; }
+.metric-cash-stack { display: inline-flex; align-items: baseline; gap: 5px; }
+.mobile-date-chip { display: none; }
+.dock-undo-btn.is-mobile-only { display: none; }
 
 @media (max-width: 560px) {
   .persona-lg { width: 54px; height: 54px; }
@@ -202,6 +205,31 @@
   .persona-preset-pill .persona-xs { width: 24px; height: 24px; }
   .title-character-story { font-size: 10.5px; }
   .insp-listing-line { display: none; }
+  /* Show stacked net cashflow inside Row 1 cash pill & compact date in Row 2 */
+  .top-metrics.has-depth .metric-cash-stack {
+    flex-direction: column; align-items: flex-start; gap: 0; line-height: 1.02;
+  }
+  .top-metrics.has-depth .metric-cash-val { font-size: 11px; }
+  .top-metrics.has-depth .metric-delta-inline {
+    display: inline-flex; font-size: 8.8px; font-weight: 800; gap: 1px;
+  }
+  .top-metrics.has-depth .metric-delta-inline .ico-delta { width: 7px; height: 7px; }
+  .goal-wrap { display: inline-flex; align-items: center; gap: 4px; }
+  .mobile-date-chip {
+    display: inline-flex; align-items: center; height: 32px; padding: 0 7px;
+    border-radius: 7px; background: var(--paper-soft); color: var(--ink-muted);
+    font-family: var(--font-display); font-size: 10px; font-weight: 700;
+    white-space: nowrap; flex-shrink: 0; box-shadow: var(--shadow-sm);
+  }
+  /* Mobile bottom dock fits Select / Build / Merge / Senate / Undo cleanly inside 390px */
+  .bottom-dock { max-width: calc(100vw - 12px); gap: 3px; padding: 4px; }
+  .bottom-dock .dock-sep { display: none; }
+  .bottom-dock .dock-btn,
+  .bottom-dock .dock-btn-compact {
+    min-width: 58px; padding: 5px 6px; flex: 1 1 0;
+  }
+  .bottom-dock .dock-label { font-size: 9.5px; }
+  .dock-undo-btn.is-mobile-only { display: inline-flex; opacity: 0.42; }
   /* De-crowd mobile Row 2: Trophy, Icon Guide, and Mute already live inside the Menu drawer */
   .top-controls .top-trophy-btn,
   .top-controls .top-help-btn,

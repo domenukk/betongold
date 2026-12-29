@@ -298,8 +298,10 @@ export function renderTopBarHtml(
     <div class="top-group top-metrics${stage >= 4 ? " has-depth" : ""} ui-interactive">
       <button type="button" class="metric-pill metric-cash-btn${ledgerOpen ? " is-open" : ""} tabular" data-action="toggle-ledger" aria-expanded="${ledgerOpen}" title="${escapeHtml(cashTip)}">
         <span class="metric-ico">${svgCoin()}</span>
-        <strong class="metric-cash-val${cashPopped ? " is-pop" : ""}">${escapeHtml(formatEur(snap.cash_eur, locale))}</strong>
-        <span class="metric-delta-inline ${netTone}">${netArrow}<span>${escapeHtml(formatSignedEur(snap.monthly_net_eur, locale))}</span></span>
+        <span class="metric-cash-stack">
+          <strong class="metric-cash-val${cashPopped ? " is-pop" : ""}">${escapeHtml(formatEur(snap.cash_eur, locale))}</strong>
+          <span class="metric-delta-inline ${netTone}">${netArrow}<span>${escapeHtml(formatSignedEur(snap.monthly_net_eur, locale))}</span></span>
+        </span>
       </button>
       <span class="top-sep" aria-hidden="true"></span>
       <div class="metric-pill metric-houses tabular" title="${escapeHtml(sat.ui.housesCount(houses))}" aria-label="${escapeHtml(sat.ui.housesCount(houses))}">
@@ -345,6 +347,11 @@ export function renderTopBarHtml(
           ${svgChevronDown()}
         </button>
       </div>
+      ${
+        stage >= 4
+          ? `<span class="mobile-date-chip tabular" aria-hidden="true">${escapeHtml(formatDate(snap.year, snap.month, locale))}</span>`
+          : ""
+      }
       ${
         snap.active_tool !== "inspect"
           ? `<button type="button" class="goal-cancel-btn" data-action="cancel-tool" aria-label="${escapeHtml(c.cancel)}" title="${escapeHtml(c.dock.escHint)}">${svgClose()}</button>`
@@ -426,7 +433,14 @@ export function renderDockHtml(
   if (snap.can_undo) {
     parts.push(
       `<span class="dock-sep" aria-hidden="true"></span>`,
-      `<button type="button" class="dock-btn dock-btn-compact ui-interactive" data-action="undo-build">
+      `<button type="button" class="dock-btn dock-btn-compact dock-undo-btn ui-interactive" data-action="undo-build" aria-label="${escapeHtml(sat.ui.undo)}">
+        ${ICONS.undo()}
+        <span class="dock-label">${escapeHtml(sat.ui.undo)}</span>
+      </button>`,
+    );
+  } else {
+    parts.push(
+      `<button type="button" class="dock-btn dock-btn-compact dock-undo-btn is-mobile-only ui-interactive" data-action="undo-build" aria-label="${escapeHtml(sat.ui.undo)}" disabled>
         ${ICONS.undo()}
         <span class="dock-label">${escapeHtml(sat.ui.undo)}</span>
       </button>`,
