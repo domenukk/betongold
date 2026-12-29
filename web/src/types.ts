@@ -596,6 +596,7 @@ export interface HudSnapshot {
   readonly active_court: CourtCaseSnapshot | null;
   readonly active_disaster: DisasterSnapshot | null;
   readonly active_protest_count: number;
+  readonly polizeiwache_count?: number;
   readonly squatted_count: number;
   readonly pipe_burst_count: number;
   readonly toasts: readonly ToastSnapshot[];

@@ -342,8 +342,8 @@ function pivotLiveHint(id: BoardroomPivotId, snap: HudSnapshot, locale: Locale):
         : `Now: ${formatCompactEur(snap.loan_balance_eur, locale)} loan · ${snap.loan_apr_pct}% APR`;
     case "esg_greenwashing":
       return de
-        ? `Aktiv für jeden eigenen Stadtpark & Garten-Großblock`
-        : `Pays out on every City Park & Garden superblock you own`;
+        ? "Gilt für Parks & Garten-Höfe"
+        : "Pays per Park & Garden yard";
     case "eigenbedarf_kanzlei":
       return de
         ? `Aktuell: ${snap.squatted_count} besetzte Häuser`

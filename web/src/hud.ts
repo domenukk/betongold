@@ -919,7 +919,7 @@ export class HudController {
     const dis = snap.active_disaster; const protests = snap.active_protest_count;
     if (dis === null && protests <= 0) { this.crisisBannerEl.classList.add("is-hidden"); return; }
     this.crisisBannerEl.classList.remove("is-hidden");
-    const key = [this.locale, dis?.kind ?? "", dis?.months_left ?? 0, dis?.choice_costs.join(",") ?? "", protests, Math.floor(snap.cash_eur / 100)].join("|");
+    const key = [this.locale, snap.archetype, snap.polizeiwache_count ?? 0, dis?.kind ?? "", dis?.months_left ?? 0, dis?.choice_costs.join(",") ?? "", protests, Math.floor(snap.cash_eur / 100)].join("|");
     if (key === this.lastCrisisKey) return;
     this.lastCrisisKey = key;
     this.crisisBannerEl.innerHTML = renderCrisisBannerHtml(snap, this.locale);

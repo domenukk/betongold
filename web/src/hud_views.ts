@@ -917,6 +917,7 @@ export function renderCrisisBannerHtml(snap: HudSnapshot, locale: Locale): strin
   if (protests > 0) {
     const de = locale === "de";
     const disc = snap.archetype === "subsidy_baron" ? 0.75 : 1.0;
+    const hasPrecinct = (snap.polizeiwache_count ?? 0) > 0;
     const protestMeta: Readonly<Record<ProtestMethod, { readonly cost: number; readonly sub: string }>> = {
       pr_matcha: {
         cost: Math.round(1_800 * disc),
@@ -927,8 +928,14 @@ export function renderCrisisBannerHtml(snap: HudSnapshot, locale: Locale): strin
         sub: de ? "−1 Demo · +3\u00A0% Skandal" : "−1 protest · +3% scandal",
       },
       police_gala: {
-        cost: Math.round(3_200 * disc),
-        sub: de ? "−2–3 Demos · ++Skandal" : "−2–3 protests · ++scandal",
+        cost: Math.round((hasPrecinct ? 2_000 : 3_200) * disc),
+        sub: hasPrecinct
+          ? de
+            ? "−3 Demos · +7\u00A0% Skandal"
+            : "−3 protests · +7% scandal"
+          : de
+            ? "−2 Demos · +9,5\u00A0% Skandal"
+            : "−2 protests · +9.5% scandal",
       },
     };
     const methods: readonly ProtestMethod[] = ["pr_matcha", "permit_maze", "police_gala"];

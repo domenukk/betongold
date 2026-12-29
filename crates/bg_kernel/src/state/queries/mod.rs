@@ -714,6 +714,10 @@ impl SimState {
             active_court: self.build_court_snapshot(),
             active_disaster: self.build_disaster_snapshot(),
             active_protest_count: self.active_protest_count,
+            polizeiwache_count: u16::try_from(
+                self.grid.count_player_kind(BuildingKind::Polizeiwache),
+            )
+            .unwrap_or(u16::MAX),
             squatted_count: self
                 .grid
                 .count_player_condition(BuildingCondition::Squatted),

@@ -787,3 +787,50 @@ fn wave37_sell_commercial_shop_returns_to_neutral() {
         BuildingOwner::Player
     );
 }
+
+#[test]
+fn wave38_polizeiwache_snapshot_and_discounted_police_gala() {
+    use crate::{BuildingKind, BuildingOwner, ProtestMethod, TileCoord};
+
+    let mut state = SimState::new_sandbox(Archetype::RentShark, 2027);
+    state.active_protest_count = 3;
+    state.cash_eur = 2_200;
+
+    // Without a Polizeiwache, PoliceGala costs 3,200 EUR -> rejected at 2,200 EUR.
+    let snap0 = state.build_hud_snapshot(ViewSnapshotMeta::default());
+    assert_eq!(snap0.polizeiwache_count, 0);
+    assert!(
+        state
+            .apply_command(SimCommand::ResolveProtest {
+                method: ProtestMethod::PoliceGala,
+            })
+            .is_err()
+    );
+
+    // Building a player Polizeiwache drops PoliceGala to 2,000 EUR and clears all 3 protests.
+    let lot = (0..20_u8)
+        .flat_map(|z| (0..20_u8).map(move |x| TileCoord::new(x, z)))
+        .find(|&c| {
+            state
+                .grid
+                .check_placement(BuildingKind::Polizeiwache, c)
+                .valid
+        })
+        .unwrap();
+    let pid = state
+        .grid
+        .try_place_internal(BuildingKind::Polizeiwache, lot, 0, 0)
+        .unwrap();
+    state.grid.building_mut(pid).unwrap().owner = BuildingOwner::Player;
+    state.recompute_derived();
+
+    let snap1 = state.build_hud_snapshot(ViewSnapshotMeta::default());
+    assert_eq!(snap1.polizeiwache_count, 1);
+    state
+        .apply_command(SimCommand::ResolveProtest {
+            method: ProtestMethod::PoliceGala,
+        })
+        .unwrap();
+    assert_eq!(state.cash_eur, 200);
+    assert_eq!(state.active_protest_count, 0);
+}

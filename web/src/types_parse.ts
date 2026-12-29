@@ -137,6 +137,9 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
     parsed["referendum_countdown_months"] = null;
   }
   if (!isFiniteNumber(parsed["avg_occupancy_pct"])) parsed["avg_occupancy_pct"] = 100;
+  parsed["polizeiwache_count"] = isFiniteNumber(parsed["polizeiwache_count"])
+    ? Math.max(0, Math.round(parsed["polizeiwache_count"]))
+    : 0;
   parsed["active_auction"] = parseAuctionSnapshot(parsed["active_auction"]);
   // v6 / Wave 13 safe defaults
   parsed["achievements_mask"] = isFiniteNumber(parsed["achievements_mask"])

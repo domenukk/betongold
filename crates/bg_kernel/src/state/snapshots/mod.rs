@@ -935,6 +935,9 @@ pub struct HudSnapshot {
     pub active_disaster: Option<DisasterSnapshot>,
     /// Number of active protest rallies.
     pub active_protest_count: u32,
+    /// Number of player-owned `Polizeiwache` precincts (unlocks cheaper, stronger `PoliceGala`).
+    #[serde(default)]
+    pub polizeiwache_count: u16,
     /// Number of currently squatted buildings.
     pub squatted_count: u32,
     /// Number of buildings with burst pipes.
