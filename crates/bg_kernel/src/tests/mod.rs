@@ -196,20 +196,21 @@ fn merge_2x1_and_2x2_absorbing_inner_road() {
     if let Some(id) = state.grid.building_at(4, 5).map(|b| b.id) {
         let _removed = state.grid.remove_building(id).unwrap();
     }
-    state
-        .apply_command(SimCommand::SetTool {
-            tool: ToolMode::BuildNeubau,
-        })
-        .unwrap();
-    state
-        .apply_command(SimCommand::TileAction { x: 3, z: 4 })
-        .unwrap();
-    state
-        .apply_command(SimCommand::TileAction { x: 4, z: 4 })
-        .unwrap();
-    state
-        .apply_command(SimCommand::TileAction { x: 3, z: 5 })
-        .unwrap();
+    for (x, z) in [(3, 4), (4, 4), (3, 5)] {
+        state
+            .apply_command(SimCommand::SetTool {
+                tool: ToolMode::BuildNeubau,
+            })
+            .unwrap();
+        state
+            .apply_command(SimCommand::TileAction { x, z })
+            .unwrap();
+        assert_eq!(
+            state.active_tool,
+            ToolMode::Inspect,
+            "building placement must immediately return cursor to Inspect"
+        );
+    }
     state
         .apply_command(SimCommand::SetTool {
             tool: ToolMode::BuildRoad,
@@ -218,6 +219,11 @@ fn merge_2x1_and_2x2_absorbing_inner_road() {
     state
         .apply_command(SimCommand::TileAction { x: 4, z: 5 })
         .unwrap();
+    assert_eq!(
+        state.active_tool,
+        ToolMode::BuildRoad,
+        "BuildRoad stays active for street drag-painting"
+    );
 
     let plan_2x2 = state
         .grid

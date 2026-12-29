@@ -334,6 +334,9 @@ impl SimState {
                 self.emit_popup(pos.x, 4.0, pos.z, &format!("-€{cost}"), "expense");
             }
         }
+        if kind != BuildingKind::Road {
+            self.active_tool = ToolMode::Inspect;
+        }
         self.push_audio(if kind == BuildingKind::Road {
             AudioCue::RoadPlace
         } else {

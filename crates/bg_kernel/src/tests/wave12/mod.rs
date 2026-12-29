@@ -91,12 +91,12 @@ fn wave12_stage4_has_base_city_grid_no_instant_blackout() {
 
     // Expanding past 60 units at Stage 4+ without a Heizwerk leaves excess newer blocks unpowered.
     state.cash_eur = 100_000;
-    state
-        .apply_command(SimCommand::SetTool {
-            tool: ToolMode::BuildNeubau,
-        })
-        .unwrap();
     for (x, z) in [(4, 4), (3, 5), (6, 8)] {
+        state
+            .apply_command(SimCommand::SetTool {
+                tool: ToolMode::BuildNeubau,
+            })
+            .unwrap();
         state
             .apply_command(SimCommand::TileAction { x, z })
             .unwrap();

@@ -393,11 +393,11 @@ fn wave15_debt_free_requires_month_held_and_coop_bankrupt_headline() {
     let mut kc = SimState::new_game(Archetype::RentShark, 1521);
     kc.unlock_stage = 3;
     kc.cash_eur = 200_000;
-    kc.apply_command(SimCommand::SetTool {
-        tool: ToolMode::BuildNeubau,
-    })
-    .unwrap();
     for (x, z) in [(6_u8, 5_u8), (4, 4), (3, 5)] {
+        kc.apply_command(SimCommand::SetTool {
+            tool: ToolMode::BuildNeubau,
+        })
+        .unwrap();
         kc.apply_command(SimCommand::TileAction { x, z }).unwrap();
     }
     assert_eq!(kc.grid.count_player_non_road(), 4);
@@ -405,6 +405,10 @@ fn wave15_debt_free_requires_month_held_and_coop_bankrupt_headline() {
         kc.achievements.unlocked_mask,
         AchievementId::KiezCollector
     ));
+    kc.apply_command(SimCommand::SetTool {
+        tool: ToolMode::BuildNeubau,
+    })
+    .unwrap();
     kc.apply_command(SimCommand::TileAction { x: 8, z: 2 })
         .unwrap();
     assert_eq!(kc.grid.count_player_non_road(), 5);
