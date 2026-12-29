@@ -963,7 +963,14 @@ fn compute_total_local_unrest(
         0.0
     };
     let local_u = if bldg.vacation_rental {
-        (footprint_aura_unrest + 6.0 + noise_penalty + esg_unrest).max(0.0)
+        let tier_backlash = match bldg.rent_tier {
+            RentTier::Shark => 10.0,
+            RentTier::Ultra => 18.0,
+            _ => 0.0,
+        };
+        let cold_penalty = if bldg.heat_throttled { 14.0 } else { 0.0 };
+        (footprint_aura_unrest + 6.0 + tier_backlash + cold_penalty + noise_penalty + esg_unrest)
+            .max(0.0)
     } else {
         compute_residential_unrest(
             bldg,

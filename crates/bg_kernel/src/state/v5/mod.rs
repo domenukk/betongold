@@ -68,15 +68,12 @@ impl SimState {
             return 0;
         }
         let market_scaled = scale_player_sell_refund(base, self.market_phase, self.unlock_stage);
-        let build_cost = self.effective_build_cost_eur(bldg.kind);
-        let base_invested = if build_cost > 0 {
-            build_cost
-        } else {
-            // Superblocks have build_cost == 0; use canonical residential property value.
-            match bldg.kind {
-                BuildingKind::Superblock2x1 => 38_000,
-                BuildingKind::Superblock2x2 => 72_000,
-                _ => base,
+        let base_invested = match bldg.kind {
+            BuildingKind::Superblock2x1 => 38_000,
+            BuildingKind::Superblock2x2 => 72_000,
+            _ => {
+                let build_cost = self.effective_build_cost_eur(bldg.kind);
+                if build_cost > 0 { build_cost } else { base }
             }
         };
         let effective_invested = if bldg.luxury {

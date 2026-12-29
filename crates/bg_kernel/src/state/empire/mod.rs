@@ -309,12 +309,20 @@ impl SimState {
                         cell.terrain = crate::ids::TerrainKind::Bridge;
                     }
                 }
-                for cell in &mut self.grid.tiles {
-                    if matches!(
-                        cell.terrain,
-                        crate::ids::TerrainKind::Reserve | crate::ids::TerrainKind::Park
-                    ) {
-                        cell.terrain = crate::ids::TerrainKind::Land;
+                for z in 0..crate::ids::GRID_SIZE_U8 {
+                    for x in 0..crate::ids::GRID_SIZE_U8 {
+                        let is_rathaus_plaza = (x == 8 || x == 9) && z == 6;
+                        if is_rathaus_plaza {
+                            continue;
+                        }
+                        if let Some(cell) = self.grid.tile_mut(x, z)
+                            && matches!(
+                                cell.terrain,
+                                crate::ids::TerrainKind::Reserve | crate::ids::TerrainKind::Park
+                            )
+                        {
+                            cell.terrain = crate::ids::TerrainKind::Land;
+                        }
                     }
                 }
                 self.grid.recompute_networks();

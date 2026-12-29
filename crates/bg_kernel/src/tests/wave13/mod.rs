@@ -549,3 +549,69 @@ fn wave30_new_dilemmas_and_sandbox_playground_tools() {
     .unwrap();
     assert!(sb.active_dilemma.is_some() || sb.active_disaster.is_some());
 }
+
+#[test]
+fn wave31_superblock_resale_airbnb_penalties_and_sandbox_plaza() {
+    use crate::{BuildingKind, BuildingOwner, RentTier, SandboxActionKind, TerrainKind};
+
+    // 1. Merged 2x1 superblock resale refund is based on full 38k value (~28.5k), not 19.8k clamp.
+    let mut s = SimState::new_sandbox(Archetype::RentShark, 2027);
+    s.market_phase = MarketPhase::Boom;
+    let mut b = s
+        .grid
+        .buildings
+        .iter()
+        .find(|x| x.owner == BuildingOwner::Player && x.kind.is_residential())
+        .unwrap()
+        .clone();
+    b.kind = BuildingKind::Superblock2x1;
+    b.w = 2;
+    b.h = 1;
+    b.luxury = false;
+    let refund = s.player_sell_refund(&b);
+    assert_eq!(
+        refund, 29_925,
+        "2x1 superblock Boom resale (75% of 38k * 105% Boom) must be 29,925 EUR"
+    );
+
+    // 2. Airbnb with Shark + Cut Heat incurs real unrest and occupancy penalties.
+    let pid = s
+        .grid
+        .buildings
+        .iter()
+        .find(|x| x.owner == BuildingOwner::Player && x.kind.is_residential() && !x.has_oma_erna)
+        .unwrap()
+        .id;
+    {
+        let bldg = s.grid.building_mut(pid).unwrap();
+        bldg.vacation_rental = true;
+        bldg.rent_tier = RentTier::Fair;
+        bldg.heat_throttled = false;
+    }
+    s.recompute_derived();
+    let u_fair = s.grid.building(pid).unwrap().local_unrest;
+    {
+        let bldg = s.grid.building_mut(pid).unwrap();
+        bldg.rent_tier = RentTier::Shark;
+        bldg.heat_throttled = true;
+    }
+    s.recompute_derived();
+    let u_harsh = s.grid.building(pid).unwrap().local_unrest;
+    assert!(
+        u_harsh > u_fair + 10.0,
+        "Airbnb Shark + Cut Heat must add real unrest: fair={u_fair}, harsh={u_harsh}"
+    );
+    s.step_fast_month();
+    assert!(
+        s.grid.building(pid).unwrap().occupancy_pct <= 80,
+        "Airbnb with Cut Heat must suffer tourist occupancy drop"
+    );
+
+    // 3. Sandbox UnlockMasterplan preserves the Rathaus forecourt plaza at (8, 6) & (9, 6).
+    s.apply_command(SimCommand::SandboxAction {
+        action: SandboxActionKind::UnlockMasterplan,
+    })
+    .unwrap();
+    assert_eq!(s.grid.tile(8, 6).unwrap().terrain, TerrainKind::Park);
+    assert_eq!(s.grid.tile(9, 6).unwrap().terrain, TerrainKind::Park);
+}

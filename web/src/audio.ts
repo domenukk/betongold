@@ -455,7 +455,7 @@ export class AudioController {
     bus: BusName,
     targetGain: number,
     fadeSecs: number,
-    offsetSecs = 0,
+    syncToMusicClock = false,
   ): LoopingLayer | null {
     if (this.ctx === null || this.buses === null) return null;
     const buffer = this.getOrSynthBuffer(cue);
@@ -471,7 +471,9 @@ export class AudioController {
     source.connect(gain);
     gain.connect(this.buses[bus]);
     const dur = buffer.duration > 0 ? buffer.duration : MUSIC_LOOP_SECS;
-    const safeOffset = ((offsetSecs % dur) + dur) % dur;
+    // Compute phase offset strictly AFTER synchronous synthesis so stems stay sample-locked.
+    const rawOffset = syncToMusicClock ? Math.max(0, now - this.musicOriginTime) : 0;
+    const safeOffset = ((rawOffset % dur) + dur) % dur;
     source.start(now, safeOffset);
     return { cue, source, gain };
   }
@@ -491,19 +493,19 @@ export class AudioController {
   private ensureLoopsStarted(): void {
     if (this.ctx === null) return;
     if (this.musicLayer === null) {
-      this.musicOriginTime = this.ctx.currentTime;
       const playDay = !this.desiredTense && !this.desiredNight;
       this.musicLayer = this.startLoop("music_loop", "music", playDay ? this.desiredMusicDuck : 0, 0.8);
+      if (this.musicLayer !== null) {
+        this.musicOriginTime = this.ctx.currentTime;
+      }
     }
-    const elapsed = Math.max(0, this.ctx.currentTime - this.musicOriginTime);
-    const phaseOffset = elapsed % MUSIC_LOOP_SECS;
     if (this.desiredTense && this.musicTenseLayer === null) {
       this.musicTenseLayer = this.startLoop(
         "music_tense",
         "music",
         this.desiredMusicDuck,
         MUSIC_CROSSFADE_SECS,
-        phaseOffset,
+        true,
       );
       if (this.musicTenseLayer !== null) this.syncMusicMix(MUSIC_CROSSFADE_SECS);
     }
@@ -513,7 +515,7 @@ export class AudioController {
         "music",
         this.desiredMusicDuck,
         MUSIC_CROSSFADE_SECS,
-        phaseOffset,
+        true,
       );
       if (this.musicNightLayer !== null) this.syncMusicMix(MUSIC_CROSSFADE_SECS);
     }

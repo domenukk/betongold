@@ -404,10 +404,22 @@ pub fn step_occupancy_and_condition(
         let has_ubahn = !strike_active && (mask & FLAG_UBAHN) != 0;
 
         let locked_full = bldg.has_oma_erna
-            || bldg.vacation_rental
             || (unlock_stage == 1 && matches!(bldg.rent_tier, RentTier::Fair | RentTier::Greedy));
         if locked_full {
             bldg.occupancy_pct = 100;
+        } else if bldg.vacation_rental && bldg.condition != BuildingCondition::Squatted {
+            // Tourist bookings still suffer 1-star reviews when heat is cut or condition decays.
+            let mut target_occ: u8 = 100;
+            if bldg.heat_throttled {
+                target_occ = target_occ.saturating_sub(20);
+            }
+            if bldg.condition_pct < 60 {
+                target_occ = target_occ.saturating_sub(15);
+            }
+            if bldg.effective_rent_eur_sqm > bldg.willingness_eur_sqm.max(4.0) * 1.45 {
+                target_occ = target_occ.saturating_sub(12);
+            }
+            bldg.occupancy_pct = target_occ.clamp(40, 100);
         } else if bldg.condition != BuildingCondition::Squatted {
             let willingness = bldg.willingness_eur_sqm.max(4.0);
             let ratio = bldg.effective_rent_eur_sqm / willingness;

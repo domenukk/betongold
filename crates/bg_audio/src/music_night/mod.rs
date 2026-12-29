@@ -71,6 +71,7 @@ fn render_rhodes_chords(canvas: &mut StereoCanvas) {
             for (v_idx, &midi) in chord.iter().enumerate() {
                 let freq = midi_hz(midi);
                 let mut fund = new_osc();
+                let mut overtone = new_osc();
                 let mut tine = new_osc();
                 let mut lp = new_svf(FilterType::Lowpass, 1_950.0, BUTTERWORTH_Q);
                 let base_pan = f32::from(u8::try_from(v_idx).unwrap_or(0)).mul_add(0.22, -0.33);
@@ -83,7 +84,7 @@ fn render_rhodes_chords(canvas: &mut StereoCanvas) {
                     let raw =
                         fund.process_sample_hz(freq, Waveform::Sine).mul_add(
                             0.74,
-                            fund.process_sample_hz(freq * 2.0, Waveform::Sine) * 0.14,
+                            overtone.process_sample_hz(freq * 2.0, Waveform::Sine) * 0.14,
                         ) + tine.process_sample_hz(freq * 7.0, Waveform::Sine) * tine_env * 0.12;
                     let trem_phase = frame_ratio(frame, LOOP_FRAMES) * 24.0;
                     let pan = (base_pan + sin_turns(trem_phase) * 0.18).clamp(-0.75, 0.75);
