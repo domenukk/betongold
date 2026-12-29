@@ -393,6 +393,10 @@ export class HudController {
     if (modal === "senate") {
       this.seenSenatePulse = true;
     }
+    if (modal === "auction" && this.lastSnapshot?.active_auction != null) {
+      const a = this.lastSnapshot.active_auction;
+      this.cb.onFocusWorld((a.x + 0.5) * TILE_SIZE_M, (a.z + 0.5) * TILE_SIZE_M);
+    }
     if (modal !== null) {
       this.buildTrayOpen = false;
       this.ledgerOpen = false;

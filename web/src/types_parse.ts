@@ -236,6 +236,15 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
     if (!isFiniteNumber(sel["condition_pct"])) sel["condition_pct"] = 100;
     if (!isFiniteNumber(sel["willingness_eur_sqm"])) sel["willingness_eur_sqm"] = 0;
     if (typeof sel["spec_chosen"] !== "boolean") sel["spec_chosen"] = false;
+    if (
+      sel["lage"] !== "simple" &&
+      sel["lage"] !== "medium" &&
+      sel["lage"] !== "good" &&
+      sel["lage"] !== "prime"
+    ) {
+      sel["lage"] = "medium";
+    }
+    if (!isFiniteNumber(sel["lage_flags"])) sel["lage_flags"] = 0;
   }
 
   if (Array.isArray(parsed["factions"])) {
@@ -306,6 +315,11 @@ function parseAuctionSnapshot(raw: unknown): AuctionSnapshot | null {
     rawKiez === "sued_kiez"
       ? rawKiez
       : kiezForTile(x, z);
+  const rawLage = raw["lage"];
+  const lage =
+    rawLage === "simple" || rawLage === "medium" || rawLage === "good" || rawLage === "prime"
+      ? rawLage
+      : "medium";
   return {
     id: Math.round(raw["building_id"]),
     building_id: Math.round(raw["building_id"]),
@@ -319,6 +333,14 @@ function parseAuctionSnapshot(raw: unknown): AuctionSnapshot | null {
     player_leading: raw["player_leading"] === true,
     rounds_left: isFiniteNumber(raw["rounds_left"]) ? Math.max(0, Math.round(raw["rounds_left"])) : 1,
     months_left: isFiniteNumber(raw["months_left"]) ? Math.max(0, Math.round(raw["months_left"])) : 1,
+    building_kind: typeof raw["building_kind"] === "string" ? (raw["building_kind"] as AuctionSnapshot["building_kind"]) : "altbau",
+    luxury: raw["luxury"] === true,
+    units: isFiniteNumber(raw["units"]) ? Math.max(0, Math.round(raw["units"])) : 8,
+    market_value_eur: isFiniteNumber(raw["market_value_eur"]) ? Math.round(raw["market_value_eur"]) : 0,
+    est_monthly_rent_eur: isFiniteNumber(raw["est_monthly_rent_eur"]) ? Math.round(raw["est_monthly_rent_eur"]) : 0,
+    willingness_eur_sqm: isFiniteNumber(raw["willingness_eur_sqm"]) ? raw["willingness_eur_sqm"] : 16,
+    lage,
+    lage_flags: isFiniteNumber(raw["lage_flags"]) ? Math.max(0, Math.round(raw["lage_flags"])) : 0,
   };
 }
 

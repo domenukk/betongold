@@ -615,3 +615,48 @@ fn wave31_superblock_resale_airbnb_penalties_and_sandbox_plaza() {
     assert_eq!(s.grid.tile(8, 6).unwrap().terrain, TerrainKind::Park);
     assert_eq!(s.grid.tile(9, 6).unwrap().terrain, TerrainKind::Park);
 }
+
+#[test]
+fn wave34_auction_dossier_and_lage_location_tiers() {
+    use crate::{BuildingKind, LocationTier};
+
+    // 1. LocationTier classifies Spree/Park/U-Bahn prime spots above smoggy/low-willingness lots.
+    assert_eq!(LocationTier::classify(29.0, 1 << 0), LocationTier::Prime);
+    assert_eq!(
+        LocationTier::classify(23.0, (1 << 0) | (1 << 1)),
+        LocationTier::Prime
+    );
+    assert_eq!(LocationTier::classify(17.5, 1 << 3), LocationTier::Good);
+    assert_eq!(LocationTier::classify(15.0, 1 << 4), LocationTier::Simple);
+    assert_eq!(LocationTier::classify(12.0, 0), LocationTier::Simple);
+
+    // 2. Active Zwangsversteigerung snapshot exposes building kind, units, market value, est rent & Lage.
+    let mut state = SimState::new_sandbox(Archetype::RentShark, 2027);
+    state.auction_cooldown_months = 0;
+    state.active_dilemma = None;
+    state.active_court = None;
+    for _ in 0..8 {
+        if state.active_auction.is_some() {
+            break;
+        }
+        state.step_fast_month();
+    }
+    let snap = state.build_hud_snapshot(ViewSnapshotMeta::default());
+    let auc = snap
+        .active_auction
+        .expect("sandbox should spawn a Zwangsversteigerung auction");
+    assert!(matches!(
+        auc.building_kind,
+        BuildingKind::Altbau | BuildingKind::Plattenbau
+    ));
+    assert!(auc.units >= 6, "auctioned housing must report unit count");
+    assert!(
+        auc.market_value_eur > 0,
+        "auctioned housing must expose market value"
+    );
+    assert!(
+        auc.est_monthly_rent_eur > 0,
+        "auctioned housing must expose estimated monthly rent"
+    );
+    assert!(auc.willingness_eur_sqm > 0.0);
+}

@@ -2,7 +2,7 @@
 // Strictly stage-gated (Stages 2–6) so Stage 1 stays completely serene and uncluttered.
 // Bilingual EN / DE parity with ultra-short labels (zero raw snake_case keys).
 
-import { renderTopBarPivotChipHtml } from "./empire_ui.js";
+import { renderLageBadgeHtml, renderTopBarAuctionChipHtml, renderTopBarPivotChipHtml } from "./empire_ui.js";
 import {
   escapeHtml,
   formatCompactEur,
@@ -172,7 +172,7 @@ export function renderTopBarDepthHtml(
         })()
       : "";
 
-  return `${marketPill}${powerPill}${votePill}${renderTopBarPivotChipHtml(snap, locale)}`;
+  return `${marketPill}${powerPill}${votePill}${renderTopBarAuctionChipHtml(snap, locale)}${renderTopBarPivotChipHtml(snap, locale)}`;
 }
 
 function vitalTone(pct: number, warnBelow: number, dangerBelow: number): string {
@@ -225,10 +225,11 @@ export function renderWillingnessHintHtml(
   const text = de ? `Max ${maxVal} €/m²` : `Max €${maxVal}/m²`;
   const title = de ? "Zahlungsbereitschaft im Kiez" : "Max tenant willingness";
   const rentTitle = getCopy(locale).inspector.rentTier;
+  const lageHtml = renderLageBadgeHtml(b.lage, b.lage_flags, locale);
   return `
     <div class="insp-subhead">
       <span class="insp-subhead-lbl">${escapeHtml(rentTitle)}</span>
-      <span class="willing-pill ${tone} tabular" title="${escapeHtml(title)}">${escapeHtml(text)}</span>
+      <span class="insp-subhead-right">${lageHtml}<span class="willing-pill ${tone} tabular" title="${escapeHtml(title)}">${escapeHtml(text)}</span></span>
     </div>`;
 }
 
@@ -926,6 +927,7 @@ export function computeTopBarKey(
     trophyCount,
     trophyPulsed ? 1 : 0,
     legendOpen ? 1 : 0,
+    snap.active_auction?.id ?? 0,
     (snap.reserve?.pending_pivots ?? []).filter((p) => p !== null).join(","),
   ].join("|");
 }

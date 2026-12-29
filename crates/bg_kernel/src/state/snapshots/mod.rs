@@ -509,6 +509,12 @@ pub struct BuildingSnapshot {
     /// `true` once the first free courtyard specialization pick has been made.
     #[serde(default)]
     pub spec_chosen: bool,
+    /// Berlin *Mietspiegel*-inspired location quality tier (*Lage*).
+    #[serde(default)]
+    pub lage: crate::ids::LocationTier,
+    /// Spatial amenity bitmask (`bit 0=Spree, 1=CityPark, 2=Park, 3=U-Bahn, 4=Smog, 5=Späti, 6=Club`).
+    #[serde(default)]
+    pub lage_flags: u16,
 }
 
 const fn default_occ_pct() -> u8 {

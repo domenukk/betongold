@@ -1,3 +1,4 @@
+import { lagePerksList, renderLageBadgeHtml } from "./empire_ui.js";
 import {
   escapeHtml,
   formatBuildingAddress,
@@ -80,7 +81,7 @@ export function renderDilemmaModalHtml(
       <div class="dilemma-hero">
         ${renderPortraitHtml(dilemma.advisor, locale, "md")}
         <div class="dilemma-hero-text">
-          <div class="dilemma-kicker">${escapeHtml(adv.name)}${locationAddress.length > 0 ? ` · ${escapeHtml(locationAddress)}` : ""}</div>
+          <div class="dilemma-kicker">${escapeHtml(adv.name)}${locationAddress.length > 0 ? ` · ${escapeHtml(locationAddress)}` : ""} · <span class="modal-cash-pill tabular">${svgCoin()}<strong>${escapeHtml(formatEur(cashEur, locale))}</strong></span></div>
           <h2 class="dilemma-title">${escapeHtml(title)}</h2>
           ${body.length > 0 ? `<p class="dilemma-body">${escapeHtml(body)}</p>` : ""}
         </div>
@@ -218,7 +219,7 @@ export function renderCourtModalV2Html(
         <div class="court-hero">
           ${renderPortraitHtml("streng", locale, "md")}
           <div class="court-hero-text">
-            <div class="court-kicker">${escapeHtml(c.court.title)} · ${escapeHtml(sat.ui.round1)}</div>
+            <div class="court-kicker">${escapeHtml(c.court.title)} · ${escapeHtml(sat.ui.round1)} · <span class="modal-cash-pill tabular">${svgCoin()}<strong>${escapeHtml(formatEur(cashEur, locale))}</strong></span></div>
             <h2 class="modal-title">${svgGavel(true)} ${escapeHtml(address)}</h2>
             <p class="court-stakes">${escapeHtml(sat.ui.courtStakes)}</p>
             ${quirkTagHtml}
@@ -426,11 +427,47 @@ export function renderAuctionModalHtml(
       <div class="modal-header auction-header">
         <div class="modal-title-line">
           <span class="auction-kicker">${svgGavel(true)} ${escapeHtml(kicker)}</span>
+          <span class="modal-cash-pill tabular" title="${escapeHtml(de ? "Dein Bargeld" : "Your cash")}">${svgCoin()}<strong>${escapeHtml(formatEur(cashEur, locale))}</strong></span>
         </div>
         <button type="button" class="btn-close-ico" data-action="close-modal" aria-label="${escapeHtml(c.close)}" title="${escapeHtml(c.close)}">${svgClose()}</button>
       </div>
       <div class="modal-body auction-body">
-        <h2 class="auction-addr">${escapeHtml(addr)}</h2>
+        <div class="auction-addr-row">
+          <h2 class="auction-addr">${escapeHtml(addr)}</h2>
+          <button type="button" class="btn-secondary auction-map-btn" data-action="focus-auction" data-x="${auction.x}" data-z="${auction.z}" title="${escapeHtml(de ? "Haus auf der Karte zeigen" : "Show house on the 3D map")}">${escapeHtml(de ? "Auf Karte" : "Show on Map")}</button>
+        </div>
+        ${(() => {
+          const kindInfo = c.buildings[auction.building_kind ?? "altbau"] ?? c.buildings.altbau;
+          const units = auction.units ?? 8;
+          const unitsTxt = de ? `${units} Whg.` : `${units} flats`;
+          const mktVal = auction.market_value_eur ?? 0;
+          const estRent = auction.est_monthly_rent_eur ?? 0;
+          const maxSqm = Math.round(auction.willingness_eur_sqm ?? 16);
+          const perks = lagePerksList(auction.lage_flags ?? 0, locale);
+          const dealPct = mktVal > 0 ? Math.round(((mktVal - nextBid) / mktVal) * 100) : 0;
+          const dealBadge =
+            mktVal > 0
+              ? dealPct > 3
+                ? `<span class="auction-deal is-good tabular">−${dealPct}%</span>`
+                : dealPct < -3
+                  ? `<span class="auction-deal is-danger tabular">+${Math.abs(dealPct)}%</span>`
+                  : ""
+              : "";
+          return `
+            <div class="auction-dossier">
+              <div class="auction-dossier-top">
+                <strong>${escapeHtml(kindInfo.name)} · ${escapeHtml(unitsTxt)}</strong>
+                ${auction.luxury === true ? `<span class="chip-num is-gold">${escapeHtml(c.inspector.renovated)}</span>` : ""}
+                ${renderLageBadgeHtml(auction.lage, auction.lage_flags, locale)}
+              </div>
+              ${perks.length > 0 ? `<div class="auction-perks">${perks.map((p) => `<span class="lage-perk-tag">${escapeHtml(p)}</span>`).join("")}</div>` : ""}
+              <div class="auction-val-strip tabular">
+                <div><span>${escapeHtml(de ? "Marktwert" : "Market Value")}</span><strong>${escapeHtml(mktVal > 0 ? formatCompactEur(mktVal, locale) : "—")} ${dealBadge}</strong></div>
+                <div><span>${escapeHtml(de ? "Miete (ca.)" : "Est. Rent")}</span><strong class="meta-good">${escapeHtml(estRent > 0 ? `${formatCompactEur(estRent, locale)}/m` : "—")}</strong></div>
+                <div><span>${escapeHtml(de ? "Max. Miete" : "Max Rent")}</span><strong>€${maxSqm}/m²</strong></div>
+              </div>
+            </div>`;
+        })()}
         <div class="auction-duel">
           <div class="auction-side${!auction.player_leading ? " is-leading" : ""}">
             ${renderPortraitHtml("quadratmeter", locale, "sm")}

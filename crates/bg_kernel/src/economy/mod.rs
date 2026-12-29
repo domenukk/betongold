@@ -5,6 +5,7 @@ mod v5;
 
 use serde::{Deserialize, Serialize};
 
+pub(crate) use self::v5::compute_building_lage;
 pub use self::v5::{
     BASE_CITY_GRID_CAPACITY, OccupancyStepOutcome, apply_power_capacity_overload,
     compute_power_stats, step_occupancy_and_condition,

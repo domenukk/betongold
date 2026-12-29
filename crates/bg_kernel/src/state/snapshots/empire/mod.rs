@@ -93,7 +93,7 @@ pub struct RunStatsSnapshot {
 }
 
 /// Live *Zwangsversteigerung* auction payload inside [`super::HudSnapshot`].
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AuctionSnapshot {
     /// Target `Altbau` building ID.
     pub building_id: u32,
@@ -117,4 +117,32 @@ pub struct AuctionSnapshot {
     pub rounds_left: u8,
     /// Remaining in-game months before auto-close.
     pub months_left: u8,
+    /// Building archetype being auctioned (e.g. `Altbau` / `Plattenbau`).
+    #[serde(default = "default_altbau")]
+    pub building_kind: crate::ids::BuildingKind,
+    /// `true` if the auctioned building is already luxury-renovated.
+    #[serde(default)]
+    pub luxury: bool,
+    /// Residential apartment count inside the auctioned building.
+    #[serde(default)]
+    pub units: u16,
+    /// Normal neutral market buyout price in EUR for comparison against the current bid.
+    #[serde(default)]
+    pub market_value_eur: i64,
+    /// Estimated monthly gross rent at `Greedy` tier if acquired by the player.
+    #[serde(default)]
+    pub est_monthly_rent_eur: i64,
+    /// Live local rent willingness (`EUR/m²`).
+    #[serde(default)]
+    pub willingness_eur_sqm: f32,
+    /// Berlin *Lage* location quality tier.
+    #[serde(default)]
+    pub lage: crate::ids::LocationTier,
+    /// Spatial amenity bitmask (`bit 0=Spree, 1=CityPark, 2=Park, 3=U-Bahn, 4=Smog, 5=Späti, 6=Club`).
+    #[serde(default)]
+    pub lage_flags: u16,
+}
+
+const fn default_altbau() -> crate::ids::BuildingKind {
+    crate::ids::BuildingKind::Altbau
 }

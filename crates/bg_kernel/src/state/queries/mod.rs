@@ -433,6 +433,64 @@ impl SimState {
             condition_pct: b.condition_pct,
             willingness_eur_sqm: b.willingness_eur_sqm,
             spec_chosen: b.spec_chosen,
+            lage: crate::economy::compute_building_lage(&self.grid, b).0,
+            lage_flags: crate::economy::compute_building_lage(&self.grid, b).1,
+        })
+    }
+
+    fn build_auction_snapshot(&self) -> Option<AuctionSnapshot> {
+        let a = self.active_auction.as_ref()?;
+        let ctx = self.economy_context();
+        let (kind, luxury, units, market_val, est_rent, willingness, lage, lage_flags) =
+            self.grid.building(a.building_id).map_or_else(
+                || {
+                    (
+                        BuildingKind::Altbau,
+                        false,
+                        8_u16,
+                        self.neutral_buy_price(BuildingKind::Altbau, false),
+                        0_i64,
+                        16.0_f32,
+                        crate::ids::LocationTier::Medium,
+                        0_u16,
+                    )
+                },
+                |b| {
+                    let (tier, flags) = crate::economy::compute_building_lage(&self.grid, b);
+                    let spec = building_spec(b.kind);
+                    let est = preview_monthly_rent_eur(&self.grid, b, RentTier::Greedy, ctx);
+                    (
+                        b.kind,
+                        b.luxury,
+                        u16::try_from(spec.base_units).unwrap_or(0),
+                        self.neutral_buy_price(b.kind, b.luxury),
+                        est,
+                        b.willingness_eur_sqm,
+                        tier,
+                        flags,
+                    )
+                },
+            );
+        Some(AuctionSnapshot {
+            building_id: a.building_id.0,
+            building_label: a.building_label.clone(),
+            kiez: a.kiez,
+            x: a.x,
+            z: a.z,
+            current_bid_eur: a.current_bid_eur,
+            next_bid_eur: a.next_bid_eur(),
+            min_increment_eur: a.min_increment_eur,
+            player_leading: a.player_leading,
+            rounds_left: a.rounds_left,
+            months_left: a.months_left,
+            building_kind: kind,
+            luxury,
+            units,
+            market_value_eur: market_val,
+            est_monthly_rent_eur: est_rent,
+            willingness_eur_sqm: willingness,
+            lage,
+            lage_flags,
         })
     }
 
@@ -579,19 +637,7 @@ impl SimState {
         snap.power_capacity = self.power_capacity;
         snap.referendum_countdown_months = self.referendum_countdown_months;
         snap.avg_occupancy_pct = self.economy.avg_occupancy_pct;
-        snap.active_auction = self.active_auction.as_ref().map(|a| AuctionSnapshot {
-            building_id: a.building_id.0,
-            building_label: a.building_label.clone(),
-            kiez: a.kiez,
-            x: a.x,
-            z: a.z,
-            current_bid_eur: a.current_bid_eur,
-            next_bid_eur: a.next_bid_eur(),
-            min_increment_eur: a.min_increment_eur,
-            player_leading: a.player_leading,
-            rounds_left: a.rounds_left,
-            months_left: a.months_left,
-        });
+        snap.active_auction = self.build_auction_snapshot();
         snap.achievements_mask = self.achievements.unlocked_mask;
         snap.reserve = super::snapshots::LandmarkReserveSnapshot {
             annexed: self.reserve_annexed,

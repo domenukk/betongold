@@ -309,6 +309,8 @@ export interface LandmarkReserveSnapshot {
   readonly sandbox?: boolean;
 }
 
+export type LocationTier = "simple" | "medium" | "good" | "prime";
+
 export interface AuctionSnapshot {
   readonly id: number;
   readonly building_id: number;
@@ -322,6 +324,14 @@ export interface AuctionSnapshot {
   readonly player_leading: boolean;
   readonly rounds_left: number;
   readonly months_left: number;
+  readonly building_kind?: BuildingKind;
+  readonly luxury?: boolean;
+  readonly units?: number;
+  readonly market_value_eur?: number;
+  readonly est_monthly_rent_eur?: number;
+  readonly willingness_eur_sqm?: number;
+  readonly lage?: LocationTier;
+  readonly lage_flags?: number;
 }
 
 export interface FactionSnapshot {
@@ -393,6 +403,8 @@ export interface BuildingSnapshot {
   readonly condition_pct: number;
   readonly willingness_eur_sqm: number;
   readonly spec_chosen: boolean;
+  readonly lage?: LocationTier;
+  readonly lage_flags?: number;
 }
 
 export interface HoverPreviewSnapshot {

@@ -566,6 +566,19 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       ctx.openModal("pivot");
       break;
     }
+    case "open-auction": {
+      ctx.openModal("auction");
+      break;
+    }
+    case "focus-auction": {
+      const tx = Number(btn.dataset["x"]);
+      const tz = Number(btn.dataset["z"]);
+      ctx.openModal(null);
+      if (Number.isFinite(tx) && Number.isFinite(tz)) {
+        ctx.onFocusWorld((tx + 0.5) * TILE_SIZE_M, (tz + 0.5) * TILE_SIZE_M);
+      }
+      break;
+    }
     case "select-pivot": {
       const p = btn.dataset["pivot"];
       if (

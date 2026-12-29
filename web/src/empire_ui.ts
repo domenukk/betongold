@@ -22,6 +22,7 @@ import {
   type BoardroomPivotId,
   type HudSnapshot,
   type Locale,
+  type LocationTier,
   type RunMutator,
   type ScenarioId,
 } from "./types.js";
@@ -365,6 +366,51 @@ export function renderTopBarPivotChipHtml(snap: HudSnapshot, locale: Locale): st
   const lbl = de ? "Strategie!" : "Pivot!";
   const tip = de ? "Jahres-Geschäftsmodell wählen" : "Pick your annual Boardroom Pivot";
   return `<span class="top-sep" aria-hidden="true"></span><button type="button" class="metric-pill top-pivot-btn" data-action="open-pivot" title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}"><span class="metric-ico">${svgCrown()}</span><strong>${escapeHtml(lbl)}</strong></button>`;
+}
+
+export function renderTopBarAuctionChipHtml(snap: HudSnapshot, locale: Locale): string {
+  if (snap.active_auction === null) return "";
+  const de = locale === "de";
+  const lbl = de ? "Auktion!" : "Auction!";
+  const tip = de ? "Zwangsversteigerung öffnen" : "Reopen foreclosure auction";
+  return `<span class="top-sep" aria-hidden="true"></span><button type="button" class="metric-pill top-pivot-btn" data-action="open-auction" title="${escapeHtml(tip)}" aria-label="${escapeHtml(tip)}"><span class="metric-ico">${svgGavel(true)}</span><strong>${escapeHtml(lbl)}</strong></button>`;
+}
+
+export function lagePerksList(flags: number, locale: Locale): readonly string[] {
+  const de = locale === "de";
+  const perks: string[] = [];
+  if ((flags & (1 << 0)) !== 0) perks.push(de ? "Spree-Ufer" : "Riverfront");
+  if ((flags & ((1 << 1) | (1 << 2))) !== 0) perks.push("Park");
+  if ((flags & (1 << 3)) !== 0) perks.push("U-Bahn");
+  if ((flags & (1 << 5)) !== 0) perks.push("Späti");
+  if ((flags & (1 << 6)) !== 0) perks.push("Club");
+  if ((flags & (1 << 4)) !== 0) perks.push(de ? "⚠ Heizwerk-Smog" : "⚠ Smog");
+  return perks;
+}
+
+export function renderLageBadgeHtml(
+  lage: LocationTier | undefined,
+  flags: number | undefined,
+  locale: Locale,
+): string {
+  const tier: LocationTier = lage ?? "medium";
+  const de = locale === "de";
+  const label =
+    tier === "prime"
+      ? de ? "Top-Lage" : "Top Location"
+      : tier === "good"
+        ? de ? "Gute Lage" : "Good Location"
+        : tier === "simple"
+          ? de ? "Einfache Lage" : "Basic Location"
+          : de ? "Mittlere Lage" : "Mid Location";
+  const perks = lagePerksList(flags ?? 0, locale);
+  const tip =
+    perks.length > 0
+      ? `${label} · ${perks.join(" · ")}`
+      : de
+        ? `${label} (Mietspiegel-Wohnlage)`
+        : `${label} (Berlin neighborhood tier)`;
+  return `<span class="lage-pill is-${tier}" title="${escapeHtml(tip)}">${escapeHtml(label)}</span>`;
 }
 
 export function renderActivePivotsStripHtml(

@@ -96,7 +96,7 @@ pub(super) fn compute_spatial_masks(grid: &CityGrid) -> [u16; TILE_COUNT] {
 
 /// Returns the bitwise OR of spatial flags covering `bldg`'s footprint.
 #[must_use]
-pub(super) fn footprint_mask(masks: &[u16; TILE_COUNT], bldg: &Building) -> u16 {
+pub(crate) fn footprint_mask(masks: &[u16; TILE_COUNT], bldg: &Building) -> u16 {
     let mut acc = 0_u16;
     for dz in 0..bldg.h {
         for dx in 0..bldg.w {
@@ -108,6 +108,18 @@ pub(super) fn footprint_mask(masks: &[u16; TILE_COUNT], bldg: &Building) -> u16 
         }
     }
     acc
+}
+
+/// Computes the live Berlin *Lage* (`LocationTier`) and spatial amenity bitmask for `bldg`.
+#[must_use]
+pub(crate) fn compute_building_lage(
+    grid: &CityGrid,
+    bldg: &Building,
+) -> (crate::ids::LocationTier, u16) {
+    let masks = compute_spatial_masks(grid);
+    let flags = footprint_mask(&masks, bldg);
+    let tier = crate::ids::LocationTier::classify(bldg.willingness_eur_sqm, flags);
+    (tier, flags)
 }
 
 fn set_radial_flag(masks: &mut [u16; TILE_COUNT], cx: u8, cz: u8, radius: i32, flag: u16) {

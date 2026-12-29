@@ -1,3 +1,4 @@
+import { lagePerksList, renderLageBadgeHtml } from "./empire_ui.js";
 import {
   escapeHtml,
   formatCompactEur,
@@ -582,8 +583,23 @@ export function renderInspectorHtml(
         </div>
         <div class="insp-kiez-row">
           <span class="insp-kiez-pill">${escapeHtml(kiezText)}</span>
+          ${renderLageBadgeHtml(b.lage, b.lage_flags, locale)}
           ${heritagePill}
         </div>
+        ${(() => {
+          const perks = lagePerksList(b.lage_flags ?? 0, locale);
+          const perkRow =
+            perks.length > 0
+              ? `<div class="auction-perks">${perks.map((p) => `<span class="lage-perk-tag">${escapeHtml(p)}</span>`).join("")}</div>`
+              : "";
+          const estRent = b.rent_preview_greedy > 0 ? b.rent_preview_greedy : b.rent_preview_fair;
+          const maxSqm = Math.round(b.willingness_eur_sqm);
+          const metaRow =
+            isResidentialKind(b.kind) && (estRent > 0 || maxSqm > 0)
+              ? `<div class="neutral-lage-meta tabular"><span>${escapeHtml(locale === "de" ? "Miete (ca.)" : "Est. Rent")}: <strong class="meta-good">${escapeHtml(formatCompactEur(estRent, locale))}/m</strong></span><span>${escapeHtml(maxSqm > 0 ? `Max €${maxSqm}/m²` : "")}</span></div>`
+              : "";
+          return `${perkRow}${metaRow}`;
+        })()}
         ${
           stage >= 2
             ? `<button type="button" class="btn-buy insp-btn-lg${canAfford ? " is-pulse-sage" : ""}" data-action="buy-neutral" data-id="${b.id}" ${canAfford ? "" : "disabled"}>

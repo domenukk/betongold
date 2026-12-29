@@ -655,3 +655,50 @@ pub enum RunMode {
     /// Stage-6 creative sandbox playground.
     Sandbox,
 }
+
+/// Berlin *Mietspiegel*-inspired location quality tier (*Lage*) derived from willingness-to-pay
+/// and nearby spatial amenities (Spree waterfront, parks, U-Bahn, Späti, smog).
+#[derive(
+    Debug, Clone, Copy, Default, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize,
+)]
+#[serde(rename_all = "snake_case")]
+pub enum LocationTier {
+    /// *Einfache Lage* — industrial smog or low-demand outskirts.
+    Simple,
+    /// *Mittlere Lage* — everyday Berlin residential neighborhood.
+    #[default]
+    Medium,
+    /// *Gute Lage* — desirable park, Späti, or transit-linked block.
+    Good,
+    /// *Top-Lage* — elite Spree waterfront, park, U-Bahn, or high-hype hotspot.
+    Prime,
+}
+
+impl LocationTier {
+    /// Classifies a parcel's live Berlin *Lage* from its rent willingness (`EUR/m²`) and spatial
+    /// amenity bitmask (`FLAG_RIVER`, `FLAG_NAT_PARK`, `FLAG_CITY_PARK`, `FLAG_UBAHN`, `FLAG_SMOG`).
+    #[must_use]
+    pub fn classify(willingness_eur_sqm: f32, lage_flags: u16) -> Self {
+        let has_river = (lage_flags & (1 << 0)) != 0;
+        let has_park = (lage_flags & ((1 << 1) | (1 << 2))) != 0;
+        let has_ubahn = (lage_flags & (1 << 3)) != 0;
+        let has_smog = (lage_flags & (1 << 4)) != 0;
+        let has_spaeti = (lage_flags & (1 << 5)) != 0;
+        let perk_count = u8::from(has_river) + u8::from(has_park) + u8::from(has_ubahn);
+
+        if !has_smog
+            && (willingness_eur_sqm >= 27.5 || (willingness_eur_sqm >= 22.0 && perk_count >= 2))
+        {
+            Self::Prime
+        } else if !has_smog
+            && (willingness_eur_sqm >= 19.0
+                || (willingness_eur_sqm >= 16.0 && (perk_count >= 1 || has_spaeti)))
+        {
+            Self::Good
+        } else if willingness_eur_sqm < 13.5 || (has_smog && willingness_eur_sqm < 17.5) {
+            Self::Simple
+        } else {
+            Self::Medium
+        }
+    }
+}
