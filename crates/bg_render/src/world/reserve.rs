@@ -1,10 +1,7 @@
-//! Map-specific 3D protected landmark reserves (`TerrainKind::Reserve`, `x = 3..=16, z = 16..=19`):
-//! - `KreuzKiez`: *Tempelhofer Feld* historic concrete airfield runway with piano-key threshold
-//!   stripes, perimeter cycle track, picnic benches, and boundary linden trees.
-//! - `MitteSpitze`: *Großer Tiergarten-Süd* wooded diplomatic park with cross-axial gravel
-//!   promenades, central circular fountain plaza, benches, and cast-iron bollards.
-//! - `OstPlatte`: *Altes Gleisdreieck & Spreepark-Brache* overgrown railyard meadow with twin
-//!   abandoned steel rail lines, timber sleepers, brick buffer platforms, and tree clusters.
+//! 3D protected *Tempelhofer Feld* landmark reserve (`TerrainKind::Reserve`, `x = 3..=16, z = 16..=19`):
+//! historic concrete airfield runway with piano-key threshold stripes, closed-runway X crosses,
+//! cantilevered limestone hangar + ATC radar dome, Berlin Airlift DC-3 memorial, Columbiadamm
+//! kiosk, windsock, Allmende-Kontor raised garden beds, picnic blankets, and linden trees.
 
 use bevy::{light::NotShadowCaster, prelude::*};
 use bg_forge::{AssetMeshId, MaterialSlot};
@@ -191,17 +188,8 @@ pub fn spawn_landmark_reserve(
         return;
     }
 
-    match scenario {
-        ScenarioId::KreuzKiez => {
-            build_tempelhofer_feld(&mut b, commands, palette, catalog, turf_top);
-        }
-        ScenarioId::MitteSpitze => {
-            build_tiergarten_sued(&mut b, commands, palette, catalog, turf_top);
-        }
-        ScenarioId::OstPlatte => {
-            build_gleisdreieck_brache(&mut b, commands, palette, catalog, turf_top);
-        }
-    }
+    let ScenarioId::KreuzKiez = scenario;
+    build_tempelhofer_feld(&mut b, commands, palette, catalog, turf_top);
 
     flush_reserve_batches(commands, meshes, palette, b);
 }
@@ -860,95 +848,6 @@ fn spawn_reserve_lamps(
                 spawn_forge_mesh_children(parent, lamp, palette, SpawnMeshStyle::default());
             });
     }
-}
-
-fn build_tiergarten_sued(
-    b: &mut ReserveBatches,
-    commands: &mut Commands<'_, '_>,
-    palette: &BerlinMaterialPalette,
-    catalog: &ForgeMeshCatalog,
-    y: f32,
-) {
-    // Grand non-overlapping cross-axial cream gravel promenades + central fountain circle at (40, 72).
-    let gy = y + 0.022;
-    b.gravel.push_top_quad(12.6, 36.2, 71.1, 72.9, gy, 3.0);
-    b.gravel.push_top_quad(43.8, 67.4, 71.1, 72.9, gy, 3.0);
-    b.gravel.push_top_quad(38.4, 41.6, 64.6, 68.8, gy, 3.0);
-    b.gravel.push_top_quad(38.4, 41.6, 75.2, 79.4, gy, 3.0);
-    b.gravel.push_top_quad(36.2, 43.8, 68.8, 75.2, gy, 3.0);
-    if let Some(fountain) = catalog.get(AssetMeshId::ParkFountain) {
-        commands
-            .spawn((
-                TerrainScopedEntity,
-                Transform::from_xyz(40.0, gy + 0.01, 72.0),
-                Visibility::default(),
-            ))
-            .with_children(|parent| {
-                spawn_forge_mesh_children(parent, fountain, palette, SpawnMeshStyle::default());
-                spawn_contact_ao_quad(parent, palette, 3.2, 3.2, 0.02);
-            });
-    }
-    for bx in [20.0_f32, 30.0, 50.0, 60.0] {
-        append_bench(b, bx, 70.6, y);
-        append_bench(b, bx, 73.4, y);
-    }
-    let mut trees = Vec::with_capacity(20);
-    for gx in [15.5_f32, 21.5, 27.5, 33.5, 46.5, 52.5, 58.5, 64.5] {
-        trees.push((gx, 67.2, 0.96));
-        trees.push((gx + 1.1, 76.8, 0.92));
-    }
-    spawn_reserve_trees(commands, palette, catalog, &trees, y);
-}
-
-fn build_gleisdreieck_brache(
-    b: &mut ReserveBatches,
-    commands: &mut Commands<'_, '_>,
-    palette: &BerlinMaterialPalette,
-    catalog: &ForgeMeshCatalog,
-    y: f32,
-) {
-    // Twin abandoned railway gravel beds with timber sleepers, steel rails, and brick platforms.
-    for track_z in [68.4_f32, 74.6] {
-        b.gravel
-            .push_top_quad(13.2, 66.8, track_z - 0.95, track_z + 0.95, y + 0.010, 3.5);
-        let mut sx = 14.0_f32;
-        while sx < 66.0 {
-            b.wood.push_box_no_bottom(BoxSpec {
-                min: Vec3::new(sx, y + 0.010, track_z - 0.62),
-                max: Vec3::new(sx + 0.22, y + 0.036, track_z + 0.62),
-                uv_scale: 1.0,
-            });
-            sx += 0.95;
-        }
-        for ro in [-0.38_f32, 0.38] {
-            b.rail.push_box_no_bottom(BoxSpec {
-                min: Vec3::new(13.6, y + 0.036, track_z + ro - 0.035),
-                max: Vec3::new(66.4, y + 0.072, track_z + ro + 0.035),
-                uv_scale: 1.0,
-            });
-        }
-    }
-    for px in [24.0_f32, 50.0] {
-        b.brick.push_box_no_bottom(BoxSpec {
-            min: Vec3::new(px, y, 70.3),
-            max: Vec3::new(px + 6.5, y + 0.32, 72.7),
-            uv_scale: 2.0,
-        });
-    }
-    spawn_reserve_trees(
-        commands,
-        palette,
-        catalog,
-        &[
-            (16.0, 71.5, 0.88),
-            (19.5, 77.5, 0.94),
-            (34.5, 71.4, 0.92),
-            (41.0, 66.2, 0.84),
-            (45.0, 77.4, 0.90),
-            (61.5, 71.6, 0.95),
-        ],
-        y,
-    );
 }
 
 fn append_bench(b: &mut ReserveBatches, cx: f32, cz: f32, y: f32) {

@@ -917,14 +917,10 @@ impl SimState {
         Ok(())
     }
 
-    /// Computes the one-time EUR fee to rezone and annex the 56-tile southern landmark reserve.
+    /// Computes the one-time EUR fee to rezone and annex the 56-tile southern Tempelhofer Feld reserve.
     #[must_use]
     pub const fn reserve_annex_cost_eur(&self) -> i64 {
-        let base = match self.scenario {
-            crate::ids::ScenarioId::KreuzKiez => 18_000,
-            crate::ids::ScenarioId::MitteSpitze => 22_000,
-            crate::ids::ScenarioId::OstPlatte => 14_000,
-        };
+        let base = 18_000_i64;
         if matches!(self.archetype, crate::ids::Archetype::SubsidyBaron) {
             scale_bps(base, 7_500)
         } else {

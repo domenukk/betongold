@@ -110,7 +110,6 @@ export interface MenuRenderState {
 
 export interface TitleStudioState {
   readonly persona: PlayerPersona;
-  readonly personaEditorOpen: boolean;
   readonly saveSlots: readonly (SaveSlotMeta | null)[];
   readonly activeSlot: 1 | 2 | 3 | null;
   readonly titleSavesOpen: boolean;
@@ -908,32 +907,18 @@ interface ReserveCopy {
   readonly bodyDe: string;
 }
 
-const RESERVE_COPY: Readonly<Record<ScenarioId, ReserveCopy>> = {
-  kreuz_kiez: {
-    titleEn: "Rezone Tempelhofer Feld",
-    titleDe: "Tempelhofer Feld umwidmen",
-    bodyEn: "Pave runway into 56 unroaded lots.",
-    bodyDe: "Landebahn in 56 Bauplätze umwidmen.",
-  },
-  mitte_spitze: {
-    titleEn: "Rezone Großer Tiergarten-Süd",
-    titleDe: "Großer Tiergarten-Süd umwidmen",
-    bodyEn: "Carve 56 embassy lots from park.",
-    bodyDe: "56 Botschafts-Parzellen freigeben.",
-  },
-  ost_platte: {
-    titleEn: "Rezone Altes Gleisdreieck",
-    titleDe: "Altes Gleisdreieck umwidmen",
-    bodyEn: "Clear railyard into 56 blank lots.",
-    bodyDe: "Güterbahnhof in 56 Parzellen teilen.",
-  },
+const RESERVE_COPY: ReserveCopy = {
+  titleEn: "Rezone Tempelhofer Feld",
+  titleDe: "Tempelhofer Feld umwidmen",
+  bodyEn: "Pave runway into 56 unroaded lots.",
+  bodyDe: "Landebahn in 56 Bauplätze umwidmen.",
 };
 
 function renderLandmarkReserveRowHtml(snap: HudSnapshot, locale: Locale): string {
   const res = snap.reserve;
   if (res === undefined) return "";
   const de = locale === "de";
-  const copy = RESERVE_COPY[snap.scenario] ?? RESERVE_COPY.kreuz_kiez;
+  const copy = RESERVE_COPY;
   const senatePct = snap.factions.find((f) => f.id === "senate")?.approval_pct ?? 0;
   const needsSenate = senatePct + 0.01 < res.min_senate_pct;
   const disabled = res.annexed || needsSenate || snap.cash_eur < res.cost_eur;

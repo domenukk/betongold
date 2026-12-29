@@ -889,7 +889,7 @@ mod tests {
                 archetype: Archetype::RentShark,
                 seed: 99,
                 sandbox: false,
-                scenario: ScenarioId::MitteSpitze,
+                scenario: ScenarioId::KreuzKiez,
                 mutator: bg_kernel::RunMutator::None,
             },
             SimCommand::AuctionBid,

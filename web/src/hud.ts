@@ -42,7 +42,7 @@ import { escapeHtml, formatBuildingAddress, getCopy } from "./i18n.js";
 import { collectUiSummary, WorldOverlayLayer } from "./hud_overlays.js";
 import { ICONS } from "./icons.js";
 import { MinimapController } from "./minimap.js";
-import { applyPersonaNameToDom, cyclePersonaTrait, getPresetPersona, personaForArchetype, personaRenderKey, rollRandomPersona } from "./personas.js";
+import { personaForArchetype, personaRenderKey } from "./personas.js";
 import { applyFontSizeToDom, loadFontSizePref, pickLoadingTip, replaceHtmlPreservingScroll, saveFontSizePref, type FontSizePref } from "./ui_prefs.js";
 import {
   GRID_SIZE,
@@ -148,7 +148,7 @@ export class HudController {
   private selectedArchetype: Archetype = "rent_shark"; private selectedDifficulty: Difficulty = "standard";
   private selectedScenario: ScenarioId = "kreuz_kiez"; private selectedMutator: RunMutator = "none"; private dailySeed = false; private selectedSandbox = false;
   private titleOptionsOpen = false; private titleSavesOpen = false; private menuNewGameOpen = false;
-  private persona: PlayerPersona; private personaEditorOpen = false; private personaRollSeq = 1;
+  private persona: PlayerPersona;
   private activeSlot: 1 | 2 | 3 | null;
   private activeModal: ModalId | null = null; private senateTab: SenateTabId = "grants";
   private inspectorTab: "rent" | "upgrades" = "rent"; private lastInspectedId: number | null = null;
@@ -835,7 +835,7 @@ export class HudController {
   private computeTitleKey(): string {
     const metaKey = this.autosaveMeta !== null ? `${this.autosaveMeta.houses}:${this.autosaveMeta.cashEur}:${this.autosaveMeta.persona?.name ?? ""}` : "";
     const slotsKey = this.saveSlots.map((m) => (m !== null ? `${m.houses}:${m.cashEur}:${m.persona?.name ?? ""}` : "")).join(",");
-    return `${this.locale}|${this.fontSize}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${this.titleOptionsOpen ? 1 : 0}|${this.titleSavesOpen ? 1 : 0}|${this.personaEditorOpen ? 1 : 0}|${this.activeSlot ?? 0}|${personaRenderKey(this.persona)}|${this.hasSave ? 1 : 0}|${metaKey}|${slotsKey}|${this.onboarding.getUnlockedCount()}`;
+    return `${this.locale}|${this.fontSize}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${this.titleOptionsOpen ? 1 : 0}|${this.titleSavesOpen ? 1 : 0}|${this.activeSlot ?? 0}|${personaRenderKey(this.persona)}|${this.hasSave ? 1 : 0}|${metaKey}|${slotsKey}|${this.onboarding.getUnlockedCount()}`;
   }
 
   private renderTitle(): void {
@@ -848,7 +848,7 @@ export class HudController {
     const titleHtml = renderTitleHtml(
       this.locale, this.selectedArchetype, this.selectedDifficulty, this.selectedScenario,
       this.selectedSandbox, this.titleOptionsOpen, this.hasSave, this.autosaveMeta, this.onboarding.getUnlockedCount(),
-      { persona: this.persona, personaEditorOpen: this.personaEditorOpen, saveSlots: this.saveSlots, activeSlot: this.activeSlot, titleSavesOpen: this.titleSavesOpen, selectedMutator: this.selectedMutator, dailySeed: this.dailySeed, fontSize: this.fontSize },
+      { persona: this.persona, saveSlots: this.saveSlots, activeSlot: this.activeSlot, titleSavesOpen: this.titleSavesOpen, selectedMutator: this.selectedMutator, dailySeed: this.dailySeed, fontSize: this.fontSize },
     );
     replaceHtmlPreservingScroll(this.titleEl, titleHtml, true, [".title-panel"]);
   }
@@ -1109,11 +1109,6 @@ export class HudController {
       onCloseLegend: () => this.onboarding.closeLegend(),
       isLegendOpen: () => this.onboarding.isLegendOpen(),
       onAction: (btn) => this.handleAction(btn),
-      onPersonaNameInput: (val) => {
-        this.persona = applyPersonaNameToDom(this.titleEl, val, this.persona);
-        this.lastTitleKey = this.computeTitleKey();
-        this.cb.onPersonaChanged(this.persona);
-      },
       onVolumeInput: (ch, val) => {
         this.volumes = { ...this.volumes, [ch]: val };
         this.cb.onVolumeChange(ch, val);
@@ -1173,10 +1168,6 @@ export class HudController {
       getSandbox: () => this.selectedSandbox,
       toggleTitleOptions: () => { this.titleOptionsOpen = !this.titleOptionsOpen; this.lastTitleKey = ""; this.renderTitle(); },
       toggleTitleSaves: () => { this.titleSavesOpen = !this.titleSavesOpen; this.lastTitleKey = ""; this.renderTitle(); },
-      togglePersonaEditor: () => { this.personaEditorOpen = !this.personaEditorOpen; this.lastTitleKey = ""; this.renderTitle(); },
-      selectPersonaPreset: (id) => { this.persona = { ...getPresetPersona(id).persona }; this.cb.onPersonaChanged(this.persona); this.lastTitleKey = ""; this.renderTitle(); },
-      cyclePersonaTrait: (t) => { this.persona = cyclePersonaTrait(this.persona, t); this.cb.onPersonaChanged(this.persona); this.lastTitleKey = ""; this.renderTitle(); },
-      rollPersona: () => { this.personaRollSeq += 1; this.persona = rollRandomPersona(Date.now() ^ (this.personaRollSeq * 997)); this.cb.onPersonaChanged(this.persona); this.lastTitleKey = ""; this.renderTitle(); },
       toggleMenuNewGame: () => { this.menuNewGameOpen = !this.menuNewGameOpen; this.lastModalKey = ""; this.renderModal(); },
       focusGoal: () => this.focusGoal(),
       openModal: (m) => this.openModal(m),

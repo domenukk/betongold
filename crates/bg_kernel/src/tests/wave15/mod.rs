@@ -928,10 +928,10 @@ fn wave23_mutators_bankruptcy_teeth_and_borough_expansion() {
     emp.recompute_derived();
     let old_target = emp.victory_targets().0;
     emp.apply_command(SimCommand::ExpandToBorough {
-        scenario: crate::ScenarioId::MitteSpitze,
+        scenario: crate::ScenarioId::KreuzKiez,
     })
     .unwrap();
-    assert_eq!(emp.scenario, crate::ScenarioId::MitteSpitze);
+    assert_eq!(emp.scenario, crate::ScenarioId::KreuzKiez);
     assert_eq!(emp.phase, GamePhase::Playing);
     assert_eq!(emp.planner.empire_tier, 1);
     assert_ne!(
@@ -1092,29 +1092,11 @@ fn wave26_tenant_switch_turnover_and_distinct_district_layouts() {
     );
     assert!(state.politics.transient_unrest > unrest_before);
 
-    // 2. Each of the 3 Berlin districts has a distinct road/park/landmark layout.
-    let kreuz =
+    // 2. Unified Berlin starter layout includes both Altbau/Plattenbau neighborhoods and Tempelhofer Feld.
+    let berlin =
         SimState::new_game_with_scenario(Archetype::RentShark, 2027, crate::ScenarioId::KreuzKiez);
-    let mitte = SimState::new_game_with_scenario(
-        Archetype::RentShark,
-        2027,
-        crate::ScenarioId::MitteSpitze,
-    );
-    let ost =
-        SimState::new_game_with_scenario(Archetype::RentShark, 2027, crate::ScenarioId::OstPlatte);
-    let kreuz_roads = kreuz.grid.count_kind(crate::BuildingKind::Road);
-    let mitte_roads = mitte.grid.count_kind(crate::BuildingKind::Road);
-    let ost_roads = ost.grid.count_kind(crate::BuildingKind::Road);
-    assert_ne!(
-        kreuz_roads, mitte_roads,
-        "MitteSpitze must have distinct boulevard layout"
-    );
-    assert_ne!(
-        kreuz_roads, ost_roads,
-        "OstPlatte must have distinct supergrid layout"
-    );
-    assert!(mitte.grid.count_kind(crate::BuildingKind::CityPark) >= 4);
-    assert!(ost.grid.count_kind(crate::BuildingKind::KlangwerkClub) >= 1);
+    assert!(berlin.grid.count_kind(crate::BuildingKind::Road) >= 20);
+    assert!(berlin.grid.count_kind(crate::BuildingKind::Altbau) >= 10);
 }
 
 #[test]

@@ -508,54 +508,43 @@ impl MarketPhase {
     }
 }
 
-/// Replayable Berlin district scenario preset (`docs/CONTRACTS_V5.md`).
+/// Unified Berlin map scenario identifier (retains legacy save aliases for `mitte_spitze` and `ost_platte`).
 #[derive(
     Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Default, Serialize, Deserialize,
 )]
 #[serde(rename_all = "snake_case")]
 pub enum ScenarioId {
-    /// Classic Spree bend, balanced (`€550k / €30/m²`).
+    /// Unified Berlin diorama (Spree, Rotes Rathaus, Altbau/Plattenbau neighborhoods, Tempelhofer Feld).
     #[default]
+    #[serde(alias = "mitte_spitze", alias = "ost_platte")]
     KreuzKiez,
-    /// Affluent north-bank, strict Denkmalschutz (`+30%` renovate, `+15` hype, `€820k / €38/m²`).
-    MitteSpitze,
-    /// Dense cheap *Plattenbau* blocks (`-12` hype, `0.75x` buyouts, `+25%` unrest, `€500k / €26/m²`).
-    OstPlatte,
 }
 
 impl ScenarioId {
-    /// Canonical list of all three playable scenarios.
-    pub const ALL: [Self; 3] = [Self::KreuzKiez, Self::MitteSpitze, Self::OstPlatte];
+    /// Canonical list of playable scenarios.
+    pub const ALL: [Self; 1] = [Self::KreuzKiez];
 
     /// Canonical `snake_case` slug.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
-        match self {
-            Self::KreuzKiez => "kreuz_kiez",
-            Self::MitteSpitze => "mitte_spitze",
-            Self::OstPlatte => "ost_platte",
-        }
+        let Self::KreuzKiez = self;
+        "kreuz_kiez"
     }
 
-    /// Parses a `snake_case` slug into a [`ScenarioId`].
+    /// Parses a `snake_case` slug (including legacy district slugs) into [`ScenarioId::KreuzKiez`].
     #[must_use]
     pub fn from_slug(slug: &str) -> Option<Self> {
         match slug {
-            "kreuz_kiez" => Some(Self::KreuzKiez),
-            "mitte_spitze" => Some(Self::MitteSpitze),
-            "ost_platte" => Some(Self::OstPlatte),
+            "kreuz_kiez" | "mitte_spitze" | "ost_platte" => Some(Self::KreuzKiez),
             _ => None,
         }
     }
 
-    /// Bitmask bit (`1 << idx`) used to track conquered Berlin boroughs across multi-district runs.
+    /// Bitmask bit (`1 << 0`) used to track Berlin completion.
     #[must_use]
     pub const fn mask_bit(self) -> u8 {
-        match self {
-            Self::KreuzKiez => 1 << 0,
-            Self::MitteSpitze => 1 << 1,
-            Self::OstPlatte => 1 << 2,
-        }
+        let Self::KreuzKiez = self;
+        1 << 0
     }
 }
 

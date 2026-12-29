@@ -422,20 +422,17 @@ fn wave11_all_three_scenarios_boot_and_stay_positive() {
         assert_eq!(restored.scenario, scenario);
         assert_eq!(restored.checksum_hex(), state.checksum_hex());
     }
+    // Legacy multi-scenario slugs deserialize cleanly to unified Berlin (KreuzKiez).
     assert_eq!(
-        scenario_config(ScenarioId::MitteSpitze).victory_target_eur,
-        820_000
+        ScenarioId::from_slug("mitte_spitze"),
+        Some(ScenarioId::KreuzKiez)
     );
     assert_eq!(
-        scenario_config(ScenarioId::OstPlatte).victory_target_eur,
-        500_000
+        ScenarioId::from_slug("ost_platte"),
+        Some(ScenarioId::KreuzKiez)
     );
-    let mitte =
-        SimState::new_game_with_scenario(Archetype::SubsidyBaron, 1, ScenarioId::MitteSpitze);
-    let starter_m = mitte.grid.building_at(6, 6).unwrap();
-    assert_eq!(mitte.renovate_cost(starter_m), 10_400);
-    let ost = SimState::new_game_with_scenario(Archetype::SubsidyBaron, 1, ScenarioId::OstPlatte);
-    assert_eq!(ost.neutral_buy_price(BuildingKind::Altbau, false), 11_500);
+    let decoded: ScenarioId = serde_json::from_str("\"mitte_spitze\"").unwrap();
+    assert_eq!(decoded, ScenarioId::KreuzKiez);
 }
 
 #[test]
