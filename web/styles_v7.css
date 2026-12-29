@@ -330,10 +330,21 @@ html[data-font-size="lg"] .modal-sheet {
   border-radius: 50%;
   background: var(--crimson);
 }
+.title-opt-row:has(.opt-explain-line) {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.title-opt-row:has(.opt-explain-line) .seg-inline {
+  max-width: 100%;
+}
+.title-opt-row:has(.opt-explain-line) .seg-inline-btn {
+  white-space: nowrap;
+}
 .opt-explain-line {
-  margin: 3px 0 0;
+  margin: 0;
   font-size: 11px;
-  line-height: 1.32;
+  line-height: 1.35;
   color: var(--ink-muted);
 }
 

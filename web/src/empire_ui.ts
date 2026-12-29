@@ -125,7 +125,7 @@ export function renderMutatorAndSeedHtml(
       <p class="opt-explain-line">${escapeHtml(activeHint)}</p>
     </div>
     <div class="title-opt-row">
-      <span class="title-section-label">${escapeHtml(de ? "Kiez-Seed" : "City Layout")}</span>
+      <span class="title-section-label">${escapeHtml(de ? "Karte" : "Map Seed")}</span>
       <div class="seg-inline" role="group">
         <button type="button" class="seg-inline-btn${!dailySeed ? " is-active" : ""}" data-action="set-daily-seed" data-daily="false" aria-pressed="${!dailySeed}">${escapeHtml(de ? "Zufall" : "Random")}</button>
         <button type="button" class="seg-inline-btn${dailySeed ? " is-active" : ""}" data-action="set-daily-seed" data-daily="true" title="${escapeHtml(seedTip)}" aria-pressed="${dailySeed}">${svgSparkle()}<span>${escapeHtml(de ? `Tages-Berlin · ${dailyBadge}` : `Daily · ${dailyBadge}`)}</span></button>

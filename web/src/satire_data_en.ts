@@ -130,7 +130,7 @@ export const SATIRE_EN: SatireBundle = {
   difficulties: {
     relaxed: { label: "Relaxed", hint: "Softer unrest, extra cash" },
     standard: { label: "Standard", hint: "Classic Berlin balance" },
-    berlin_hell: { label: "Berlin Hell", hint: "Fierce protests, tight cash" },
+    berlin_hell: { label: "Berlin", hint: "Fierce protests, tight cash" },
   },
   tags: {
     greedy: "Greedy",

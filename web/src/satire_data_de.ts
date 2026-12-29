@@ -29,7 +29,7 @@ export const SATIRE_DE: SatireBundle = {
   difficulties: {
     relaxed: { label: "Entspannt", hint: "Weniger Unruhe, mehr Geld" },
     standard: { label: "Standard", hint: "Klassische Berliner Balance" },
-    berlin_hell: { label: "Berlin-Hölle", hint: "Wilde Demos, knappes Geld" },
+    berlin_hell: { label: "Berlin", hint: "Wilde Demos, knappes Geld" },
   },
   tags: {
     greedy: "Gierig",
