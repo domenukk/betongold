@@ -98,6 +98,7 @@ impl SimState {
                 b.owner as u8,
                 u8::from(b.vacation_rental),
                 u8::from(b.heat_throttled),
+                u8::from(b.cash_front),
                 u8::from(b.has_oma_erna),
                 b.tenant_group as u8,
                 b.courtyard_spec as u8,

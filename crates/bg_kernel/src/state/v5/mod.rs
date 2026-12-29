@@ -296,9 +296,9 @@ impl SimState {
             return;
         }
         if left > 1 {
-            if month_num >= 28 && !self.sandbox {
-                // Prolonged Act III ballot canvassing past Month 28 builds expropriation momentum.
-                self.politics.referendum_pct = (self.politics.referendum_pct + 4.5).min(100.0);
+            if month_num >= 27 && !self.sandbox {
+                // Prolonged Act III ballot canvassing past Month 27 builds expropriation momentum.
+                self.politics.referendum_pct = (self.politics.referendum_pct + 5.2).min(100.0);
             }
             self.referendum_countdown_months = Some(left - 1);
             return;

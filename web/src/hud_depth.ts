@@ -966,6 +966,7 @@ export function computeInspectorKey(
     b.can_demolish ? 1 : 0,
     b.vacation_rental ? 1 : 0,
     b.heat_throttled ? 1 : 0,
+    b.cash_front === true ? 1 : 0,
     b.applicants,
     b.kiez,
     b.has_oma_erna ? 1 : 0,

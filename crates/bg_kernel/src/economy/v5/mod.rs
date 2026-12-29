@@ -110,6 +110,67 @@ pub(crate) fn footprint_mask(masks: &[u16; TILE_COUNT], bldg: &Building) -> u16 
     acc
 }
 
+/// Monthly EUR funneled into the Zürich offshore vault per active *Geldwäsche* cash-only shop.
+#[must_use]
+pub(crate) const fn cash_front_launder_eur(kind: BuildingKind) -> i64 {
+    match kind {
+        BuildingKind::Spaeti => 550,
+        BuildingKind::MatchaBistro => 750,
+        BuildingKind::KlangwerkClub => 1_100,
+        _ => 0,
+    }
+}
+
+/// Computes live monthly commercial lease income (*Gewerbemiete*) for player-owned Berlin shops
+/// (`Spaeti`, `MatchaBistro`, `KlangwerkClub`), scaling with local hype, transit/park foot traffic,
+/// market phase, `spaeti_steuer`, and the Stage 5+ *Nur Barzahlung* (`cash_front`) laundering mode.
+#[must_use]
+pub(super) fn commercial_venue_income_eur(
+    bldg: &Building,
+    footprint_hype: f32,
+    mask: u16,
+    ctx: EconomyContext,
+) -> i64 {
+    if bldg.owner != BuildingOwner::Player
+        || !bldg.kind.is_creative_venue()
+        || bldg.condition != BuildingCondition::Normal
+    {
+        return 0;
+    }
+    let base: f32 = match bldg.kind {
+        BuildingKind::Spaeti => 190.0,
+        BuildingKind::MatchaBistro => 360.0,
+        BuildingKind::KlangwerkClub => 680.0,
+        _ => 0.0,
+    };
+    let hype_mult = footprint_hype.mul_add(0.006, 0.85).clamp(0.75, 1.55);
+    let foot_traffic = if (mask & (FLAG_UBAHN | FLAG_CITY_PARK | FLAG_NAT_PARK)) != 0 {
+        1.14
+    } else {
+        1.0
+    };
+    let service = match (bldg.powered, bldg.connected) {
+        (true, true) => 1.0,
+        (true, false) | (false, true) => 0.65,
+        (false, false) => 0.35,
+    };
+    let market_mult = match ctx.market_phase {
+        MarketPhase::Recession => 0.80,
+        MarketPhase::Bubble => 1.12,
+        MarketPhase::Boom | MarketPhase::RateHike => 1.0,
+    };
+    let cash_front_mult = if bldg.cash_front { 1.75 } else { 1.0 };
+    let mut income = crate::numeric::f32_to_i64_round(
+        base * hype_mult * foot_traffic * service * market_mult * cash_front_mult,
+    );
+    if ctx.decrees.spaeti_steuer
+        && matches!(bldg.kind, BuildingKind::Spaeti | BuildingKind::MatchaBistro)
+    {
+        income = income.saturating_add(500);
+    }
+    income.max(0)
+}
+
 /// Computes the live Berlin *Lage* (`LocationTier`) and spatial amenity bitmask for `bldg`.
 #[must_use]
 pub(crate) fn compute_building_lage(

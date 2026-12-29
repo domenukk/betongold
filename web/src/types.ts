@@ -284,7 +284,8 @@ export type SimCommand =
   | { readonly cmd: "claim_city_charter" }
   | { readonly cmd: "expand_to_borough"; readonly scenario: ScenarioId }
   | { readonly cmd: "select_boardroom_pivot"; readonly pivot: BoardroomPivotId }
-  | { readonly cmd: "sandbox_action"; readonly action: SandboxActionKind };
+  | { readonly cmd: "sandbox_action"; readonly action: SandboxActionKind }
+  | { readonly cmd: "toggle_cash_front"; readonly id: number };
 
 export type SandboxActionKind =
   | "add_cash"
@@ -332,6 +333,7 @@ export interface AuctionSnapshot {
   readonly willingness_eur_sqm?: number;
   readonly lage?: LocationTier;
   readonly lage_flags?: number;
+  readonly cash_front?: boolean;
 }
 
 export interface FactionSnapshot {
@@ -405,6 +407,7 @@ export interface BuildingSnapshot {
   readonly spec_chosen: boolean;
   readonly lage?: LocationTier;
   readonly lage_flags?: number;
+  readonly cash_front?: boolean;
 }
 
 export interface HoverPreviewSnapshot {

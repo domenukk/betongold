@@ -359,4 +359,105 @@ impl SimState {
         self.bump_revision();
         Ok(())
     }
+
+    /// Toggles *Nur Barzahlung* (cash-only money-laundering front) on a player shop (`Stage 5+`).
+    pub(super) fn cmd_toggle_cash_front(
+        &mut self,
+        id: crate::ids::BuildingId,
+    ) -> Result<(), SimError> {
+        self.require_playable()?;
+        if self.unlock_stage < 5 {
+            return Err(SimError::InvalidCommand("cash_front_requires_stage_5"));
+        }
+        let (now_on, pos) = {
+            let bldg = self
+                .grid
+                .building_mut(id)
+                .ok_or(SimError::BuildingNotFound(id.0))?;
+            if bldg.owner != crate::ids::BuildingOwner::Player {
+                return Err(SimError::InvalidOwner);
+            }
+            if !bldg.kind.is_creative_venue() {
+                return Err(SimError::InvalidCommand("requires_commercial_venue"));
+            }
+            bldg.cash_front = !bldg.cash_front;
+            (
+                bldg.cash_front,
+                tile_center_world(bldg.x, bldg.z, bldg.w, bldg.h),
+            )
+        };
+        self.push_audio(if now_on {
+            AudioCue::OffshoreSkim
+        } else {
+            AudioCue::UiClick
+        });
+        if now_on {
+            self.emit_popup(pos.x, 5.4, pos.z, "NUR BARZAHLUNG!", "hype");
+            self.push_toast("cash_front_on", 0, ToastSeverity::Info);
+        } else {
+            self.push_toast("cash_front_off", 0, ToastSeverity::Info);
+        }
+        self.recompute_derived();
+        self.bump_revision();
+        Ok(())
+    }
+
+    /// Processes monthly Swiss offshore laundering and *Steuerfahndung* tax-raid risk across
+    /// active *Nur Barzahlung* commercial venues (`Stage 5+`).
+    pub(super) fn step_cash_front_laundering(&mut self) {
+        if self.unlock_stage < 5 || !matches!(self.phase, GamePhase::Playing | GamePhase::Endless) {
+            return;
+        }
+        let mut total_laundered = 0_i64;
+        let mut active_shops: Vec<(f32, f32)> = Vec::new();
+        for bldg in &self.grid.buildings {
+            if bldg.owner == crate::ids::BuildingOwner::Player
+                && bldg.kind.is_creative_venue()
+                && bldg.cash_front
+                && bldg.condition == crate::ids::BuildingCondition::Normal
+            {
+                total_laundered = total_laundered
+                    .saturating_add(crate::economy::cash_front_launder_eur(bldg.kind));
+                let pos = tile_center_world(bldg.x, bldg.z, bldg.w, bldg.h);
+                active_shops.push((pos.x, pos.z));
+            }
+        }
+        if active_shops.is_empty() {
+            return;
+        }
+        let cap = crate::ids::OFFSHORE_TARGET_EUR.saturating_mul(2);
+        self.offshore_eur = self.offshore_eur.saturating_add(total_laundered).min(cap);
+        let scandal_add = crate::numeric::usize_to_f32(active_shops.len()) * 1.4;
+        self.politics.scandal_pct = (self.politics.scandal_pct + scandal_add).clamp(0.0, 100.0);
+        if let Some(&(px, pz)) = active_shops.first() {
+            self.emit_popup(
+                px,
+                5.2,
+                pz,
+                &format!("+€{total_laundered} ZÜRICH"),
+                "income",
+            );
+        }
+        if self.politics.scandal_pct >= 32.0 {
+            let mut raid_rng =
+                crate::core::Xoshiro256PlusPlus::from_seed(crate::core::derive_sub_seed(
+                    self.seed,
+                    "bg_launder",
+                    u64::from(self.elapsed_months),
+                ));
+            for &(px, pz) in &active_shops {
+                if raid_rng.chance(0.06) {
+                    let fine = 12_000_i64;
+                    self.cash_eur = self.cash_eur.saturating_sub(fine);
+                    self.politics.scandal_pct = (self.politics.scandal_pct + 6.0).clamp(0.0, 100.0);
+                    self.raids_suffered = self.raids_suffered.saturating_add(1);
+                    self.emit_popup(px, 5.8, pz, "STEUERFAHNDUNG!", "alert");
+                    self.push_audio(AudioCue::RaidSiren);
+                    self.emit_banter(AdvisorId::Faxmann, "banter_cash_front_raid", -fine, "");
+                    self.push_toast("cash_front_raid", -fine, ToastSeverity::Warning);
+                    break;
+                }
+            }
+        }
+    }
 }

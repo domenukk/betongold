@@ -660,3 +660,58 @@ fn wave34_auction_dossier_and_lage_location_tiers() {
     );
     assert!(auc.willingness_eur_sqm > 0.0);
 }
+
+#[test]
+fn wave35_commercial_shop_income_and_cash_front_laundering() {
+    use crate::{BuildingKind, BuildingOwner, TileCoord};
+
+    let mut state = SimState::new_sandbox(Archetype::HipsterFlipper, 2027);
+    let lot = (0..20_u8)
+        .flat_map(|z| (0..20_u8).map(move |x| TileCoord::new(x, z)))
+        .find(|&c| state.grid.check_placement(BuildingKind::Spaeti, c).valid)
+        .unwrap();
+    let spaeti_id = state
+        .grid
+        .try_place_internal(BuildingKind::Spaeti, lot, 0, 0)
+        .unwrap();
+    state.grid.building_mut(spaeti_id).unwrap().owner = BuildingOwner::Player;
+    state.recompute_derived();
+
+    let base_income = state.grid.building(spaeti_id).unwrap().monthly_rent_eur;
+    assert!(
+        base_income > 0,
+        "player Spaeti must earn commercial lease income (got {base_income})"
+    );
+
+    // Toggle Nur Barzahlung (Geldwaesche) on the Spaeti -> +75% income & monthly offshore laundering.
+    state
+        .apply_command(SimCommand::ToggleCashFront { id: spaeti_id.0 })
+        .unwrap();
+    let front_income = state.grid.building(spaeti_id).unwrap().monthly_rent_eur;
+    assert!(
+        front_income > base_income + 100,
+        "cash_front must significantly boost shop income: base={base_income}, front={front_income}"
+    );
+    let offshore_before = state.offshore_eur;
+    let scandal_before = state.politics.scandal_pct;
+    state.step_fast_month();
+    assert!(
+        state.offshore_eur >= offshore_before + 550,
+        "cash_front Spaeti must launder +550 EUR/mo into Zurich vault"
+    );
+    assert!(state.politics.scandal_pct > scandal_before);
+
+    // Residential buildings must reject ToggleCashFront.
+    let res_id = state
+        .grid
+        .buildings
+        .iter()
+        .find(|b| b.owner == BuildingOwner::Player && b.kind.is_residential())
+        .unwrap()
+        .id;
+    assert!(
+        state
+            .apply_command(SimCommand::ToggleCashFront { id: res_id.0 })
+            .is_err()
+    );
+}

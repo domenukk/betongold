@@ -116,6 +116,9 @@ pub struct Building {
     /// Whether heating is throttled (`-50%` upkeep, `+unrest`, `+2.5x` burst risk).
     #[serde(default)]
     pub heat_throttled: bool,
+    /// Whether this commercial shop operates as a *Nur Barzahlung* (cash-only laundering front).
+    #[serde(default)]
+    pub cash_front: bool,
     /// Desperate viewing-queue applicant count (`12..=480`).
     #[serde(default)]
     pub applicants: u16,
@@ -677,6 +680,7 @@ impl CityGrid {
             owner: default_owner,
             vacation_rental: false,
             heat_throttled: false,
+            cash_front: false,
             applicants: 0,
             listing_seed,
             has_oma_erna: false,

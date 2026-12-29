@@ -264,6 +264,7 @@ export const SATIRE_EN: SatireBundle = {
     city_charter: "Stadtentwicklungs-Charta passed! Municipal parks are yours to rezone — shape Berlin!",
     borough_expanded: "Welcome to your next Berlin borough! Fresh streets, fresh tenants, familiar war chest.",
     boardroom_pivot: "New annual business model ratified! Investors are applauding furiously.",
+    cash_front_raid: "Steuerfahndung raided your 'cash-only' Späti register! €12,000 fine.",
     lobby_senate: "A tasteful party donation just unstuck your fax folder!",
     lobby_investors: "Champagne pitch landed! Investors love our ‘scarcity narrative.’",
     lobby_creatives: "Secret loft rave packed! Everybody forgot who raised their rent.",
@@ -336,6 +337,9 @@ export const SATIRE_EN: SatireBundle = {
     subsidy_audit_hit: "Grant audit clawback!",
     borough_expanded: "Expanded to next Berlin borough!",
     boardroom_pivot_locked: "Boardroom strategy locked!",
+    cash_front_on: "Cash-only front active — funneling to Zürich!",
+    cash_front_off: "Card reader plugged back in.",
+    cash_front_raid: "Tax raid on cash-only shop! €12,000 fine.",
   },
   extraHeadlines: {
     victory_offshore: {

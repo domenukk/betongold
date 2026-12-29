@@ -163,6 +163,7 @@ export const SATIRE_DE: SatireBundle = {
     city_charter: "Stadtentwicklungs-Charta erlassen! Jetzt gehörst du zur Berliner Stadtplanung!",
     borough_expanded: "Willkommen im nächsten Berliner Bezirk! Neue Straßen, neue Mieter, volle Kriegskasse.",
     boardroom_pivot: "Neues Jahres-Geschäftsmodell beschlossen! Die Investoren klatschen Beifall.",
+    cash_front_raid: "Steuerfahndung prüfte deine ‚Nur-Barzahlung‘-Kasse! 12.000 € Strafe.",
     lobby_senate: "Eine dezente Parteispende schob Ihren Fax-Ordner ganz nach oben!",
     lobby_investors: "Champagner-Pitch sitzt! Investoren lieben unser ‚Knappheits-Narrativ‘.",
     lobby_creatives: "Geheimer Loft-Rave voll! Niemand merkt, wer die Miete hob.",
@@ -235,6 +236,9 @@ export const SATIRE_DE: SatireBundle = {
     subsidy_audit_hit: "Rechnungshof-Abzug!",
     borough_expanded: "Nächsten Berliner Bezirk übernommen!",
     boardroom_pivot_locked: "Geschäftsmodell beschlossen!",
+    cash_front_on: "Nur Barzahlung aktiv — fließt nach Zürich!",
+    cash_front_off: "EC-Gerät wieder angesteckt.",
+    cash_front_raid: "Steuerfahndung im Laden! 12.000 € Strafe.",
   },
   extraHeadlines: {
     victory_offshore: {

@@ -274,6 +274,11 @@ pub enum SimCommand {
         /// Sandbox playground action to execute.
         action: crate::ids::SandboxActionKind,
     },
+    /// Toggles *Nur Barzahlung* (cash-only money-laundering front) on a player shop (`Stage 5+`).
+    ToggleCashFront {
+        /// Target shop building ID (`Spaeti`, `MatchaBistro`, `KlangwerkClub`).
+        id: u32,
+    },
 }
 
 /// Lightweight 3D diorama VFX event emitted by the kernel for `bg_render`.
@@ -515,6 +520,9 @@ pub struct BuildingSnapshot {
     /// Spatial amenity bitmask (`bit 0=Spree, 1=CityPark, 2=Park, 3=U-Bahn, 4=Smog, 5=Späti, 6=Club`).
     #[serde(default)]
     pub lage_flags: u16,
+    /// `true` when this player shop runs as a *Nur Barzahlung* cash-laundering front.
+    #[serde(default)]
+    pub cash_front: bool,
 }
 
 const fn default_occ_pct() -> u8 {

@@ -435,6 +435,7 @@ impl SimState {
             spec_chosen: b.spec_chosen,
             lage: crate::economy::compute_building_lage(&self.grid, b).0,
             lage_flags: crate::economy::compute_building_lage(&self.grid, b).1,
+            cash_front: b.cash_front,
         })
     }
 

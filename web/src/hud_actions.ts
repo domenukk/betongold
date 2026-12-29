@@ -500,6 +500,11 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       if (Number.isFinite(id)) ctx.onCommand({ cmd: "toggle_throttle_heat", id });
       break;
     }
+    case "toggle-cash-front": {
+      const id = Number(btn.dataset["id"]);
+      if (Number.isFinite(id)) ctx.onCommand({ cmd: "toggle_cash_front", id });
+      break;
+    }
     case "buyout-rival": {
       const id = Number(btn.dataset["id"]);
       if (Number.isFinite(id)) ctx.onCommand({ cmd: "buyout_rival", id });

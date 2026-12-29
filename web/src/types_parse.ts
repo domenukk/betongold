@@ -245,6 +245,7 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
       sel["lage"] = "medium";
     }
     if (!isFiniteNumber(sel["lage_flags"])) sel["lage_flags"] = 0;
+    if (typeof sel["cash_front"] !== "boolean") sel["cash_front"] = false;
   }
 
   if (Array.isArray(parsed["factions"])) {

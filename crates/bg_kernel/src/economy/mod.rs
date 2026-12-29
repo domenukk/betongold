@@ -5,15 +5,16 @@ mod v5;
 
 use serde::{Deserialize, Serialize};
 
-pub(crate) use self::v5::compute_building_lage;
 pub use self::v5::{
     BASE_CITY_GRID_CAPACITY, OccupancyStepOutcome, apply_power_capacity_overload,
     compute_power_stats, step_occupancy_and_condition,
 };
 use self::v5::{
-    FLAG_CITY_PARK, FLAG_CLUB_ADJ, FLAG_DISTRICT_HEAT, add_radial_flat, compute_spatial_masks,
-    compute_willingness_eur_sqm, footprint_mask,
+    FLAG_CITY_PARK, FLAG_CLUB_ADJ, FLAG_DISTRICT_HEAT, add_radial_flat,
+    commercial_venue_income_eur, compute_spatial_masks, compute_willingness_eur_sqm,
+    footprint_mask,
 };
+pub(crate) use self::v5::{cash_front_launder_eur, compute_building_lage};
 use crate::{
     grid::{Building, CityGrid},
     ids::{
@@ -610,11 +611,6 @@ fn evaluate_buildings(
         bldg.monthly_upkeep_eur = upkeep;
         if is_player_owned {
             acc.monthly_upkeep = acc.monthly_upkeep.saturating_add(upkeep);
-            if ctx.decrees.spaeti_steuer
-                && matches!(bldg.kind, BuildingKind::Spaeti | BuildingKind::MatchaBistro)
-            {
-                acc.monthly_income = acc.monthly_income.saturating_add(500);
-            }
             // ESG Greenwashing-Fonds pivot pays +€650/mo per CityPark & Garden courtyard superblock.
             if (ctx.pivots_mask & crate::ids::BoardroomPivotId::EsgGreenwashing.mask_bit()) != 0
                 && (bldg.kind == BuildingKind::CityPark
@@ -635,7 +631,11 @@ fn evaluate_buildings(
         }
 
         if !spec.residential {
-            bldg.monthly_rent_eur = 0;
+            let shop_income = commercial_venue_income_eur(bldg, footprint_hype, mask, ctx);
+            bldg.monthly_rent_eur = shop_income;
+            if is_player_owned && shop_income > 0 {
+                acc.monthly_income = acc.monthly_income.saturating_add(shop_income);
+            }
             bldg.effective_rent_eur_sqm = 0.0;
             bldg.willingness_eur_sqm = 0.0;
             bldg.local_unrest = footprint_aura_unrest;

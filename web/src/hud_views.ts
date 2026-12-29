@@ -802,10 +802,33 @@ export function renderInspectorHtml(
       </div>`
     : "";
 
+  const isCommercialShop =
+    b.kind === "spaeti" || b.kind === "matcha_bistro" || b.kind === "klangwerk_club";
+  const launderEur =
+    b.kind === "klangwerk_club" ? 1_100 : b.kind === "matcha_bistro" ? 750 : 550;
+  const cashFrontBtn =
+    isCommercialShop && stage >= 5
+      ? (() => {
+          const on = b.cash_front === true;
+          const lbl = de ? "Nur Barzahlung (Geldwäsche)" : "Cash-Only Front (Launder)";
+          const sub = de
+            ? `+75 % · +${formatCompactEur(launderEur, locale)}/m Zürich · +Skandal`
+            : `+75% · +${formatCompactEur(launderEur, locale)}/m Zürich · +Scandal`;
+          const tip = de
+            ? `Nur Barzahlung: +75 % Umsatz & ${launderEur} €/Mo direkt ins Zürich-Konto — +1,4 % Skandal/Mo & Steuerfahndung-Risiko!`
+            : `Cash-Only Front: +75% shop revenue & €${launderEur}/mo laundered straight to Zürich — +1.4% Scandal/mo & tax-raid risk!`;
+          return `<button type="button" class="btn-secondary insp-btn${on ? " is-active-gold" : ""}" data-action="toggle-cash-front" data-id="${b.id}" title="${escapeHtml(tip)}" aria-pressed="${on}">
+            ${svgCoin()}
+            <span>${escapeHtml(lbl)}</span>
+            <span class="insp-btn-tag tabular">${escapeHtml(sub)}</span>
+          </button>`;
+        })()
+      : "";
+
   const tabBody =
     tab === "upgrades"
       ? `${renderTenantGroupSelectorHtml(b, stage, locale)}${renderCourtyardSpecHtml(b, snap.cash_eur, locale)}${tacticChips}${sellBtn}`
-      : `${renderOccupancyConditionBarsHtml(b, stage, locale)}${upgradeBar}${rentBlock}${renovateBtn}${crisisBtn}${!hasUpgradeTab ? sellBtn : ""}${listingLine}`;
+      : `${renderOccupancyConditionBarsHtml(b, stage, locale)}${upgradeBar}${rentBlock}${renovateBtn}${cashFrontBtn}${crisisBtn}${!hasUpgradeTab ? sellBtn : ""}${listingLine}`;
 
   return `
     <div class="insp-card ui-interactive is-player-card">
@@ -823,7 +846,7 @@ export function renderInspectorHtml(
       ${warnings.length > 0 ? `<div class="insp-kiez-row">${warnings.join("")}</div>` : ""}
 
       <div class="insp-stats tabular${residential && stage >= 4 ? " cols-3" : ""}">
-        <div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(c.inspector.monthlyRent)}" aria-label="${escapeHtml(c.inspector.monthlyRent)}">${svgCoin()}<span>${escapeHtml(de ? "Miete" : "Rent")}</span></span><strong class="meta-good">${escapeHtml(formatSignedEur(b.monthly_rent_eur, locale))}</strong></div>
+        <div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(isCommercialShop ? (de ? "Gewerbemiete / Laden-Umsatz pro Monat" : "Monthly commercial lease & shop revenue") : c.inspector.monthlyRent)}" aria-label="${escapeHtml(c.inspector.monthlyRent)}">${svgCoin()}<span>${escapeHtml(isCommercialShop ? (de ? "Umsatz" : "Income") : de ? "Miete" : "Rent")}</span></span><strong class="meta-good">${escapeHtml(formatSignedEur(b.monthly_rent_eur, locale))}</strong></div>
         <div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(de ? "Vermieter-Anteil nach §2 BetrKV Nebenkosten-Umlage auf belegte Wohnungen" : "Landlord share after §2 BetrKV Nebenkosten pass-through to occupied flats")}" aria-label="${escapeHtml(c.inspector.monthlyUpkeep)}">${svgBank()}<span>${escapeHtml(de ? "Kosten" : "Upkeep")}</span></span><strong class="meta-muted">${escapeHtml(formatEur(b.monthly_upkeep_eur, locale))}</strong></div>
         ${residential && stage >= 4 ? `<div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(c.inspector.unrest)}" aria-label="${escapeHtml(c.inspector.unrest)}">${svgMegaphone(false)}<span>${escapeHtml(de ? "Unruhe" : "Unrest")}</span></span><strong class="${b.unrest >= 60 ? "meta-danger" : ""}">${Math.round(b.unrest)}%</strong></div>` : ""}
       </div>
