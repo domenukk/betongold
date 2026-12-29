@@ -10,9 +10,9 @@ pub use self::v2::{
     AdvisorId, BoardroomPivotId, BuildingOwner, COURTYARD_SPEC_SWITCH_COST_EUR, CourtAppealAction,
     CourtyardSpec, Difficulty, HEIZWERK_CAPACITY_UNITS, KiezId, KiezIdentity, MarketPhase,
     OFFSHORE_TARGET_EUR, OMA_ERNA_RENT_EUR_SQM, REFERENDUM_COOLDOWN_MONTHS,
-    REFERENDUM_COUNTDOWN_MONTHS, REFERENDUM_RALLY_BONUS_EUR, RunMutator, SABOTAGE_RIVAL_COST_EUR,
-    SAINT_VICTORY_MONTHS, ScenarioId, TenantGroup, UNDO_WINDOW_TICKS, VACANCY_FINE_EUR,
-    VACANCY_THRESHOLD_PCT, VACATION_RAID_FINE_EUR,
+    REFERENDUM_COUNTDOWN_MONTHS, REFERENDUM_RALLY_BONUS_EUR, RunMode, RunMutator,
+    SABOTAGE_RIVAL_COST_EUR, SAINT_VICTORY_MONTHS, SandboxActionKind, ScenarioId, TenantGroup,
+    UNDO_WINDOW_TICKS, VACANCY_FINE_EUR, VACANCY_THRESHOLD_PCT, VACATION_RAID_FINE_EUR,
 };
 
 use serde::{Deserialize, Serialize};
@@ -729,6 +729,8 @@ pub enum AudioCue {
     UndoPop,
     /// Tense `16 s` seamless loop blended in when referendum `>= 62%` or during a crisis.
     MusicTense,
+    /// Warm late-night Berlin Späti jazz-lounge `16 s` seamless loop for golden/night moods.
+    MusicNight,
 }
 
 /// Method for dispersing an active protest rally.

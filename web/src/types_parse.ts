@@ -180,6 +180,7 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
               : null,
           )
         : [null, null, null],
+      sandbox: r["mode"] === "sandbox" || r["sandbox"] === true,
     };
   } else {
     parsed["reserve"] = {
@@ -195,6 +196,7 @@ export function parseHudSnapshot(raw: string): HudSnapshot | null {
       empire_tier: 0,
       pivots_mask: 0,
       pending_pivots: [null, null, null],
+      sandbox: false,
     };
   }
 

@@ -486,3 +486,66 @@ fn wave28_sell_exploit_kiez_maezen_and_investor_rebate_cap() {
         "Investor lobbying must have a real net cash outlay even with huge interest"
     );
 }
+
+#[test]
+fn wave30_new_dilemmas_and_sandbox_playground_tools() {
+    use crate::{DILEMMA_COUNT, DILEMMAS, SandboxActionKind};
+
+    // 1. All 30 Berlin dilemmas exist with unique IDs.
+    assert_eq!(DILEMMA_COUNT, 30);
+    let mut ids: Vec<&str> = DILEMMAS.iter().map(|d| d.id).collect();
+    ids.sort_unstable();
+    ids.dedup();
+    assert_eq!(ids.len(), 30, "all 30 dilemma IDs must be unique");
+    assert!(ids.contains(&"ber_luggage_vault"));
+    assert!(ids.contains(&"balcony_vs_bass"));
+    assert!(ids.contains(&"ubahn_tunnel_crack"));
+
+    // 2. SandboxAction is strictly rejected in standard gameplay.
+    let mut std_run = SimState::new_game(Archetype::RentShark, 2027);
+    assert!(
+        std_run
+            .apply_command(SimCommand::SandboxAction {
+                action: SandboxActionKind::AddCash,
+            })
+            .is_err(),
+        "SandboxAction must be rejected outside sandbox mode"
+    );
+
+    // 3. SandboxAction works cleanly in sandbox mode (cash, calm, market cycle, masterplan, chaos).
+    let mut sb = SimState::new_sandbox(Archetype::RentShark, 2027);
+    let cash0 = sb.cash_eur;
+    sb.apply_command(SimCommand::SandboxAction {
+        action: SandboxActionKind::AddCash,
+    })
+    .unwrap();
+    assert_eq!(sb.cash_eur, cash0 + 100_000);
+
+    sb.politics.referendum_pct = 78.0;
+    sb.apply_command(SimCommand::SandboxAction {
+        action: SandboxActionKind::CalmCity,
+    })
+    .unwrap();
+    assert!(sb.politics.referendum_pct < 0.01);
+
+    let phase0 = sb.market_phase;
+    sb.apply_command(SimCommand::SandboxAction {
+        action: SandboxActionKind::CycleMarket,
+    })
+    .unwrap();
+    assert_ne!(sb.market_phase, phase0);
+
+    sb.apply_command(SimCommand::SandboxAction {
+        action: SandboxActionKind::UnlockMasterplan,
+    })
+    .unwrap();
+    assert!(sb.reserve_annexed);
+    assert!(sb.planner.east_bridge_built);
+    assert!(sb.planner.city_charter_active);
+
+    sb.apply_command(SimCommand::SandboxAction {
+        action: SandboxActionKind::TriggerChaos,
+    })
+    .unwrap();
+    assert!(sb.active_dilemma.is_some() || sb.active_disaster.is_some());
+}

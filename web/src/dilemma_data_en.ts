@@ -228,4 +228,58 @@ export const DILEMMAS_EN: Readonly<Record<string, DilemmaCopy>> = {
       { label: "Free birch stools", hint: "−Referendum · absurd" },
     ],
   },
+  ber_luggage_vault: {
+    title: "BER Lost-Luggage Vault",
+    body: "An airline offers €16k to stash 900 stray suitcases inside your Altbau cellar.",
+    choices: [
+      { label: "Lease cellar vault", hint: "+Cash · customs risk" },
+      { label: "Call BER Lost & Found", hint: "+Senate · clean" },
+      { label: "Courtyard auction", hint: "+Hype · +Unrest" },
+    ],
+  },
+  balcony_vs_bass: {
+    title: "Balcony vs. Bassline",
+    body: "New Tech tenants demand you sue the 25-year-old cellar club across the street.",
+    choices: [
+      { label: "Back noise lawsuit", hint: "+Investors · −Creatives" },
+      { label: "Sell €120 earplugs", hint: "+Cash · absurd" },
+      { label: "Soundproof & VIP", hint: "++Creatives · +Hype" },
+    ],
+  },
+  smart_heat_meter: {
+    title: "AI Radiator Miracle",
+    body: "A vendor pitches smart gauges showing 22°C while rooms stay a crisp 16°C.",
+    choices: [
+      { label: "Install everywhere", hint: "++Cash · fine risk" },
+      { label: "Hallways only", hint: "+Cash · mild spin" },
+      { label: "Keep analog gauges", hint: "+Tenants · −Vote" },
+    ],
+  },
+  kotti_crime_shoot: {
+    title: "Gritty Berlin Crime Shoot",
+    body: "A streaming crew wants to spray fake graffiti across your freshly painted facade.",
+    choices: [
+      { label: "Charge patina fee", hint: "+Cash · +Hype" },
+      { label: "Send to ImmoRex AG", hint: "Weakens rival · +PR" },
+      { label: "Keep walls clean", hint: "+Senate · +Investors" },
+    ],
+  },
+  rooftop_spargel_apiary: {
+    title: "Courtyard Spargel & Bees",
+    body: "Influencers pitch replacing trash bins with €19/kg urban asparagus and rooftop hives.",
+    choices: [
+      { label: "Claim bio-roof grant", hint: "+Cash · wasp risk" },
+      { label: "Keep normal bins", hint: "+Tenants · calm" },
+      { label: "Charge Bio-Hof fee", hint: "+Investors · +Unrest" },
+    ],
+  },
+  ubahn_tunnel_crack: {
+    title: "U-Bahn Tunnel Vibration",
+    body: "New subway tunneling opened a hairline crack down your rear courtyard wing.",
+    choices: [
+      { label: "Bill Senate €20k", hint: "++Cash · audit risk" },
+      { label: "Call it Art Alcove", hint: "+Cash · absurd" },
+      { label: "Brutalist pop-up", hint: "+Creatives · +Hype" },
+    ],
+  },
 };

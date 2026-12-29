@@ -687,7 +687,7 @@ fn wave2_roads_edge_to_edge_facing_yaw_and_visible_trams() {
 fn wave5_v2_dilemmas_and_kieze() {
     assert_eq!(SUBSIDY_COUNT, 8);
     assert_eq!(DECREE_COUNT, 10);
-    assert_eq!(DILEMMA_COUNT, 24);
+    assert_eq!(DILEMMA_COUNT, 30);
     let expected = [
         "roof_rave",
         "tech_unicorn",

@@ -66,11 +66,11 @@ pub use ids::{
     RATHAUS_ORIGIN_Z, REFERENDUM_COOLDOWN_MONTHS, REFERENDUM_COUNTDOWN_MONTHS,
     REFERENDUM_RALLY_BONUS_EUR, RIVERBED_Y_M, RentTier, RunMutator, SABOTAGE_RIVAL_COST_EUR,
     SAINT_VICTORY_MONTHS, SCHEMA_VERSION, SIDEWALK_CURB_M, SIM_DT, SIM_HZ, SQM_PER_UNIT,
-    STARTER_TILE_X, STARTER_TILE_Z, ScenarioId, SimError, TICKS_PER_MONTH, TILE_COUNT, TILE_SIZE_M,
-    TRAM_BRIDGE_X, TenantGroup, TerrainKind, TileCoord, ToastSeverity, ToolMode, UNDO_WINDOW_TICKS,
-    UPGRADE_DURATION_TICKS, VACANCY_FINE_EUR, VACANCY_THRESHOLD_PCT, VACATION_RAID_FINE_EUR,
-    VICTORY_TARGET_EUR, VICTORY_TARGET_RENT, WATER_Y_M, WORLD_SIZE_M, WorldPinKind, WorldPos2,
-    building_spec, tile_center_world, tile_index,
+    STARTER_TILE_X, STARTER_TILE_Z, SandboxActionKind, ScenarioId, SimError, TICKS_PER_MONTH,
+    TILE_COUNT, TILE_SIZE_M, TRAM_BRIDGE_X, TenantGroup, TerrainKind, TileCoord, ToastSeverity,
+    ToolMode, UNDO_WINDOW_TICKS, UPGRADE_DURATION_TICKS, VACANCY_FINE_EUR, VACANCY_THRESHOLD_PCT,
+    VACATION_RAID_FINE_EUR, VICTORY_TARGET_EUR, VICTORY_TARGET_RENT, WATER_Y_M, WORLD_SIZE_M,
+    WorldPinKind, WorldPos2, building_spec, tile_center_world, tile_index,
 };
 pub use kiez::{
     KiezModifiers, KiezMonthEffects, KiezState, identity_modifiers, kiez_for_building,

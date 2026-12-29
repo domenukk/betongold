@@ -38,7 +38,7 @@ export interface AudioSyncState {
 }
 
 function classifyBus(cue: AudioCue): BusName {
-  if (cue === "music_loop" || cue === "music_tense") return "music";
+  if (cue === "music_loop" || cue === "music_tense" || cue === "music_night") return "music";
   if (cue === "ambience_city" || cue === "ambience_rain") return "ambience";
   if (
     cue === "ui_click" ||
@@ -87,8 +87,10 @@ export class AudioController {
 
   private musicLayer: LoopingLayer | null = null;
   private musicTenseLayer: LoopingLayer | null = null;
+  private musicNightLayer: LoopingLayer | null = null;
   private musicOriginTime = 0;
   private desiredTense = false;
+  private desiredNight = false;
   private ambienceLayer: LoopingLayer | null = null;
   private desiredAmbience: "ambience_city" | "ambience_rain" = "ambience_city";
   private desiredMusicDuck = 1.0;
@@ -183,12 +185,17 @@ export class AudioController {
             : 1.0;
 
     const nextTense = state.tense === true && state.phase !== "title";
+    const nextNight =
+      !nextTense && (state.mood === "night" || state.mood === "golden" || state.mood === "rain");
     const ambienceChanged = nextAmbience !== this.desiredAmbience;
     const musicMixChanged =
-      Math.abs(nextDuck - this.desiredMusicDuck) > 0.01 || nextTense !== this.desiredTense;
+      Math.abs(nextDuck - this.desiredMusicDuck) > 0.01 ||
+      nextTense !== this.desiredTense ||
+      nextNight !== this.desiredNight;
     this.desiredAmbience = nextAmbience;
     this.desiredMusicDuck = nextDuck;
     this.desiredTense = nextTense;
+    this.desiredNight = nextNight;
 
     if (!this.unlocked || this.ctx === null || this.synth === null) {
       return;
@@ -206,6 +213,7 @@ export class AudioController {
     if (
       cue === "music_loop" ||
       cue === "music_tense" ||
+      cue === "music_night" ||
       cue === "ambience_city" ||
       cue === "ambience_rain"
     ) {
@@ -298,6 +306,14 @@ export class AudioController {
         console.warn("BETONGOLD: music_tense loop stop warning:", err);
       }
       this.musicTenseLayer = null;
+    }
+    if (this.musicNightLayer !== null) {
+      try {
+        this.musicNightLayer.source.stop();
+      } catch (err: unknown) {
+        console.warn("BETONGOLD: music_night loop stop warning:", err);
+      }
+      this.musicNightLayer = null;
     }
     if (this.ambienceLayer !== null) {
       try {
@@ -476,16 +492,12 @@ export class AudioController {
     if (this.ctx === null) return;
     if (this.musicLayer === null) {
       this.musicOriginTime = this.ctx.currentTime;
-      this.musicLayer = this.startLoop(
-        "music_loop",
-        "music",
-        this.desiredTense ? 0 : this.desiredMusicDuck,
-        0.8,
-      );
+      const playDay = !this.desiredTense && !this.desiredNight;
+      this.musicLayer = this.startLoop("music_loop", "music", playDay ? this.desiredMusicDuck : 0, 0.8);
     }
+    const elapsed = Math.max(0, this.ctx.currentTime - this.musicOriginTime);
+    const phaseOffset = elapsed % MUSIC_LOOP_SECS;
     if (this.desiredTense && this.musicTenseLayer === null) {
-      const elapsed = Math.max(0, this.ctx.currentTime - this.musicOriginTime);
-      const phaseOffset = elapsed % MUSIC_LOOP_SECS;
       this.musicTenseLayer = this.startLoop(
         "music_tense",
         "music",
@@ -493,9 +505,17 @@ export class AudioController {
         MUSIC_CROSSFADE_SECS,
         phaseOffset,
       );
-      if (this.musicTenseLayer !== null && this.musicLayer !== null) {
-        rampGain(this.musicLayer.gain.gain, this.ctx.currentTime, 0, MUSIC_CROSSFADE_SECS);
-      }
+      if (this.musicTenseLayer !== null) this.syncMusicMix(MUSIC_CROSSFADE_SECS);
+    }
+    if (this.desiredNight && this.musicNightLayer === null) {
+      this.musicNightLayer = this.startLoop(
+        "music_night",
+        "music",
+        this.desiredMusicDuck,
+        MUSIC_CROSSFADE_SECS,
+        phaseOffset,
+      );
+      if (this.musicNightLayer !== null) this.syncMusicMix(MUSIC_CROSSFADE_SECS);
     }
     if (this.ambienceLayer === null) {
       this.ambienceLayer = this.startLoop(this.desiredAmbience, "ambience", 1.0, 0.8);
@@ -505,13 +525,17 @@ export class AudioController {
   private syncMusicMix(fadeSecs: number): void {
     if (this.ctx === null) return;
     const now = this.ctx.currentTime;
-    const tenseAvailable = this.musicTenseLayer !== null;
-    const useTense = this.desiredTense && tenseAvailable;
+    const useTense = this.desiredTense && this.musicTenseLayer !== null;
+    const useNight = !useTense && this.desiredNight && this.musicNightLayer !== null;
+    const useDay = !useTense && !useNight;
     if (this.musicLayer !== null) {
-      rampGain(this.musicLayer.gain.gain, now, useTense ? 0 : this.desiredMusicDuck, fadeSecs);
+      rampGain(this.musicLayer.gain.gain, now, useDay ? this.desiredMusicDuck : 0, fadeSecs);
     }
     if (this.musicTenseLayer !== null) {
       rampGain(this.musicTenseLayer.gain.gain, now, useTense ? this.desiredMusicDuck : 0, fadeSecs);
+    }
+    if (this.musicNightLayer !== null) {
+      rampGain(this.musicNightLayer.gain.gain, now, useNight ? this.desiredMusicDuck : 0, fadeSecs);
     }
   }
 

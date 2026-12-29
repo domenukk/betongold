@@ -700,6 +700,20 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       }
       break;
     }
+    case "sandbox-tool": {
+      const a = btn.dataset["toolAction"];
+      if (
+        a === "add_cash" ||
+        a === "calm_city" ||
+        a === "cycle_market" ||
+        a === "unlock_masterplan" ||
+        a === "trigger_chaos"
+      ) {
+        ctx.onCommand({ cmd: "sandbox_action", action: a });
+        if (a === "trigger_chaos") ctx.openModal(null);
+      }
+      break;
+    }
     default:
       break;
   }

@@ -728,7 +728,7 @@ mod tests {
 
     #[test]
     fn all_30_audio_cues_match_between_kernel_and_audio() {
-        assert_eq!(bg_audio::SoundCue::ALL.len(), 30);
+        assert_eq!(bg_audio::SoundCue::ALL.len(), 31);
         assert_eq!(audio_sample_rate(), 48_000);
         for sound in bg_audio::SoundCue::ALL {
             let quoted = format!("\"{}\"", sound.as_str());
@@ -745,6 +745,7 @@ mod tests {
             "raid_siren",
             "undo_pop",
             "music_tense",
+            "music_night",
         ];
         for name in v2_cues {
             assert!(

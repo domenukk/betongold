@@ -183,6 +183,7 @@ export type AudioCue =
   | "ambience_rain"
   | "music_loop"
   | "music_tense"
+  | "music_night"
   | "dilemma_pop"
   | "advisor_chime"
   | "rival_taunt"
@@ -282,7 +283,15 @@ export type SimCommand =
   | { readonly cmd: "build_east_bridge" }
   | { readonly cmd: "claim_city_charter" }
   | { readonly cmd: "expand_to_borough"; readonly scenario: ScenarioId }
-  | { readonly cmd: "select_boardroom_pivot"; readonly pivot: BoardroomPivotId };
+  | { readonly cmd: "select_boardroom_pivot"; readonly pivot: BoardroomPivotId }
+  | { readonly cmd: "sandbox_action"; readonly action: SandboxActionKind };
+
+export type SandboxActionKind =
+  | "add_cash"
+  | "calm_city"
+  | "cycle_market"
+  | "unlock_masterplan"
+  | "trigger_chaos";
 
 export interface LandmarkReserveSnapshot {
   readonly annexed: boolean;
@@ -297,6 +306,7 @@ export interface LandmarkReserveSnapshot {
   readonly empire_tier?: number;
   readonly pivots_mask?: number;
   readonly pending_pivots?: readonly (BoardroomPivotId | null)[];
+  readonly sandbox?: boolean;
 }
 
 export interface AuctionSnapshot {

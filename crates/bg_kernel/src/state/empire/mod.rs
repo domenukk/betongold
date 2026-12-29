@@ -263,4 +263,92 @@ impl SimState {
         self.bump_revision();
         Ok(())
     }
+
+    /// Executes a creative playground action strictly when `self.sandbox == true`.
+    pub(super) fn cmd_sandbox_action(
+        &mut self,
+        action: crate::ids::SandboxActionKind,
+    ) -> Result<(), SimError> {
+        self.require_playable()?;
+        if !self.sandbox {
+            return Err(SimError::InvalidCommand("sandbox_only"));
+        }
+        let rathaus = tile_center_world(RATHAUS_ORIGIN_X, RATHAUS_ORIGIN_Z, 2, 2);
+        match action {
+            crate::ids::SandboxActionKind::AddCash => {
+                self.cash_eur = self.cash_eur.saturating_add(100_000);
+                self.emit_popup(rathaus.x, 7.2, rathaus.z, "+€100,000", "income");
+                self.push_audio(AudioCue::CoinPayout);
+            }
+            crate::ids::SandboxActionKind::CalmCity => {
+                self.politics.referendum_pct = 0.0;
+                self.politics.scandal_pct = 0.0;
+                self.politics.transient_unrest = 0.0;
+                self.active_protest_count = 0;
+                self.referendum_countdown_months = None;
+                self.emit_popup(rathaus.x, 7.2, rathaus.z, "KIEZ CALM!", "hype");
+                self.push_audio(AudioCue::AdvisorChime);
+            }
+            crate::ids::SandboxActionKind::CycleMarket => {
+                self.market_phase = match self.market_phase {
+                    MarketPhase::Boom => MarketPhase::Bubble,
+                    MarketPhase::Bubble => MarketPhase::RateHike,
+                    MarketPhase::RateHike => MarketPhase::Recession,
+                    MarketPhase::Recession => MarketPhase::Boom,
+                };
+                self.market_months_left = 8;
+                self.push_audio(AudioCue::StampDecree);
+            }
+            crate::ids::SandboxActionKind::UnlockMasterplan => {
+                self.reserve_annexed = true;
+                self.planner.east_bridge_built = true;
+                self.planner.city_charter_active = true;
+                let north = crate::grid::spree_north_row(17);
+                for tz in [north, north + 1] {
+                    if let Some(cell) = self.grid.tile_mut(17, tz) {
+                        cell.terrain = crate::ids::TerrainKind::Bridge;
+                    }
+                }
+                for cell in &mut self.grid.tiles {
+                    if matches!(
+                        cell.terrain,
+                        crate::ids::TerrainKind::Reserve | crate::ids::TerrainKind::Park
+                    ) {
+                        cell.terrain = crate::ids::TerrainKind::Land;
+                    }
+                }
+                self.grid.recompute_networks();
+                self.push_audio(AudioCue::UpgradeDone);
+                self.bump_building_revision();
+            }
+            crate::ids::SandboxActionKind::TriggerChaos => {
+                let month_num = self.month_number().max(12);
+                let has_oma = self.has_oma_erna();
+                if self.active_dilemma.is_none()
+                    && let Some(idx) = crate::dilemmas::pick_next_dilemma(
+                        &mut self.rng,
+                        month_num,
+                        self.dilemma_seen_mask,
+                        has_oma,
+                        self.offshore_eur,
+                        self.rival_buildings > 0,
+                    )
+                {
+                    self.active_dilemma = Some(crate::dilemmas::ActiveDilemma {
+                        def_index: idx,
+                        expires_months: 4,
+                    });
+                    if let Some(bit) = 1_u32.checked_shl(u32::from(idx)) {
+                        self.dilemma_seen_mask |= bit;
+                    }
+                    self.push_audio(AudioCue::DilemmaPop);
+                } else {
+                    self.trigger_disaster(crate::ids::DisasterKind::ExpropriationRally);
+                }
+            }
+        }
+        self.recompute_derived();
+        self.bump_revision();
+        Ok(())
+    }
 }

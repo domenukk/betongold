@@ -3,6 +3,7 @@ import {
   renderBoroughExpandDecreeRowHtml,
   renderMutatorAndSeedHtml,
   renderNewspaperExpandBtnHtml,
+  renderSandboxToolsGroupHtml,
   renderTitleQuickRunStripHtml,
 } from "./empire_ui.js";
 import { policyVisualMeta, renderScenarioPickerHtml, scenarioDisplayName } from "./hud_depth.js";
@@ -107,6 +108,7 @@ export interface MenuRenderState {
   readonly activeSlot?: 1 | 2 | 3 | null;
   readonly trophyCount?: number;
   readonly fontSize?: FontSizePref;
+  readonly activeSandbox?: boolean;
 }
 
 export interface TitleStudioState {
@@ -872,6 +874,8 @@ export function renderMenuModalHtml(state: MenuRenderState): string {
           ${!state.persistentStorage ? `<p class="settings-note">${escapeHtml(c.settings.memoryOnlyNote)}</p>` : ""}
           ${state.statusMessage.length > 0 ? `<p class="settings-status">${escapeHtml(state.statusMessage)}</p>` : ""}
         </div>
+
+        ${renderSandboxToolsGroupHtml(state.activeSandbox === true, state.locale)}
 
         <div class="settings-group">
           <button type="button" class="btn-secondary" data-action="toggle-menu-newgame" aria-expanded="${state.newGameOpen}">${escapeHtml(sat.ui.newGame)} ${state.newGameOpen ? "▴" : "▾"}</button>

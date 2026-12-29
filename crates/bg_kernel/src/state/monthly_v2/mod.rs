@@ -282,8 +282,11 @@ impl SimState {
         }
         let has_oma = self.has_oma_erna();
         let has_rival = self.rival_buildings > 0;
+        let mut dilemma_rng = crate::core::Xoshiro256PlusPlus::from_seed(
+            crate::core::derive_sub_seed(self.seed, "bg_dilemma", u64::from(month_num)),
+        );
         if let Some(idx) = pick_next_dilemma(
-            &mut self.rng,
+            &mut dilemma_rng,
             month_num,
             self.dilemma_seen_mask,
             has_oma,

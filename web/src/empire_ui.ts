@@ -375,3 +375,22 @@ export function renderActivePivotsStripHtml(
     : "";
   return `<div class="empire-card"><div class="empire-card-head"><strong>${escapeHtml(de ? "Aktive Geschäftsmodelle" : "Active Boardroom Pivots")}</strong>${pickBtn}</div>${items.length > 0 ? `<div class="policy-chips">${items}</div>` : ""}</div>`;
 }
+
+export function renderSandboxToolsGroupHtml(activeSandbox: boolean, locale: Locale): string {
+  if (!activeSandbox) return "";
+  const de = locale === "de";
+  const btns: readonly { readonly id: string; readonly en: string; readonly de: string }[] = [
+    { id: "add_cash", en: "+€100k", de: "+100k €" },
+    { id: "calm_city", en: "Calm City", de: "Kiez beruhigen" },
+    { id: "cycle_market", en: "Next Market", de: "Nächster Markt" },
+    { id: "unlock_masterplan", en: "Unlock Map", de: "Karte öffnen" },
+    { id: "trigger_chaos", en: "Random Event", de: "Zufalls-Event" },
+  ];
+  return `
+    <div class="settings-group">
+      <div class="settings-group-title">${svgSparkle()}<span>${escapeHtml(de ? "Sandbox-Werkzeuge" : "Sandbox Playground")}</span></div>
+      <div class="settings-actions">
+        ${btns.map((b) => `<button type="button" class="btn-secondary" data-action="sandbox-tool" data-tool-action="${b.id}">${escapeHtml(de ? b.de : b.en)}</button>`).join("")}
+      </div>
+    </div>`;
+}

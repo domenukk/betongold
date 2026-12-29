@@ -1,8 +1,9 @@
-//! 24 branching satirical Berlin narrative dilemmas with 3 tagged choices and a delayed
+//! 30 branching satirical Berlin narrative dilemmas with 3 tagged choices and a delayed
 //! boomerang-consequence queue (`DelayedEffect`).
 
 mod catalog_a;
 mod catalog_b;
+mod catalog_c;
 
 use crate::core::Xoshiro256PlusPlus;
 use serde::{Deserialize, Serialize};
@@ -10,7 +11,7 @@ use serde::{Deserialize, Serialize};
 use crate::ids::AdvisorId;
 
 /// Total number of authored satirical dilemmas.
-pub const DILEMMA_COUNT: usize = 24;
+pub const DILEMMA_COUNT: usize = 30;
 
 /// Static delayed consequence scheduled `3..=5` months after picking a shady dilemma choice.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -184,13 +185,14 @@ pub(super) const fn dl(
 const fn build_dilemmas() -> [DilemmaDef; DILEMMA_COUNT] {
     let a = catalog_a::ENTRIES;
     let b = catalog_b::ENTRIES;
+    let c = catalog_c::ENTRIES;
     [
         a[0], a[1], a[2], a[3], a[4], a[5], a[6], a[7], a[8], a[9], a[10], a[11], b[0], b[1], b[2],
-        b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11],
+        b[3], b[4], b[5], b[6], b[7], b[8], b[9], b[10], b[11], c[0], c[1], c[2], c[3], c[4], c[5],
     ]
 }
 
-/// Canonical catalog of all 24 branching satirical Berlin dilemmas.
+/// Canonical catalog of all 30 branching satirical Berlin dilemmas.
 pub const DILEMMAS: [DilemmaDef; DILEMMA_COUNT] = build_dilemmas();
 
 /// Picks an eligible, unseen dilemma index deterministically (recycles after all 24 are seen).

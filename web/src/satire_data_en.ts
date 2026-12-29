@@ -286,6 +286,11 @@ export const SATIRE_EN: SatireBundle = {
     delay_pipe_freeze: "Branded blankets couldn’t stop frozen winter pipes!",
     delay_tuev_fine: "TÜV confiscated your €1 elevator coin-slot!",
     delay_unicorn_bankrupt: "BrotChain went bankrupt! Keep the glass slide.",
+    delay_ber_customs: "Airport customs raided your suitcase cellar! Fine issued.",
+    delay_bass_protest: "Ravers threw a 3-day street protest outside your lobby!",
+    delay_meter_fine: "Consumer watchdogs exposed your 16°C AI radiator meters!",
+    delay_wasp_panic: "Artisanal courtyard bees chased a tenant inspector down the street!",
+    delay_tunnel_audit: "BVG engineers proved that crack predates the Berlin Wall!",
   },
   demandTargets: {
     heating_90: "Keep upkeep at 90%+",

@@ -628,3 +628,30 @@ impl BoardroomPivotId {
         }
     }
 }
+
+/// Creative playground action available strictly when `SimState::sandbox == true`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SandboxActionKind {
+    /// Injects `+€100,000` into the sandbox treasury.
+    AddCash,
+    /// Resets referendum, scandal, transient unrest, and active protests to calm levels.
+    CalmCity,
+    /// Advances immediately to the next Berlin market cycle phase (`Boom -> Bubble -> Rates -> Sale`).
+    CycleMarket,
+    /// Unlocks Tempelhofer Feld / landmark reserve, Spree-Brücke Ost, and City Charter at once.
+    UnlockMasterplan,
+    /// Triggers a random Berlin satirical dilemma (or disaster if a dilemma is already open).
+    TriggerChaos,
+}
+
+/// High-level run mode surfaced in HUD snapshots.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RunMode {
+    /// Standard or challenge campaign run.
+    #[default]
+    Campaign,
+    /// Stage-6 creative sandbox playground.
+    Sandbox,
+}

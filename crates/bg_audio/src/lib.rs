@@ -10,6 +10,7 @@
 mod ambience;
 mod dsp;
 mod music;
+mod music_night;
 mod music_tense;
 mod sfx_civic;
 mod sfx_core;
@@ -111,11 +112,13 @@ pub enum SoundCue {
     UndoPop,
     /// Driving Berlin minimal techno-noir `16.0 s` seamless loop phase-locked to `MusicLoop`.
     MusicTense,
+    /// Warm late-night Berlin Späti jazz-lounge `16.0 s` seamless loop phase-locked to `MusicLoop`.
+    MusicNight,
 }
 
 impl SoundCue {
-    /// Complete ordered list of all 30 canonical cues.
-    pub const ALL: [Self; 30] = [
+    /// Complete ordered list of all 31 canonical cues.
+    pub const ALL: [Self; 31] = [
         Self::BuildPlace,
         Self::RoadPlace,
         Self::MergeBlock,
@@ -146,6 +149,7 @@ impl SoundCue {
         Self::RaidSiren,
         Self::UndoPop,
         Self::MusicTense,
+        Self::MusicNight,
     ];
 
     /// Looks up a cue from its exact `snake_case` contract identifier.
@@ -182,6 +186,7 @@ impl SoundCue {
             "raid_siren" => Some(Self::RaidSiren),
             "undo_pop" => Some(Self::UndoPop),
             "music_tense" => Some(Self::MusicTense),
+            "music_night" => Some(Self::MusicNight),
             _ => None,
         }
     }
@@ -220,16 +225,21 @@ impl SoundCue {
             Self::RaidSiren => "raid_siren",
             Self::UndoPop => "undo_pop",
             Self::MusicTense => "music_tense",
+            Self::MusicNight => "music_night",
         }
     }
 
-    /// Returns `true` for the 4 seamless looping cues (`ambience_city`, `ambience_rain`,
-    /// `music_loop`, `music_tense`).
+    /// Returns `true` for the 5 seamless looping cues (`ambience_city`, `ambience_rain`,
+    /// `music_loop`, `music_tense`, `music_night`).
     #[must_use]
     pub const fn is_looping(self) -> bool {
         matches!(
             self,
-            Self::AmbienceCity | Self::AmbienceRain | Self::MusicLoop | Self::MusicTense
+            Self::AmbienceCity
+                | Self::AmbienceRain
+                | Self::MusicLoop
+                | Self::MusicTense
+                | Self::MusicNight
         )
     }
 }
@@ -368,6 +378,7 @@ pub fn synthesize_cue(cue: SoundCue) -> StereoBuffer {
         SoundCue::RaidSiren => sfx_v2::raid_siren(),
         SoundCue::UndoPop => sfx_v2::undo_pop(),
         SoundCue::MusicTense => music_tense::music_tense(),
+        SoundCue::MusicNight => music_night::music_night(),
     }
 }
 

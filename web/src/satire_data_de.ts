@@ -185,6 +185,11 @@ export const SATIRE_DE: SatireBundle = {
     delay_pipe_freeze: "Fleecedecken stoppten keinen Winter-Rohrfrost!",
     delay_tuev_fine: "TÜV beschlagnahmte deinen Aufzug-Münzschlitz!",
     delay_unicorn_bankrupt: "BrotChain ist pleite! Behalt die Rutsche.",
+    delay_ber_customs: "Der Zoll räumte deinen BER-Kofferkeller! Bußgeld fällig.",
+    delay_bass_protest: "Raver feierten drei Tage Protest-Techno vor deiner Lobby!",
+    delay_meter_fine: "Verbraucherschutz enttarnte deine 16-°C-KI-Heizungszähler!",
+    delay_wasp_panic: "Die Bio-Hof-Bienen jagten einen Gutachter durch den Kiez!",
+    delay_tunnel_audit: "BVG-Gutachter bewiesen: Der Riss ist älter als die Mauer!",
   },
   demandTargets: {
     heating_90: "Unterhalt auf 90 %+ halten",

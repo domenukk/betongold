@@ -606,6 +606,11 @@ impl SimState {
             empire_tier: self.planner.empire_tier,
             pivots_mask: self.planner.pivots_mask,
             pending_pivots: self.planner.pending_pivots,
+            mode: if self.sandbox {
+                crate::ids::RunMode::Sandbox
+            } else {
+                crate::ids::RunMode::Campaign
+            },
         };
         snap.run_stats = RunStatsSnapshot {
             loans_taken: self.achievements.loans_taken,

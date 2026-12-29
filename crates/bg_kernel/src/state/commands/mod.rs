@@ -199,6 +199,7 @@ impl SimState {
             }
             SimCommand::ExpandToBorough { scenario } => self.cmd_expand_to_borough(*scenario),
             SimCommand::SelectBoardroomPivot { pivot } => self.cmd_select_boardroom_pivot(*pivot),
+            SimCommand::SandboxAction { action } => self.cmd_sandbox_action(*action),
             _ => Err(SimError::InvalidCommand("unhandled_command")),
         }
     }

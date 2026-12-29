@@ -5,7 +5,7 @@ use crate::{
     try_synthesize_by_name,
 };
 
-const EXPECTED_NAMES: [&str; 30] = [
+const EXPECTED_NAMES: [&str; 31] = [
     "build_place",
     "road_place",
     "merge_block",
@@ -36,6 +36,7 @@ const EXPECTED_NAMES: [&str; 30] = [
     "raid_siren",
     "undo_pop",
     "music_tense",
+    "music_night",
 ];
 
 #[test]
@@ -54,11 +55,12 @@ fn cue_catalog_matches_contract_names() {
         }
     );
     let looping_count = SoundCue::ALL.iter().filter(|cue| cue.is_looping()).count();
-    assert_eq!(looping_count, 4);
+    assert_eq!(looping_count, 5);
     assert!(SoundCue::AmbienceCity.is_looping());
     assert!(SoundCue::AmbienceRain.is_looping());
     assert!(SoundCue::MusicLoop.is_looping());
     assert!(SoundCue::MusicTense.is_looping());
+    assert!(SoundCue::MusicNight.is_looping());
 }
 
 #[test]
@@ -101,7 +103,7 @@ fn all_cues_pass_audio_qa_gates() {
             );
             let expected_frames = match cue {
                 SoundCue::AmbienceCity | SoundCue::AmbienceRain => 192_000,
-                SoundCue::MusicLoop | SoundCue::MusicTense => 768_000,
+                SoundCue::MusicLoop | SoundCue::MusicTense | SoundCue::MusicNight => 768_000,
                 _ => 0,
             };
             assert_eq!(
@@ -129,11 +131,13 @@ fn looping_cues_hit_loudness_and_stereo_width_targets() {
     let rain = synthesize_cue(SoundCue::AmbienceRain);
     let music = synthesize_cue(SoundCue::MusicLoop);
     let tense = synthesize_cue(SoundCue::MusicTense);
+    let night = synthesize_cue(SoundCue::MusicNight);
 
     let city_m = city.measure_metrics();
     let rain_m = rain.measure_metrics();
     let music_m = music.measure_metrics();
     let tense_m = tense.measure_metrics();
+    let night_m = night.measure_metrics();
 
     assert!(
         (-28.5..=-23.5).contains(&city_m.rms_dbfs),
@@ -161,6 +165,22 @@ fn looping_cues_hit_loudness_and_stereo_width_targets() {
         tense_m.loop_seam_delta
     );
     assert_eq!(music.frame_count(), tense.frame_count());
+    assert!(
+        (-20.5..=-15.5).contains(&night_m.rms_dbfs),
+        "music_night rms {:.2} dBFS out of range",
+        night_m.rms_dbfs
+    );
+    assert!(
+        night_m.loop_seam_delta < 1.0e-5,
+        "music_night loop_seam_delta {} not exact zero",
+        night_m.loop_seam_delta
+    );
+    assert_eq!(music.frame_count(), night.frame_count());
+    assert!(
+        night_m.stereo_diff_rms > 0.005,
+        "music_night lacks stereo width: {}",
+        night_m.stereo_diff_rms
+    );
 
     assert!(
         rain_m.stereo_diff_rms > 0.005,

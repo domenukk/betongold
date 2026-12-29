@@ -219,4 +219,58 @@ export const DILEMMAS_DE: Readonly<Record<string, DilemmaCopy>> = {
       { label: "Gratis-Hocker", hint: "−Volksentscheid · absurd" },
     ],
   },
+  ber_luggage_vault: {
+    title: "BER-Koffer-Tresor",
+    body: "Eine Airline zahlt 16k €, um 900 verlorene Koffer in deinem Keller einzulagern.",
+    choices: [
+      { label: "Keller vermieten", hint: "+Geld · Zoll-Risiko" },
+      { label: "Fundbüro rufen", hint: "+Senat · sauber" },
+      { label: "Hof-Auktion", hint: "+Hype · +Unruhe" },
+    ],
+  },
+  balcony_vs_bass: {
+    title: "Balkon gegen Bassline",
+    body: "Neue Tech-Mieter wollen den 25 Jahre alten Techno-Club gegenüber wegklagen.",
+    choices: [
+      { label: "Lärmklage stützen", hint: "+Investoren · −Kreative" },
+      { label: "120-€-Ohrstöpsel", hint: "+Geld · absurd" },
+      { label: "Schallschutz & VIP", hint: "++Kreative · +Hype" },
+    ],
+  },
+  smart_heat_meter: {
+    title: "KI-Heizungs-Wunder",
+    body: "Ein Anbieter verkauft Zähler, die 22 °C anzeigen, obwohl es 16 °C kalt ist.",
+    choices: [
+      { label: "Überall einbauen", hint: "++Geld · Bußgeld-Risiko" },
+      { label: "Nur im Treppenhaus", hint: "+Geld · dezenter Spin" },
+      { label: "Analog bleiben", hint: "+Mieter · −Votum" },
+    ],
+  },
+  kotti_crime_shoot: {
+    title: "Kiez-Krimi-Dreh",
+    body: "Eine Streaming-Crew will Fake-Graffiti auf deine frisch gestrichene Fassade sprühen.",
+    choices: [
+      { label: "Patina-Honorar", hint: "+Geld · +Hype" },
+      { label: "Zu ImmoRex schicken", hint: "Schwächt Rivale · +PR" },
+      { label: "Fassade sauber halten", hint: "+Senat · +Investoren" },
+    ],
+  },
+  rooftop_spargel_apiary: {
+    title: "Hof-Spargel & Bienen",
+    body: "Influencer wollen Mülltonnen durch 19-€/kg-Dachspargel und Bienenstöcke ersetzen.",
+    choices: [
+      { label: "Öko-Zuschuss holen", hint: "+Geld · Wespen-Risiko" },
+      { label: "Tonnen behalten", hint: "+Mieter · ruhig" },
+      { label: "Bio-Hof-Umlage", hint: "+Investoren · +Unruhe" },
+    ],
+  },
+  ubahn_tunnel_crack: {
+    title: "U-Bahn-Tunnel-Riss",
+    body: "Der neue U-Bahn-Vortrieb riss eine feine Spalte in deinen Hinterhof-Flügel.",
+    choices: [
+      { label: "Senat 20k € melden", hint: "++Geld · Prüf-Risiko" },
+      { label: "Als Kunst-Nische", hint: "+Geld · absurd" },
+      { label: "Brutalist-Galerie", hint: "+Kreative · +Hype" },
+    ],
+  },
 };

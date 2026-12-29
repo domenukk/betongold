@@ -1057,7 +1057,7 @@ export class HudController {
       const isFs = document.fullscreenElement !== null;
       const slotsKey = this.saveSlots.map((m) => (m !== null ? `${m.houses}:${m.cashEur}:${m.savedAtMs}:${m.persona?.name ?? ""}` : "")).join(",");
       const trophies = this.onboarding.getUnlockedCount();
-      const key = `menu|${this.locale}|${this.fontSize}|${stage}|${mood}|${camera}|${heatmap}|${this.persistentStorage ? 1 : 0}|${this.settingsStatus}|${this.menuNewGameOpen ? 1 : 0}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${isFs ? 1 : 0}|${this.edgeScrollEnabled ? 1 : 0}|${this.isTouchDevice ? 1 : 0}|${this.activeSlot ?? 0}|${slotsKey}|${trophies}`;
+      const key = `menu|${this.locale}|${this.fontSize}|${snap?.reserve?.sandbox === true ? 1 : 0}|${stage}|${mood}|${camera}|${heatmap}|${this.persistentStorage ? 1 : 0}|${this.settingsStatus}|${this.menuNewGameOpen ? 1 : 0}|${this.selectedArchetype}|${this.selectedDifficulty}|${this.selectedScenario}|${this.selectedMutator}|${this.dailySeed ? 1 : 0}|${this.selectedSandbox ? 1 : 0}|${isFs ? 1 : 0}|${this.edgeScrollEnabled ? 1 : 0}|${this.isTouchDevice ? 1 : 0}|${this.activeSlot ?? 0}|${slotsKey}|${trophies}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
       this.modalHostEl.innerHTML = renderMenuModalHtml({
@@ -1068,7 +1068,7 @@ export class HudController {
         selectedMutator: this.selectedMutator, dailySeed: this.dailySeed,
         sandbox: this.selectedSandbox, isFullscreen: isFs,
         edgeScrollEnabled: this.edgeScrollEnabled, isTouchDevice: this.isTouchDevice,
-        saveSlots: this.saveSlots, activeSlot: this.activeSlot, trophyCount: trophies, fontSize: this.fontSize,
+        saveSlots: this.saveSlots, activeSlot: this.activeSlot, trophyCount: trophies, fontSize: this.fontSize, activeSandbox: snap?.reserve?.sandbox === true,
       });
     }
   }
