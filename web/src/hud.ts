@@ -72,6 +72,8 @@ const BANTER_DURATION_MS = 4_500;
 const PHASE_PULSE_DURATION_MS = 1_400;
 const STAGE_BANNER_DURATION_MS = 2_500;
 
+const LOADING_TIP_INTERVAL_MS = 8_000;
+
 export interface HudCallbacks {
   onCommand(cmd: SimCommand): void;
   onStartGame(archetype: Archetype, difficulty: Difficulty, sandbox: boolean, scenario: ScenarioId, mutator: RunMutator, dailySeed: boolean): void;
@@ -227,7 +229,7 @@ export class HudController {
       if (!this.curtainActive) return;
       this.curtainTipIdx += 1;
       this.curtainNoteEl.textContent = pickLoadingTip(this.curtainTipIdx, this.locale);
-    }, 3_500);
+    }, LOADING_TIP_INTERVAL_MS);
     this.onboarding = new HudOnboardingController(
       {
         onPersistAchievementsMask: (m) => this.cb.onPersistAchievementsMask(m),
