@@ -546,6 +546,7 @@ export function renderInspectorHtml(
   snap: HudSnapshot,
   locale: Locale,
   upgradePct: number | null = null,
+  activeTab: "rent" | "upgrades" = "rent",
 ): string {
   const c = getCopy(locale);
   const sat = getSatire(locale);
@@ -775,6 +776,21 @@ export function renderInspectorHtml(
       }</p>`
     : "";
 
+  const hasUpgradeTab = residential && stage >= 3 && !b.has_oma_erna;
+  const tab: "rent" | "upgrades" = hasUpgradeTab ? activeTab : "rent";
+  const freeCourtyardReady = (b.kind === "superblock_2x1" || b.kind === "superblock_2x2") && !b.spec_chosen;
+  const tabsHtml = hasUpgradeTab
+    ? `<div class="insp-tabs" role="tablist">
+        <button type="button" class="insp-tab-btn${tab === "rent" ? " is-active" : ""}" role="tab" aria-selected="${tab === "rent"}" data-action="inspector-tab" data-tab="rent">${escapeHtml(de ? "Miete" : "Rent")}</button>
+        <button type="button" class="insp-tab-btn${tab === "upgrades" ? " is-active" : ""}" role="tab" aria-selected="${tab === "upgrades"}" data-action="inspector-tab" data-tab="upgrades">${escapeHtml(de ? "Ausbau & Tricks" : "Upgrades")}${freeCourtyardReady ? `<span class="insp-tab-dot" aria-hidden="true"></span>` : ""}</button>
+      </div>`
+    : "";
+
+  const tabBody =
+    tab === "upgrades"
+      ? `${renderTenantGroupSelectorHtml(b, stage, locale)}${renderCourtyardSpecHtml(b, snap.cash_eur, locale)}${tacticChips}${sellBtn}`
+      : `${renderOccupancyConditionBarsHtml(b, stage, locale)}${upgradeBar}${rentBlock}${renovateBtn}${crisisBtn}${!hasUpgradeTab ? sellBtn : ""}${listingLine}`;
+
   return `
     <div class="insp-card ui-interactive is-player-card">
       <div class="insp-head">
@@ -796,16 +812,8 @@ export function renderInspectorHtml(
         ${residential && stage >= 4 ? `<div class="insp-stat"><span class="insp-stat-ico" title="${escapeHtml(c.inspector.unrest)}" aria-label="${escapeHtml(c.inspector.unrest)}">${svgMegaphone(false)}<span>${escapeHtml(de ? "Unruhe" : "Unrest")}</span></span><strong class="${b.unrest >= 60 ? "meta-danger" : ""}">${Math.round(b.unrest)}%</strong></div>` : ""}
       </div>
 
-      ${renderOccupancyConditionBarsHtml(b, stage, locale)}
-      ${upgradeBar}
-      ${rentBlock}
-      ${renderTenantGroupSelectorHtml(b, stage, locale)}
-      ${renderCourtyardSpecHtml(b, snap.cash_eur, locale)}
-      ${renovateBtn}
-      ${tacticChips}
-      ${crisisBtn}
-      ${sellBtn}
-      ${listingLine}
+      ${tabsHtml}
+      ${tabBody}
     </div>`;
 }
 

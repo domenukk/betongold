@@ -295,3 +295,44 @@ html[data-font-size="lg"] .modal-sheet {
   min-width: 34px;
   font-weight: 800;
 }
+
+/* Clean 2-tab switch inside Stage 3+ Building Inspector */
+.insp-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  padding: 3px;
+  border-radius: 8px;
+  background: rgba(29, 31, 33, 0.06);
+}
+.insp-tab-btn {
+  position: relative;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-muted);
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.insp-tab-btn:hover { color: var(--ink); }
+.insp-tab-btn.is-active { background: var(--yellow); color: var(--ink); }
+.insp-tab-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--crimson);
+}
+.opt-explain-line {
+  margin: 3px 0 0;
+  font-size: 11px;
+  line-height: 1.32;
+  color: var(--ink-muted);
+}

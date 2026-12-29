@@ -90,12 +90,20 @@ async function main(): Promise<void> {
         if (typeof n === "number" && n > 0) foundTextClose.push(`${label}:${n}`);
       };
 
-      // 0. Title screen (verify SVG persona hero, preset switching, editor input, 4 playstyle chips & zero duplicate archetype grid)
+      // 0. Title screen (verify clean hero portrait, 4 playstyles, and Customize Run drawer with persona studio)
       await waitForCondition(
         cdp,
         `document.querySelector(".title-overlay .title-hero .persona-svg") instanceof SVGSVGElement`,
         6_000,
       );
+      await clickSelector(cdp, '[data-action="toggle-title-options"]');
+      await sleep(80);
+      const dupArchInOptions = (await cdp.evalValue(
+        `document.querySelectorAll(".title-options-drawer .arch-card").length`,
+      )) as number;
+      const presetPillCount = (await cdp.evalValue(
+        `document.querySelectorAll(".persona-preset-pill").length`,
+      )) as number;
       await clickSelector(cdp, '[data-action="select-persona-preset"][data-preset="mila"]');
       await sleep(60);
       const personaAfterClick = await cdp.evalValue(`document.querySelector(".title-character-name")?.textContent?.trim() ?? ""`);
@@ -107,11 +115,6 @@ async function main(): Promise<void> {
       await sleep(60);
       await clickSelector(cdp, '[data-action="toggle-title-options"]');
       await sleep(80);
-      const dupArchInOptions = (await cdp.evalValue(
-        `document.querySelectorAll(".title-options-drawer .arch-card").length`,
-      )) as number;
-      await clickSelector(cdp, '[data-action="toggle-title-options"]');
-      await sleep(80);
       const titleSum = await getSummary(cdp);
       const titleAccents = (await cdp.evalValue(`(() => {
         const svg = document.querySelector(".title-overlay .title-hero .persona-svg");
@@ -119,23 +122,22 @@ async function main(): Promise<void> {
           hasLoopStrip: document.querySelector(".title-loop-strip") !== null,
           hasTrophyBtn: document.querySelector(".title-trophy-btn") !== null,
           personaCount: document.querySelectorAll(".title-persona-strip .title-persona-chip").length,
-          presetPillCount: document.querySelectorAll(".persona-preset-pill").length,
           hasPersonaPerk: ((document.querySelector(".title-persona-perk")?.textContent ?? "").trim().length > 0),
           portraitLoaded: svg instanceof SVGSVGElement,
         };
       })()`)) as {
         readonly hasLoopStrip: boolean; readonly hasTrophyBtn: boolean; readonly personaCount: number;
-        readonly presetPillCount: number; readonly hasPersonaPerk: boolean; readonly portraitLoaded: boolean;
+        readonly hasPersonaPerk: boolean; readonly portraitLoaded: boolean;
       };
       await checkNoTextClose("title");
       record(
         "title_clean",
         titleSum !== null && titleSum.phase === "title" && titleSum.unlabeledButtons.length === 0 &&
           titleSum.maxDilemmaWords <= 16 && !titleSum.tickerVisible && titleAccents.hasLoopStrip &&
-          titleAccents.hasTrophyBtn && titleAccents.personaCount === 4 && titleAccents.presetPillCount === 6 &&
+          titleAccents.hasTrophyBtn && titleAccents.personaCount === 4 && presetPillCount === 6 &&
           titleAccents.hasPersonaPerk && dupArchInOptions === 0 && titleAccents.portraitLoaded &&
           personaAfterClick === "DJ Kaution" && hasPersonaInput === true,
-        JSON.stringify({ ...titleSum, ...titleAccents, dupArchInOptions, personaAfterClick, hasPersonaInput }),
+        JSON.stringify({ ...titleSum, ...titleAccents, presetPillCount, dupArchInOptions, personaAfterClick, hasPersonaInput }),
       );
       await snapShot("01_title.png");
 
@@ -738,6 +740,8 @@ async function main(): Promise<void> {
           5_000,
         );
         await sleep(160);
+        await clickSelector(cdp, '[data-action="inspector-tab"][data-tab="upgrades"]');
+        await sleep(80);
         await clickSelector(cdp, '[data-action="set-courtyard-spec"][data-spec="garden"]');
         const specOk = await waitForCondition(
           cdp,
@@ -755,6 +759,7 @@ async function main(): Promise<void> {
           specOk && tenantOk,
           `courtyard_spec=${String(specOk)} tenant_group=${String(tenantOk)}`,
         );
+        await clickSelector(cdp, '[data-action="inspector-tab"][data-tab="rent"]');
         await sleep(180);
         await snapShot("05_stage3_merged.png");
         await snapShot("05_stage3_merge.png");
@@ -1083,6 +1088,19 @@ async function main(): Promise<void> {
           }
         }
         record("zoom_lockstep_pins", lockstepOk, lockstepNotes.join("; "));
+
+        // Verify corner edge-scrolling moves the camera even at the outer corner rim over HUD bars
+        const readCam = () =>
+          cdp.evalValue(`(() => { const ov = window.__BETONGOLD__?.lastOverlay; return ov ? { x: ov.camera_target_x, z: ov.camera_target_z } : null; })()`) as Promise<{ readonly x: number; readonly z: number } | null>;
+        const camBeforeCorner = await readCam();
+        await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 640, y: 360, button: "none" });
+        await sleep(80);
+        await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 8, y: 8, button: "none" });
+        await sleep(450);
+        const camAfterCorner = await readCam();
+        await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 640, y: 360, button: "none" });
+        const cornerDelta = camBeforeCorner && camAfterCorner ? Math.hypot(camAfterCorner.x - camBeforeCorner.x, camAfterCorner.z - camBeforeCorner.z) : 0;
+        record("corner_edge_scroll_moves_camera", cornerDelta > 0.4, JSON.stringify({ before: camBeforeCorner, after: camAfterCorner, delta: Number(cornerDelta.toFixed(2)) }));
 
         // Open court case on crisis_protest
         await cdp.evalValue(`(() => {

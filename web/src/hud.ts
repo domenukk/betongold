@@ -151,6 +151,7 @@ export class HudController {
   private persona: PlayerPersona; private personaEditorOpen = false; private personaRollSeq = 1;
   private activeSlot: 1 | 2 | 3 | null;
   private activeModal: ModalId | null = null; private senateTab: SenateTabId = "grants";
+  private inspectorTab: "rent" | "upgrades" = "rent"; private lastInspectedId: number | null = null;
   private buildTrayOpen = false; private curtainActive = true;
   private readonly suppressed: SuppressedModalState = { courtId: null, dilemmaId: null, auctionId: null, pivotSig: null };
   private dismissedBanterId: number | null = null; private banterShownId: number | null = null;
@@ -897,29 +898,22 @@ export class HudController {
   private renderInspector(snap: HudSnapshot): void {
     const b = snap.selected;
     if (b === null || this.activeModal !== null || snap.active_tool === "merge_block") {
-      this.inspectorEl.classList.add("is-hidden");
-      return;
+      this.inspectorEl.classList.add("is-hidden"); this.lastInspectedId = null; return;
     }
+    if (this.lastInspectedId !== b.id) { this.lastInspectedId = b.id; this.inspectorTab = "rent"; }
     this.inspectorEl.classList.remove("is-hidden");
-
     const badge = this.lastOverlay?.owner_badges?.find((o) => o.id === b.id);
-    const upgradePct =
-      b.condition === "upgrading" && badge !== undefined ? Math.round(badge.upgrade_pct) : null;
-    const key = computeInspectorKey(b, snap, this.locale, upgradePct);
+    const upgradePct = b.condition === "upgrading" && badge !== undefined ? Math.round(badge.upgrade_pct) : null;
+    const key = `${computeInspectorKey(b, snap, this.locale, upgradePct)}|${this.inspectorTab}`;
     if (key === this.lastInspectorKey) return;
     this.lastInspectorKey = key;
-    this.inspectorEl.innerHTML = renderInspectorHtml(b, snap, this.locale, upgradePct);
+    this.inspectorEl.innerHTML = renderInspectorHtml(b, snap, this.locale, upgradePct, this.inspectorTab);
   }
 
   private renderCrisisBanner(snap: HudSnapshot): void {
-    const dis = snap.active_disaster;
-    const protests = snap.active_protest_count;
-    if (dis === null && protests <= 0) {
-      this.crisisBannerEl.classList.add("is-hidden");
-      return;
-    }
+    const dis = snap.active_disaster; const protests = snap.active_protest_count;
+    if (dis === null && protests <= 0) { this.crisisBannerEl.classList.add("is-hidden"); return; }
     this.crisisBannerEl.classList.remove("is-hidden");
-
     const key = [this.locale, dis?.kind ?? "", dis?.months_left ?? 0, dis?.choice_costs.join(",") ?? "", protests, Math.floor(snap.cash_eur / 100)].join("|");
     if (key === this.lastCrisisKey) return;
     this.lastCrisisKey = key;
@@ -929,12 +923,8 @@ export class HudController {
   private renderToasts(snap: HudSnapshot): void {
     const now = performance.now();
     for (let i = this.localToasts.length - 1; i >= 0; i -= 1) {
-      const entry = this.localToasts[i];
-      if (entry !== undefined && entry.expiresAt <= now) {
-        this.localToasts.splice(i, 1);
-      }
+      if ((this.localToasts[i]?.expiresAt ?? Infinity) <= now) this.localToasts.splice(i, 1);
     }
-
     const recent = filterVisibleToasts(snap);
     const key = `${this.locale}|${snap.unlock_stage}|${recent.map((t) => `${t.id}:${t.key}:${t.param_i64}`).join(",")}|${this.localToasts.map((t) => t.id).join(",")}`;
     if (key === this.lastToastKey) return;
@@ -1187,6 +1177,7 @@ export class HudController {
       toggleBuildTray: () => this.toggleBuildTray(),
       setBuildTrayOpen: (open) => { this.buildTrayOpen = open; },
       setSenateTab: (tab) => { if (tab !== this.senateTab) { this.senateTab = tab; this.lastModalKey = ""; this.renderModal(); } },
+      setInspectorTab: (tab) => { if (tab !== this.inspectorTab) { this.inspectorTab = tab; this.lastInspectorKey = ""; if (this.lastSnapshot !== null) this.renderInspector(this.lastSnapshot); } },
       clearSuppressedCourt: () => { this.suppressed.courtId = null; },
       setSettingsStatus: (msg) => { this.settingsStatus = msg; this.lastModalKey = ""; this.renderModal(); },
       pushLocalToast: (msg) => this.pushLocalToast(msg),

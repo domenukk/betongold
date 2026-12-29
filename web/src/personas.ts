@@ -614,7 +614,7 @@ export function renderTitlePersonaStudioHtml(
   return `
     <div class="title-character-card">
       <div class="title-character-top">
-        <span class="title-persona-kicker">${escapeHtml(de ? "Deine Vermieter-Figur" : "Your Landlord Persona")}</span>
+        <span class="title-persona-kicker">${escapeHtml(de ? "Vermieter-Avatar (kosmetisch)" : "Landlord Avatar (cosmetic)")}</span>
         <div class="persona-preset-row" role="group" aria-label="${escapeHtml(de ? "Figuren" : "Personas")}">
           ${presetBtns}
           <button type="button" class="persona-tool-btn" data-action="roll-persona" aria-label="${escapeHtml(de ? "Zufällige Figur würfeln" : "Roll random persona")}" title="${escapeHtml(de ? "Zufällige Figur würfeln" : "Roll random persona")}">

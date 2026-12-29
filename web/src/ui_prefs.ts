@@ -110,3 +110,115 @@ export function pickLoadingTip(step: number, locale: Locale): string {
   const entry = LOADING_TIPS[Math.abs(step) % LOADING_TIPS.length] ?? LOADING_TIPS[0]!;
   return locale === "de" ? entry.de : entry.en;
 }
+
+const EDGE_MARGIN_PX = 40;
+const EDGE_OUTER_OVERRIDE_PX = 22;
+const CORNER_ZONE_PX = 56;
+
+/**
+ * Unified desktop window-level edge & corner camera scroller.
+ * Works smoothly on all 4 edges and all 4 corners even when corner HUD bars overlap the canvas.
+ */
+export class EdgeCornerScroller {
+  private x = -1;
+  private y = -1;
+  private inside = false;
+  private seenInterior = false;
+  private lastMs = 0;
+
+  public constructor() {
+    window.addEventListener(
+      "mouseout",
+      (ev: MouseEvent) => {
+        if (ev.relatedTarget === null) {
+          this.inside = false;
+          this.seenInterior = false;
+        }
+      },
+      { passive: true },
+    );
+    window.addEventListener(
+      "blur",
+      () => {
+        this.inside = false;
+        this.seenInterior = false;
+      },
+      { passive: true },
+    );
+  }
+
+  public onPointerMove(clientX: number, clientY: number): void {
+    this.x = clientX;
+    this.y = clientY;
+    this.inside = true;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (
+      clientX >= EDGE_MARGIN_PX &&
+      clientX <= w - EDGE_MARGIN_PX &&
+      clientY >= EDGE_MARGIN_PX &&
+      clientY <= h - EDGE_MARGIN_PX
+    ) {
+      this.seenInterior = true;
+    }
+  }
+
+  public reset(): void {
+    this.seenInterior = false;
+    this.lastMs = 0;
+  }
+
+  public step(
+    nowMs: number,
+    active: boolean,
+    overInteractive: boolean,
+    cameraDist: number,
+  ): { readonly dx: number; readonly dy: number } | null {
+    const dt = this.lastMs > 0 ? Math.min(0.05, Math.max(0.001, (nowMs - this.lastMs) / 1000)) : 0.016;
+    this.lastMs = nowMs;
+    if (!active || !this.inside || !this.seenInterior) return null;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    if (w <= EDGE_MARGIN_PX * 2 || h <= EDGE_MARGIN_PX * 2) return null;
+
+    const nearLeft = this.x < EDGE_MARGIN_PX;
+    const nearRight = this.x > w - EDGE_MARGIN_PX;
+    const nearTop = this.y < EDGE_MARGIN_PX;
+    const nearBottom = this.y > h - EDGE_MARGIN_PX;
+    if (!nearLeft && !nearRight && !nearTop && !nearBottom) return null;
+
+    const inCorner =
+      (this.x < CORNER_ZONE_PX || this.x > w - CORNER_ZONE_PX) &&
+      (this.y < CORNER_ZONE_PX || this.y > h - CORNER_ZONE_PX);
+    const inOuterRim =
+      this.x < EDGE_OUTER_OVERRIDE_PX ||
+      this.x > w - EDGE_OUTER_OVERRIDE_PX ||
+      this.y < EDGE_OUTER_OVERRIDE_PX ||
+      this.y > h - EDGE_OUTER_OVERRIDE_PX;
+    if (overInteractive && !inOuterRim && !inCorner) return null;
+
+    let right = 0;
+    if (nearLeft) right = -((EDGE_MARGIN_PX - this.x) / EDGE_MARGIN_PX);
+    else if (nearRight) right = (this.x - (w - EDGE_MARGIN_PX)) / EDGE_MARGIN_PX;
+    let forward = 0;
+    if (nearTop) forward = (EDGE_MARGIN_PX - this.y) / EDGE_MARGIN_PX;
+    else if (nearBottom) forward = -((this.y - (h - EDGE_MARGIN_PX)) / EDGE_MARGIN_PX);
+
+    // Give corners a confident diagonal boost so tucking the cursor into any corner pans smoothly.
+    if (inCorner) {
+      if (this.x < CORNER_ZONE_PX && right === 0) right = -0.75;
+      else if (this.x > w - CORNER_ZONE_PX && right === 0) right = 0.75;
+      if (this.y < CORNER_ZONE_PX && forward === 0) forward = 0.75;
+      else if (this.y > h - CORNER_ZONE_PX && forward === 0) forward = -0.75;
+    }
+
+    const len = Math.hypot(right, forward);
+    if (len < 0.02) return null;
+    const scale = len > 1 ? 1 / len : 1;
+    const speed = Math.max(14, Math.min(48, (Number.isFinite(cameraDist) ? cameraDist : 28) * 0.54));
+    return {
+      dx: right * scale * speed * dt,
+      dy: forward * scale * speed * dt,
+    };
+  }
+}

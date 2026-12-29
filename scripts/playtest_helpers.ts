@@ -632,7 +632,7 @@ export async function runMobileViewportCheck(
         sheetRight: r ? Math.round(r.right) : 0,
         sheetBottom: r ? Math.round(r.bottom) : 0,
         dockTop: dr ? Math.round(dr.top) : 9999,
-        inlineDescCount: document.querySelectorAll("#inspector-panel .insp-inline-desc").length,
+        inspTabCount: document.querySelectorAll("#inspector-panel .insp-tab-btn").length,
       };
     })()`)) as {
       readonly scrollW: number;
@@ -640,7 +640,7 @@ export async function runMobileViewportCheck(
       readonly sheetRight: number;
       readonly sheetBottom: number;
       readonly dockTop: number;
-      readonly inlineDescCount: number;
+      readonly inspTabCount: number;
     };
     const shotInsp = join(outDir, "10c_mobile_inspector.png");
     await cdp.screenshot(shotInsp);
@@ -790,7 +790,7 @@ export async function runMobileViewportCheck(
       stage4Metrics.minRow2BtnW >= 32 &&
       stage4Metrics.unlabeledCount === 0 &&
       mobileInspectorOverflow.scrollW <= mobileInspectorOverflow.innerW + 1 &&
-      mobileInspectorOverflow.inlineDescCount >= 1 &&
+      mobileInspectorOverflow.inspTabCount >= 2 &&
       headerClearsBeacon &&
       consoleErrors.length === 0 &&
       pageErrors.length === 0 &&

@@ -103,6 +103,7 @@ export interface HudActionContext {
   toggleBuildTray(): void;
   setBuildTrayOpen(open: boolean): void;
   setSenateTab(tab: SenateTabId): void;
+  setInspectorTab(tab: "rent" | "upgrades"): void;
   clearSuppressedCourt(): void;
   setSettingsStatus(msg: string): void;
   pushLocalToast(msg: string): void;
@@ -697,6 +698,13 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       const sz = btn.dataset["size"];
       if (isFontSizePref(sz)) {
         ctx.setFontSize(sz);
+      }
+      break;
+    }
+    case "inspector-tab": {
+      const t = btn.dataset["tab"];
+      if (t === "rent" || t === "upgrades") {
+        ctx.setInspectorTab(t);
       }
       break;
     }

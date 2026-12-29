@@ -3,6 +3,7 @@ import { dailyBerlinSeed, rollRunSeed } from "./empire_ui.js";
 import { HudController } from "./hud.js";
 import { getCopy } from "./i18n.js";
 import { SafeStorage, type SaveSlotIndex } from "./storage.js";
+import { EdgeCornerScroller } from "./ui_prefs.js";
 import {
   createAsyncWebGpuFallbackGuard,
   isWinitControlFlowError,
@@ -173,11 +174,14 @@ async function boot(): Promise<void> {
   let prevPinch: { dist: number; angle: number; mx: number; my: number } | null = null;
   let multiTouchInGesture = false;
 
+  const edgeScroller = new EdgeCornerScroller();
+
   const syncEdgeScroll = (): void => {
-    const active = edgeScrollEnabled && !isTouchDevice;
+    // Web owns unified desktop edge & corner scrolling via `EdgeCornerScroller` so all 4 corners
+    // pan smoothly even when corner HUD bars overlap the canvas; keep Bevy's canvas-only scroller off.
     if (wasm !== null) {
       try {
-        wasm.bg_camera_action("edge_scroll", active ? 1.0 : 0.0, 0.0);
+        wasm.bg_camera_action("edge_scroll", 0.0, 0.0);
       } catch (err: unknown) {
         console.warn("BETONGOLD: bg_camera_action(edge_scroll) failed:", err);
       }
@@ -772,6 +776,7 @@ async function boot(): Promise<void> {
         }
         return;
       }
+      edgeScroller.onPointerMove(ev.clientX, ev.clientY);
       const target = ev.target;
       const overInteractive =
         target instanceof Element && target.closest(".ui-interactive") !== null;
@@ -1139,6 +1144,21 @@ async function boot(): Promise<void> {
 
   // Safety fallback: if backend renders slowly, dismiss curtain once ready (or after generous poll).
   const frameLoop = (nowMs: number): void => {
+    const canEdgePan =
+      wasm !== null &&
+      edgeScrollEnabled &&
+      !isTouchDevice &&
+      !hud.isCurtainActive() &&
+      hud.getActiveModal() === null &&
+      !hud.isTitleVisible() &&
+      !hud.isEndgameVisible() &&
+      !hud.isIntroOpen() &&
+      !paintingActive &&
+      activeTouches.size === 0;
+    const edgePan = edgeScroller.step(nowMs, canEdgePan, pointerOverUi, lastOverlay?.camera_distance ?? 28);
+    if (edgePan !== null && wasm !== null) {
+      wasm.bg_camera_action("pan", edgePan.dx, edgePan.dy);
+    }
     // 60 Hz fallback overlay poll if Bevy hasn't pushed via `__BG_SYNC_OVERLAYS__`.
     if (!hasReceivedOverlayPush && wasm !== null && typeof wasm.bg_poll_overlays_json === "function") {
       try {

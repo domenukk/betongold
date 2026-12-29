@@ -4,7 +4,7 @@ import {
   renderMutatorAndSeedHtml,
   renderNewspaperExpandBtnHtml,
   renderSandboxToolsGroupHtml,
-  renderTitleQuickRunStripHtml,
+  renderTitleModeSummary,
 } from "./empire_ui.js";
 import { policyVisualMeta, renderScenarioPickerHtml, scenarioDisplayName } from "./hud_depth.js";
 import {
@@ -204,12 +204,17 @@ export function renderTitleHtml(
           return `<button type="button" class="seg-inline-btn${active ? " is-active" : ""}" data-action="select-difficulty" data-difficulty="${d}" title="${escapeHtml(info.hint)}" aria-pressed="${active}">${escapeHtml(info.label)}</button>`;
         }).join("");
 
+        const activeDiffHint = sat.difficulties[selectedDifficulty].hint;
         return `
           <div class="title-options-drawer">
+            ${renderScenarioPickerHtml(selectedScenario, locale, false)}
+            ${renderMutatorAndSeedHtml(studio?.selectedMutator ?? "none", studio?.dailySeed === true, locale)}
             <div class="title-opt-row">
               <span class="title-section-label">${escapeHtml(sat.ui.difficulty)}</span>
               <div class="seg-inline" role="group">${diffs}</div>
+              <p class="opt-explain-line">${escapeHtml(activeDiffHint)}</p>
             </div>
+            ${renderTitlePersonaStudioHtml(persona, personaEditorOpen, locale)}
             ${renderFontSizeRowHtml(studio?.fontSize ?? "md", locale)}
             <button type="button" class="sandbox-toggle${sandbox ? " is-on" : ""}" data-action="toggle-sandbox" aria-pressed="${sandbox}">
               <span class="sandbox-box" aria-hidden="true">${sandbox ? "✓" : ""}</span>
@@ -244,15 +249,11 @@ export function renderTitleHtml(
         </div>
       </div>
 
-      ${renderTitlePersonaStudioHtml(persona, personaEditorOpen, locale)}
-
       <div class="title-persona-box">
         <div class="title-persona-kicker">${escapeHtml(personaHeading)}</div>
         <div class="title-persona-strip" role="radiogroup" aria-label="${escapeHtml(personaHeading)}">${personaChips}</div>
         <p class="title-persona-perk">${escapeHtml(personaPerk)}</p>
       </div>
-
-      ${renderTitleQuickRunStripHtml(selectedScenario, studio?.selectedMutator ?? "none", studio?.dailySeed === true, locale)}
 
       <div class="title-actions">
         <button type="button" class="btn-primary btn-play-hero" data-action="start-game">${escapeHtml(c.play)}</button>
@@ -281,7 +282,7 @@ export function renderTitleHtml(
 
       <div class="title-options-bar">
         <button type="button" class="btn-options-link" data-action="toggle-title-options" aria-expanded="${optionsOpen}">
-          ${escapeHtml(sat.ui.options)} · ${escapeHtml(sat.difficulties[selectedDifficulty].label)}${sandbox ? ` · ${escapeHtml(de ? "Sandbox" : "Sandbox")}` : ""} ${optionsOpen ? "▴" : "▾"}
+          ${escapeHtml(de ? "Spiel anpassen" : "Customize Run")} · ${escapeHtml(renderTitleModeSummary(selectedScenario, studio?.selectedMutator ?? "none", studio?.dailySeed === true, locale))} ${optionsOpen ? "▴" : "▾"}
         </button>
       </div>
 

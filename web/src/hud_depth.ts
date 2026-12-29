@@ -277,7 +277,6 @@ export function renderTenantGroupSelectorHtml(
         : "Tech & Expats: ×1.65 rent, demands high hype, +3 unrest next to clubs.",
     },
   ];
-  const activeGroup = groups.find((g) => g.id === b.tenant_group) ?? groups[0]!;
   return `
     <div class="insp-section">
       <div class="insp-subhead">
@@ -292,7 +291,6 @@ export function renderTenantGroupSelectorHtml(
           })
           .join("")}
       </div>
-      <p class="insp-inline-desc">${escapeHtml(activeGroup.desc)}</p>
     </div>`;
 }
 
@@ -351,12 +349,6 @@ export function renderCourtyardSpecHtml(
       tone: "is-lofts",
     },
   ];
-  const activeSpec = specs.find((s) => s.id === b.courtyard_spec);
-  const specDesc =
-    activeSpec?.tip ??
-    (de
-      ? "Erste Spezialisierung auf einem Großblock ist gratis — danach 6k € zum Wechseln."
-      : "First upgrade on a merged block is free — choose a perk and trade-off below.");
   return `
     <div class="insp-section">
       <div class="insp-subhead">
@@ -372,7 +364,6 @@ export function renderCourtyardSpecHtml(
           })
           .join("")}
       </div>
-      <p class="insp-inline-desc">${escapeHtml(specDesc)}</p>
     </div>`;
 }
 
@@ -496,32 +487,43 @@ export function renderScenarioPickerHtml(
   compact: boolean,
 ): string {
   const de = locale === "de";
-  const heading = de ? "Bezirk" : "District";
+  const heading = de ? "Stadtteil" : "Neighborhood";
   const scenarios: readonly {
     readonly id: ScenarioId;
     readonly name: string;
     readonly tag: string;
+    readonly desc: string;
     readonly icon: string;
   }[] = [
     {
       id: "kreuz_kiez",
-      name: "Kreuz-Kiez",
-      tag: de ? "Ausgewogen · 550k €" : "Balanced · €550k",
+      name: "Kreuzberg",
+      tag: de ? "Klassisch · 550k €" : "Balanced · €550k",
+      desc: de
+        ? "Ausgewogener Berliner Altbau-Kiez — ideal zum Starten (Ziel: 550k €)."
+        : "Balanced classic Berlin neighborhood — best place to start (€550k goal).",
       icon: svgHouseMini(),
     },
     {
       id: "mitte_spitze",
-      name: "Mitte-Spitze",
-      tag: de ? "Edel · 820k €" : "Affluent · €820k",
+      name: "Mitte",
+      tag: de ? "Edel · 820k €" : "Wealthy · €820k",
+      desc: de
+        ? "Boulevards & Parks mit hoher Nachfrage, aber teurer Sanierung und 820k-€-Ziel."
+        : "Embassy boulevards & parks with high rent demand, steeper upgrades, and an €820k goal.",
       icon: svgCrown(),
     },
     {
       id: "ost_platte",
-      name: "Ost-Platte",
+      name: "Marzahn",
       tag: de ? "Dicht · 500k €" : "Dense · €500k",
+      desc: de
+        ? "Günstige Plattenbauten & weite Straßen — weniger Hype, schnelleres 500k-€-Ziel."
+        : "Dense concrete blocks & cheaper lots — lower starting hype, faster €500k goal.",
       icon: svgGrid(),
     },
   ];
+  const activeSc = scenarios.find((s) => s.id === selected) ?? scenarios[0]!;
   return `
     <div class="scenario-picker">
       <div class="title-section-label">${escapeHtml(heading)}</div>
@@ -532,6 +534,7 @@ export function renderScenarioPickerHtml(
           return `<button type="button" class="scenario-card${active ? " is-selected" : ""}" data-action="select-scenario" data-scenario="${id}" aria-pressed="${active}"><span class="scenario-name">${sc.icon}<span>${escapeHtml(sc.name)}</span></span>${compact ? "" : `<span class="scenario-tag">${escapeHtml(sc.tag)}</span>`}</button>`;
         }).join("")}
       </div>
+      ${compact ? "" : `<p class="opt-explain-line">${escapeHtml(activeSc.desc)}</p>`}
     </div>`;
 }
 
