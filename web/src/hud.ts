@@ -1036,7 +1036,7 @@ export class HudController {
       const key = `pivot|${this.locale}|${snap.year}|${pending.join(",")}`;
       if (key === this.lastModalKey) return;
       this.lastModalKey = key;
-      this.modalHostEl.innerHTML = renderBoardroomPivotModalHtml(pending, snap.year, this.locale);
+      this.modalHostEl.innerHTML = renderBoardroomPivotModalHtml(pending, snap, this.locale);
     } else if (modal === "trophies") {
       const lm = this.onboarding.getLifetimeMask(); const rm = this.onboarding.getRunMask();
       const tab = this.onboarding.getTrophyTab(); const rs = snap?.run_stats ?? null;

@@ -1,3 +1,4 @@
+import { renderActivePivotsCompactRowsHtml } from "./empire_ui.js";
 import { marketPhaseMeta, renderLedgerPopoverHtml } from "./hud_depth.js";
 import {
   escapeHtml,
@@ -89,6 +90,7 @@ export function computeMetricPopoverKey(
     snap.power_used,
     snap.power_capacity,
     snap.referendum_countdown_months ?? -1,
+    snap.reserve?.pivots_mask ?? 0,
   ].join("|");
 }
 
@@ -207,9 +209,14 @@ function renderDateInfoHtml(snap: HudSnapshot, locale: Locale): string {
         : de ? "Akt III · Endspiel" : "Act III · Endgame";
   const nextTaxIn = 3 - (snap.month % 3);
   const taxLbl = de ? `in ${nextTaxIn} Mo` : `in ${nextTaxIn} mo`;
+  const activePivots = renderActivePivotsCompactRowsHtml(snap.reserve?.pivots_mask ?? 0, locale);
+  const pivotsBlock =
+    activePivots.length > 0
+      ? `<div class="ledger-pivots-box"><span class="ledger-subhead">${escapeHtml(de ? "Aktive Jahres-Strategien" : "Active Annual Strategies")}</span>${activePivots}</div>`
+      : "";
   const note = de
-    ? "Mieten & Unterhalt laufen monatlich. Alle 3 Monate wird Grundsteuer fällig; jedes Jahr wählst du ein neues Geschäftsmodell."
-    : "Rent & upkeep settle monthly. Property tax hits every 3 months; each year brings a new Boardroom Pivot strategy draft.";
+    ? "Mieten & Unterhalt laufen monatlich. Alle 3 Monate wird Grundsteuer fällig; jedes Jahr wählst du eine dauerhafte Jahres-Strategie."
+    : "Rent & upkeep settle monthly. Property tax hits every 3 months; each year you pick a permanent annual strategy.";
   return `
     ${renderPopoverHead(de ? "Kalender & Zyklus" : "Calendar & Cycle", "", locale)}
     <div class="ledger-rows tabular">
@@ -217,6 +224,7 @@ function renderDateInfoHtml(snap: HudSnapshot, locale: Locale): string {
       <div class="ledger-row"><span>${escapeHtml(de ? "Kampagnen-Phase" : "Campaign phase")}</span><strong>${escapeHtml(actLabel)}</strong></div>
       <div class="ledger-row"><span>${escapeHtml(de ? "Nächste Grundsteuer" : "Next property tax")}</span><strong>${escapeHtml(taxLbl)}</strong></div>
     </div>
+    ${pivotsBlock}
     <p class="ledger-note">${escapeHtml(note)}</p>`;
 }
 

@@ -473,7 +473,7 @@ export function renderBuildTrayHtml(snap: HudSnapshot, locale: Locale): string {
     const info = c.buildings[item.kind];
     const selected = snap.active_tool === item.tool;
     const costText = formatCompactEur(item.defaultCostEur, locale);
-    const tip = `${info.name} (${item.footprint}) · ${costText} · −${formatEur(item.defaultUpkeepEur, locale)}${c.top.perMonth}`;
+    const tip = `${info.name} (${item.footprint}) · ${costText} · −${formatEur(item.defaultUpkeepEur, locale)}${c.top.perMonth} — ${info.effect}`;
     const capFreeBadge =
       item.kind === "neubau"
         ? `<span class="build-tile-badge" title="${escapeHtml(locale === "de" ? "§556f mietendeckelfrei" : "§556f rent-cap exempt")}" aria-hidden="true">§</span>`
@@ -514,7 +514,20 @@ export function renderBuildTrayHtml(snap: HudSnapshot, locale: Locale): string {
     );
   }
 
-  return `<div class="build-tray-row">${tiles.join("")}</div>`;
+  const nextStage = stage + 1;
+  const upcoming = BUILD_CATALOG.filter((item) => item.unlockStage === nextStage).map(
+    (item) => c.buildings[item.kind].short,
+  );
+  const nextUnlockLine =
+    upcoming.length > 0
+      ? `<div class="build-tray-unlock-hint">${svgLock()}<span>${escapeHtml(
+          locale === "de"
+            ? `Stufe ${nextStage} schaltet frei: ${upcoming.join(", ")}`
+            : `Stage ${nextStage} unlocks: ${upcoming.join(", ")}`,
+        )}</span></div>`
+      : "";
+
+  return `<div class="build-tray-row">${tiles.join("")}</div>${nextUnlockLine}`;
 }
 
 function rentPreviewForTier(b: BuildingSnapshot, tier: RentTier): number {
@@ -833,10 +846,22 @@ export function renderInspectorHtml(
         })()
       : "";
 
+  const venueEffectNote = !residential
+    ? `<p class="insp-note">${escapeHtml(info.effect)}${
+        isCommercialShop
+          ? ` ${escapeHtml(
+              de
+                ? "Verkauf gibt den Laden an die Stadt zurück — Hype-Aura bleibt erhalten."
+                : "Selling returns it to the city while keeping its hype aura.",
+            )}`
+          : ""
+      }</p>`
+    : "";
+
   const tabBody =
     tab === "upgrades"
       ? `${renderTenantGroupSelectorHtml(b, stage, locale)}${renderCourtyardSpecHtml(b, snap.cash_eur, locale)}${tacticChips}${sellBtn}`
-      : `${renderOccupancyConditionBarsHtml(b, stage, locale)}${upgradeBar}${rentBlock}${renovateBtn}${cashFrontBtn}${crisisBtn}${!hasUpgradeTab ? sellBtn : ""}${listingLine}`;
+      : `${renderOccupancyConditionBarsHtml(b, stage, locale)}${upgradeBar}${rentBlock}${renovateBtn}${venueEffectNote}${cashFrontBtn}${crisisBtn}${!hasUpgradeTab ? sellBtn : ""}${listingLine}`;
 
   return `
     <div class="insp-card ui-interactive is-player-card">
@@ -890,6 +915,22 @@ export function renderCrisisBannerHtml(snap: HudSnapshot, locale: Locale): strin
   }
 
   if (protests > 0) {
+    const de = locale === "de";
+    const disc = snap.archetype === "subsidy_baron" ? 0.75 : 1.0;
+    const protestMeta: Readonly<Record<ProtestMethod, { readonly cost: number; readonly sub: string }>> = {
+      pr_matcha: {
+        cost: Math.round(1_800 * disc),
+        sub: de ? "−1 Demo · 0 Skandal · +Mieter" : "−1 protest · 0 scandal · +Tenants",
+      },
+      permit_maze: {
+        cost: Math.round(1_200 * disc),
+        sub: de ? "−1 Demo · +3\u00A0% Skandal" : "−1 protest · +3% scandal",
+      },
+      police_gala: {
+        cost: Math.round(3_200 * disc),
+        sub: de ? "−2–3 Demos · ++Skandal" : "−2–3 protests · ++scandal",
+      },
+    };
     const methods: readonly ProtestMethod[] = ["pr_matcha", "permit_maze", "police_gala"];
     parts.push(`
       <div class="crisis-card is-protest ui-interactive">
@@ -901,7 +942,8 @@ export function renderCrisisBannerHtml(snap: HudSnapshot, locale: Locale): strin
           ${methods
             .map((m) => {
               const mc = c.protest.methods[m];
-              return `<button type="button" class="btn-crisis-ghost" data-action="protest-method" data-method="${m}" title="${escapeHtml(mc.tip)}">${escapeHtml(mc.label)}</button>`;
+              const pm = protestMeta[m];
+              return `<button type="button" class="btn-crisis-ghost has-sub" data-action="protest-method" data-method="${m}" title="${escapeHtml(mc.tip)}" ${snap.cash_eur < pm.cost ? "disabled" : ""}><span>${escapeHtml(mc.label)} · <strong class="tabular">${escapeHtml(formatCompactEur(pm.cost, locale))}</strong></span><small class="protest-btn-sub">${escapeHtml(pm.sub)}</small></button>`;
             })
             .join("")}
         </div>
