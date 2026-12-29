@@ -654,14 +654,22 @@ export function renderSenateModalHtml(
         : "";
 
     const vaultBlock =
-      stage >= 6
+      stage >= 6 || snap.offshore_eur > 0
         ? (() => {
             const target = Math.max(1, snap.offshore_target_eur || 250_000);
             const pct = Math.max(0, Math.min(100, (snap.offshore_eur / target) * 100));
             const cd = Math.max(0, Math.round(snap.offshore_cooldown_months));
             const risk = Math.max(0, Math.min(100, Math.round(snap.offshore_audit_risk_pct)));
-            const canWire = snap.cash_eur >= 25_000 && cd === 0;
-            const canFlee = snap.offshore_eur >= target;
+            const unlockedTransfer = stage >= 6;
+            const canWire = unlockedTransfer && snap.cash_eur >= 25_000 && cd === 0;
+            const canFlee = unlockedTransfer && snap.offshore_eur >= target;
+            const wireLabel = !unlockedTransfer
+              ? de
+                ? "Überweisung ab Stufe 6"
+                : "Wire unlocks Stage 6"
+              : cd > 0
+                ? sat.ui.offshoreCooldown(cd)
+                : sat.ui.wireBtn;
             return `
               <div class="empire-card vault-card">
                 <div class="empire-card-head">
@@ -671,7 +679,7 @@ export function renderSenateModalHtml(
                 </div>
                 <div class="meter-track"><div class="meter-fill ${canFlee ? "is-good" : "is-warn"}" style="width:${pct.toFixed(1)}%"></div></div>
                 <div class="vault-actions">
-                  <button type="button" class="btn-secondary" data-action="skim-offshore" ${canWire ? "" : "disabled"}>${escapeHtml(cd > 0 ? sat.ui.offshoreCooldown(cd) : sat.ui.wireBtn)}</button>
+                  <button type="button" class="btn-secondary" data-action="skim-offshore" ${canWire ? "" : "disabled"}>${escapeHtml(wireLabel)}</button>
                   <button type="button" class="btn-primary" data-action="flee-offshore" ${canFlee ? "" : "disabled"}>${escapeHtml(sat.ui.fleeBtn)}</button>
                 </div>
               </div>`;

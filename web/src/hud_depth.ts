@@ -983,6 +983,8 @@ export function computeInspectorKey(
     snap.decrees.some((d) => d.id === "indexmiete_auto" && d.active) ? 1 : 0,
     Math.floor(snap.cash_eur / 50),
     snap.archetype,
+    snap.active_auction?.building_id ?? 0,
+    snap.active_auction?.current_bid_eur ?? 0,
     upgradePct ?? -1,
   ].join("|");
 }

@@ -716,9 +716,9 @@ impl SimState {
         if self.unlock_stage >= 5 {
             self.step_disasters(month_num);
         }
+        self.step_cash_front_laundering();
         self.step_v5_month(month_num);
         self.step_v2_month(month_num, sync_agents);
-        self.step_cash_front_laundering();
         self.recompute_derived();
 
         if self

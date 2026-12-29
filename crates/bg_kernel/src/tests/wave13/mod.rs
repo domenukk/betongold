@@ -834,3 +834,106 @@ fn wave38_polizeiwache_snapshot_and_discounted_police_gala() {
     assert_eq!(state.cash_eur, 200);
     assert_eq!(state.active_protest_count, 0);
 }
+
+#[test]
+fn wave39_cash_front_endless_cap_and_before_vote_day() {
+    use crate::{BuildingKind, BuildingOwner, GamePhase, TileCoord};
+
+    // 1. Endless vault > 500k EUR is NEVER truncated back to 500k by cash-front laundering.
+    let mut state = SimState::new_sandbox(Archetype::HipsterFlipper, 2027);
+    state.phase = GamePhase::Endless;
+    state.offshore_eur = 620_000;
+    let lot = (0..20_u8)
+        .flat_map(|z| (0..20_u8).map(move |x| TileCoord::new(x, z)))
+        .find(|&c| state.grid.check_placement(BuildingKind::Spaeti, c).valid)
+        .unwrap();
+    let sid = state
+        .grid
+        .try_place_internal(BuildingKind::Spaeti, lot, 0, 0)
+        .unwrap();
+    {
+        let b = state.grid.building_mut(sid).unwrap();
+        b.owner = BuildingOwner::Player;
+        b.cash_front = true;
+    }
+    state.step_fast_month();
+    assert!(
+        state.offshore_eur >= 620_000,
+        "Endless offshore vault ({}) must never be truncated below 620,000 EUR",
+        state.offshore_eur
+    );
+
+    // 2. Laundering runs before Vote Day resolves inside step_v5_month.
+    let mut v = SimState::new_sandbox(Archetype::RentShark, 2027);
+    let vlot = (0..20_u8)
+        .flat_map(|z| (0..20_u8).map(move |x| TileCoord::new(x, z)))
+        .find(|&c| v.grid.check_placement(BuildingKind::Spaeti, c).valid)
+        .unwrap();
+    let vsid = v
+        .grid
+        .try_place_internal(BuildingKind::Spaeti, vlot, 0, 0)
+        .unwrap();
+    {
+        let b = v.grid.building_mut(vsid).unwrap();
+        b.owner = BuildingOwner::Player;
+        b.cash_front = true;
+    }
+    v.offshore_eur = 10_000;
+    v.politics.referendum_pct = 85.0;
+    v.referendum_countdown_months = Some(1);
+    v.step_fast_month();
+    assert!(
+        v.offshore_eur >= 10_550,
+        "cash-front laundering must credit offshore_eur before Vote Day ends the run (got {})",
+        v.offshore_eur
+    );
+}
+
+#[test]
+fn wave39_auction_blocks_direct_buy_neutral_and_honest_coop_fair_preview() {
+    use crate::SimError;
+
+    // 1. Direct BuyNeutral on an actively auctioned house is rejected.
+    let mut state = SimState::new_sandbox(Archetype::RentShark, 2027);
+    state.cash_eur = 200_000;
+    state.auction_cooldown_months = 0;
+    state.active_dilemma = None;
+    state.active_court = None;
+    for _ in 0..8 {
+        if state.active_auction.is_some() {
+            break;
+        }
+        state.step_fast_month();
+    }
+    let auc_id = state
+        .active_auction
+        .as_ref()
+        .expect("active auction expected")
+        .building_id
+        .0;
+    let err = state
+        .apply_command(SimCommand::BuyNeutral { id: auc_id })
+        .expect_err("BuyNeutral must be rejected while building is in active auction");
+    assert_eq!(err, SimError::InvalidCommand("building_in_active_auction"));
+
+    // 2. HonestCoop auction dossier previews Fair rent (matching its RentTier::Fair cap).
+    let mut coop = SimState::new_sandbox(Archetype::HonestCoop, 2027);
+    coop.auction_cooldown_months = 0;
+    coop.active_dilemma = None;
+    coop.active_court = None;
+    for _ in 0..8 {
+        if coop.active_auction.is_some() {
+            break;
+        }
+        coop.step_fast_month();
+    }
+    let auc_bldg_id = coop.active_auction.as_ref().unwrap().building_id;
+    coop.selected_building = Some(auc_bldg_id);
+    let snap = coop.build_hud_snapshot(ViewSnapshotMeta::default());
+    let auc_snap = snap.active_auction.expect("coop auction snapshot");
+    let sel_snap = snap.selected.expect("selected auctioned house");
+    assert_eq!(
+        auc_snap.est_monthly_rent_eur, sel_snap.rent_preview_fair,
+        "HonestCoop auction preview must use Fair rent, not Greedy"
+    );
+}

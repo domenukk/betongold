@@ -258,6 +258,7 @@ export class HudController {
   public isTitleVisible(): boolean { return this.lastSnapshot === null || this.lastSnapshot.phase === "title"; }
   public isEndgameVisible(): boolean { return this.lastSnapshot !== null && isEndgamePhase(this.lastSnapshot.phase); }
   public isIntroOpen(): boolean { return this.onboarding.isIntroOpen(); }
+  public isPopoverOpen(): boolean { return this.ledgerTopic !== null || this.roadmapOpen || this.onboarding.isLegendOpen(); }
   public nextIntro(): void { this.onboarding.nextIntro(); }
   public prevIntro(): void { this.onboarding.prevIntro(); }
   public skipIntro(): void { this.onboarding.skipIntro(); }

@@ -986,9 +986,91 @@ export async function verifyPolizeiwacheProtestBanner(cdp: CdpClient): Promise<C
     dispersed &&
     cashAfter === withPrecinct.cash - 2_000;
 
+  // 5. Wave 39 UI regression checks on the same crisis_protest session:
+  //    (a) Cash-Only Front button shows explicit OFF -> ON badge & .is-active-gold background;
+  //    (b) Neutral commercial shop hides residential Simple Lage pill;
+  //    (c) Hovering Menu button or opening Ledger popover does NOT drag the camera via edge-pan.
+  await cdp.evalValue(`(() => {
+    const api = window.__BETONGOLD__;
+    api?.dispatch({ cmd: "set_tool", tool: "inspect" });
+    api?.dispatch({ cmd: "tile_action", x: 6, z: 6 });
+  })()`);
+  await waitForCondition(cdp, `window.__BETONGOLD__?.lastSnapshot?.selected?.kind === "spaeti"`, 5_000);
+  await sleep(140);
+  const cfBefore = (await cdp.evalValue(`(() => {
+    const btn = document.querySelector('[data-action="toggle-cash-front"]');
+    return {
+      hasGold: btn?.classList.contains("is-active-gold") ?? false,
+      badge: document.querySelector(".cash-front-badge")?.textContent?.trim() ?? "",
+    };
+  })()`)) as { readonly hasGold: boolean; readonly badge: string };
+  await clickSelector(cdp, '[data-action="toggle-cash-front"]');
+  await waitForCondition(cdp, `document.querySelector('[data-action="toggle-cash-front"]')?.classList.contains("is-active-gold") === true`, 5_000);
+  await sleep(120);
+  const cfAfter = (await cdp.evalValue(`(() => {
+    const btn = document.querySelector('[data-action="toggle-cash-front"]');
+    const bg = btn ? getComputedStyle(btn).backgroundColor : "";
+    return {
+      hasGold: btn?.classList.contains("is-active-gold") ?? false,
+      badge: document.querySelector(".cash-front-badge")?.textContent?.trim() ?? "",
+      bg,
+    };
+  })()`)) as { readonly hasGold: boolean; readonly badge: string; readonly bg: string };
+  // Sell the Spaeti back to Neutral and confirm neutral shop has NO residential .lage-pill.
+  await clickSelector(cdp, '[data-action="sell-building"]');
+  await sleep(180);
+  await cdp.evalValue(`window.__BETONGOLD__?.dispatch({ cmd: "tile_action", x: 6, z: 6 })`);
+  await waitForCondition(cdp, `window.__BETONGOLD__?.lastSnapshot?.selected?.owner === "neutral"`, 5_000);
+  await sleep(140);
+  const neutralShopLageCount = (await cdp.evalValue(`document.querySelectorAll(".is-neutral-card .lage-pill").length`)) as number;
+  // EdgeCornerScroller: hovering Menu button (inside 14px inset) must NOT move camera.
+  const menuRect = (await cdp.evalValue(`(() => {
+    const r = document.querySelector('[data-action="open-menu"]')?.getBoundingClientRect();
+    return r ? { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) } : null;
+  })()`)) as { readonly x: number; readonly y: number } | null;
+  await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 640, y: 360, button: "none" });
+  await sleep(100);
+  const camMenu0 = (await cdp.evalValue(`(() => { const o = window.__BETONGOLD__?.lastOverlay; return o ? { x: o.camera_target_x, z: o.camera_target_z } : null; })()`)) as { readonly x: number; readonly z: number } | null;
+  if (menuRect !== null) {
+    await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: menuRect.x, y: menuRect.y, button: "none" });
+    await sleep(360);
+  }
+  const camMenu1 = (await cdp.evalValue(`(() => { const o = window.__BETONGOLD__?.lastOverlay; return o ? { x: o.camera_target_x, z: o.camera_target_z } : null; })()`)) as { readonly x: number; readonly z: number } | null;
+  const menuDrift = camMenu0 && camMenu1 ? Math.hypot(camMenu1.x - camMenu0.x, camMenu1.z - camMenu0.z) : 99;
+  // Open Ledger popover and verify even (8, 8) bezel corner is paused while popover is open.
+  await clickSelector(cdp, '[data-action="toggle-ledger"][data-topic="cash"]');
+  await sleep(120);
+  const camPop0 = (await cdp.evalValue(`(() => { const o = window.__BETONGOLD__?.lastOverlay; return o ? { x: o.camera_target_x, z: o.camera_target_z } : null; })()`)) as { readonly x: number; readonly z: number } | null;
+  await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 8, y: 8, button: "none" });
+  await sleep(360);
+  const camPop1 = (await cdp.evalValue(`(() => { const o = window.__BETONGOLD__?.lastOverlay; return o ? { x: o.camera_target_x, z: o.camera_target_z } : null; })()`)) as { readonly x: number; readonly z: number } | null;
+  const popoverDrift = camPop0 && camPop1 ? Math.hypot(camPop1.x - camPop0.x, camPop1.z - camPop0.z) : 99;
+  await cdp.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 640, y: 360, button: "none" });
+
+  const wave39UiOk =
+    !cfBefore.hasGold &&
+    cfBefore.badge === "OFF" &&
+    cfAfter.hasGold &&
+    cfAfter.badge === "ON" &&
+    cfAfter.bg.includes("234") &&
+    neutralShopLageCount === 0 &&
+    menuDrift < 0.05 &&
+    popoverDrift < 0.05;
+
   return {
     name: "polizeiwache_protest_banner_discount_transition",
-    ok: withoutOk && withOk,
-    detail: JSON.stringify({ withoutPrecinct, withPrecinct, clicked, dispersed, cashAfter }),
+    ok: withoutOk && withOk && wave39UiOk,
+    detail: JSON.stringify({
+      withoutPrecinct,
+      withPrecinct,
+      clicked,
+      dispersed,
+      cashAfter,
+      cfBefore,
+      cfAfter,
+      neutralShopLageCount,
+      menuDrift: Number(menuDrift.toFixed(3)),
+      popoverDrift: Number(popoverDrift.toFixed(3)),
+    }),
   };
 }

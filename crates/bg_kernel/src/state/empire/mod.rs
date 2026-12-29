@@ -426,7 +426,11 @@ impl SimState {
             return;
         }
         let cap = crate::ids::OFFSHORE_TARGET_EUR.saturating_mul(2);
-        self.offshore_eur = self.offshore_eur.saturating_add(total_laundered).min(cap);
+        let effective_cap = cap.max(self.offshore_eur);
+        self.offshore_eur = self
+            .offshore_eur
+            .saturating_add(total_laundered)
+            .min(effective_cap);
         let scandal_add = crate::numeric::usize_to_f32(active_shops.len()) * 1.4;
         self.politics.scandal_pct = (self.politics.scandal_pct + scandal_add).clamp(0.0, 100.0);
         if let Some(&(px, pz)) = active_shops.first() {

@@ -1153,6 +1153,7 @@ async function boot(): Promise<void> {
       !hud.isTitleVisible() &&
       !hud.isEndgameVisible() &&
       !hud.isIntroOpen() &&
+      !hud.isPopoverOpen() &&
       !paintingActive &&
       activeTouches.size === 0;
     const edgePan = edgeScroller.step(nowMs, canEdgePan, pointerOverUi, lastOverlay?.camera_distance ?? 28);

@@ -112,8 +112,8 @@ export function pickLoadingTip(step: number, locale: Locale): string {
 }
 
 const EDGE_MARGIN_PX = 40;
-const EDGE_OUTER_OVERRIDE_PX = 22;
-const CORNER_ZONE_PX = 56;
+const EDGE_OUTER_OVERRIDE_PX = 12;
+const CORNER_ZONE_PX = 48;
 
 /**
  * Unified desktop window-level edge & corner camera scroller.
@@ -190,12 +190,12 @@ export class EdgeCornerScroller {
     const inCorner =
       (this.x < CORNER_ZONE_PX || this.x > w - CORNER_ZONE_PX) &&
       (this.y < CORNER_ZONE_PX || this.y > h - CORNER_ZONE_PX);
-    const inOuterRim =
+    const inOuterBezel =
       this.x < EDGE_OUTER_OVERRIDE_PX ||
       this.x > w - EDGE_OUTER_OVERRIDE_PX ||
       this.y < EDGE_OUTER_OVERRIDE_PX ||
       this.y > h - EDGE_OUTER_OVERRIDE_PX;
-    if (overInteractive && !inOuterRim && !inCorner) return null;
+    if (overInteractive && !inOuterBezel) return null;
 
     let right = 0;
     if (nearLeft) right = -((EDGE_MARGIN_PX - this.x) / EDGE_MARGIN_PX);

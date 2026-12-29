@@ -582,6 +582,8 @@ export function renderInspectorHtml(
     const canAfford = snap.cash_eur >= buyPrice;
     const lockedLabel = locale === "de" ? "Erst Miete +" : "Raise rent first";
     const isAltbau = b.kind === "altbau";
+    const isResidential = isResidentialKind(b.kind);
+    const inAuction = snap.active_auction !== null && snap.active_auction.building_id === b.id;
     const buyCta = isAltbau
       ? locale === "de"
         ? `Altbau kaufen · ${formatEur(buyPrice, locale)}`
@@ -590,6 +592,23 @@ export function renderInspectorHtml(
     const heritagePill = isAltbau
       ? `<span class="insp-heritage-pill">${svgSparkle()}<span>${escapeHtml(locale === "de" ? "Altbau-Charme · begrenzt!" : "Altbau-Charme · finite!")}</span></span>`
       : "";
+    const statusLabel = inAuction
+      ? locale === "de"
+        ? "In Zwangsversteigerung"
+        : "In Foreclosure Auction"
+      : sat.ui.forSale;
+    const auctionBid = snap.active_auction !== null ? formatEur(snap.active_auction.current_bid_eur, locale) : "";
+    const actionBtn = inAuction
+      ? `<button type="button" class="btn-primary insp-btn-lg" data-action="open-auction">
+          ${svgGavel(true)}
+          <span>${escapeHtml(locale === "de" ? `Zur Auktion · ${auctionBid}` : `Open Auction · ${auctionBid}`)}</span>
+        </button>`
+      : stage >= 2
+        ? `<button type="button" class="btn-buy insp-btn-lg${canAfford ? " is-pulse-sage" : ""}" data-action="buy-neutral" data-id="${b.id}" ${canAfford ? "" : "disabled"}>
+            ${svgKey()}
+            <span>${escapeHtml(buyCta)}</span>
+          </button>`
+        : `<div class="insp-locked-row">${svgLock()}${svgCoin()}<span>${escapeHtml(lockedLabel)}</span></div>`;
     return `
       <div class="insp-card ui-interactive is-neutral-card">
         <div class="insp-head">
@@ -597,14 +616,14 @@ export function renderInspectorHtml(
             <span class="insp-ico is-dashed">${svgHouseDashed()}</span>
             <div>
               <h3 class="insp-title">${escapeHtml(sat.ui.neighborPrefix(info.name))}</h3>
-              <span class="insp-status is-muted">${escapeHtml(sat.ui.forSale)}</span>
+              <span class="insp-status ${inAuction ? "is-warn" : "is-muted"}">${escapeHtml(statusLabel)}</span>
             </div>
           </div>
           <button type="button" class="btn-close-ico" data-action="close-inspector" aria-label="${escapeHtml(c.close)}" title="${escapeHtml(c.close)}">${svgClose()}</button>
         </div>
         <div class="insp-kiez-row">
           <span class="insp-kiez-pill">${escapeHtml(kiezText)}</span>
-          ${renderLageBadgeHtml(b.lage, b.lage_flags, locale)}
+          ${isResidential ? renderLageBadgeHtml(b.lage, b.lage_flags, locale) : ""}
           ${heritagePill}
         </div>
         ${(() => {
@@ -613,22 +632,20 @@ export function renderInspectorHtml(
             perks.length > 0
               ? `<div class="auction-perks">${perks.map((p) => `<span class="lage-perk-tag">${escapeHtml(p)}</span>`).join("")}</div>`
               : "";
-          const estRent = b.rent_preview_greedy > 0 ? b.rent_preview_greedy : b.rent_preview_fair;
+          const estRent =
+            snap.archetype === "honest_coop"
+              ? b.rent_preview_fair
+              : b.rent_preview_greedy > 0
+                ? b.rent_preview_greedy
+                : b.rent_preview_fair;
           const maxSqm = Math.round(b.willingness_eur_sqm);
           const metaRow =
-            isResidentialKind(b.kind) && (estRent > 0 || maxSqm > 0)
+            isResidential && (estRent > 0 || maxSqm > 0)
               ? `<div class="neutral-lage-meta tabular"><span>${escapeHtml(locale === "de" ? "Miete (ca.)" : "Est. Rent")}: <strong class="meta-good">${escapeHtml(formatCompactEur(estRent, locale))}/m</strong></span><span>${escapeHtml(maxSqm > 0 ? `Max €${maxSqm}/m²` : "")}</span></div>`
               : "";
           return `${perkRow}${metaRow}`;
         })()}
-        ${
-          stage >= 2
-            ? `<button type="button" class="btn-buy insp-btn-lg${canAfford ? " is-pulse-sage" : ""}" data-action="buy-neutral" data-id="${b.id}" ${canAfford ? "" : "disabled"}>
-                ${svgKey()}
-                <span>${escapeHtml(buyCta)}</span>
-              </button>`
-            : `<div class="insp-locked-row">${svgLock()}${svgCoin()}<span>${escapeHtml(lockedLabel)}</span></div>`
-        }
+        ${actionBtn}
       </div>`;
   }
 
@@ -831,16 +848,18 @@ export function renderInspectorHtml(
     isCommercialShop && stage >= 5
       ? (() => {
           const on = b.cash_front === true;
+          const stateBadge = on ? (de ? "AN" : "ON") : de ? "AUS" : "OFF";
           const lbl = de ? "Nur Barzahlung (Geldwäsche)" : "Cash-Only Front (Launder)";
           const sub = de
-            ? `+75 % · +${formatCompactEur(launderEur, locale)}/m Zürich · +Skandal`
+            ? `+75\u00A0% · +${formatCompactEur(launderEur, locale)}/m Zürich · +Skandal`
             : `+75% · +${formatCompactEur(launderEur, locale)}/m Zürich · +Scandal`;
           const tip = de
-            ? `Nur Barzahlung: +75 % Umsatz & ${launderEur} €/Mo direkt ins Zürich-Konto — +1,4 % Skandal/Mo & Steuerfahndung-Risiko!`
-            : `Cash-Only Front: +75% shop revenue & €${launderEur}/mo laundered straight to Zürich — +1.4% Scandal/mo & tax-raid risk!`;
-          return `<button type="button" class="btn-secondary insp-btn${on ? " is-active-gold" : ""}" data-action="toggle-cash-front" data-id="${b.id}" title="${escapeHtml(tip)}" aria-pressed="${on}">
+            ? `Nur Barzahlung (${stateBadge}): +75\u00A0% Umsatz & ${launderEur}\u00A0€/Mo direkt ins Zürich-Konto — +1,4\u00A0% Skandal/Mo & Steuerfahndung-Risiko!`
+            : `Cash-Only Front (${stateBadge}): +75% shop revenue & €${launderEur}/mo laundered straight to Zürich — +1.4% Scandal/mo & tax-raid risk!`;
+          return `<button type="button" class="btn-secondary insp-btn insp-cash-front-btn${on ? " is-active-gold" : ""}" data-action="toggle-cash-front" data-id="${b.id}" title="${escapeHtml(tip)}" aria-pressed="${on}">
             ${svgCoin()}
-            <span>${escapeHtml(lbl)}</span>
+            <span class="insp-cash-front-lbl">${escapeHtml(lbl)}</span>
+            <span class="cash-front-badge${on ? " is-on" : ""}">${escapeHtml(stateBadge)}</span>
             <span class="insp-btn-tag tabular">${escapeHtml(sub)}</span>
           </button>`;
         })()

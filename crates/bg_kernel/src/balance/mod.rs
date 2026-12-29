@@ -410,10 +410,10 @@ fn resolve_dilemma_and_court(bot: BotKind, state: &mut SimState) {
         let _res = state.apply_command(cmd);
     }
     if state.active_dilemma.is_some() {
-        let calm_thresh = if bot == BotKind::AggressiveShark {
-            36.0
-        } else {
-            54.0
+        let calm_thresh = match bot {
+            BotKind::AggressiveShark => 36.0,
+            BotKind::SubsidyPlayer => 46.0,
+            _ => 54.0,
         };
         let preferred = if matches!(bot, BotKind::CautiousNewcomer | BotKind::HonestCoopBot)
             || state.politics.referendum_pct > calm_thresh

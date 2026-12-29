@@ -288,6 +288,13 @@ impl SimState {
         if self.unlock_stage < 2 {
             return Err(SimError::InvalidCommand("buy_requires_stage_2"));
         }
+        if self
+            .active_auction
+            .as_ref()
+            .is_some_and(|a| a.building_id == id)
+        {
+            return Err(SimError::InvalidCommand("building_in_active_auction"));
+        }
         let (price, pos) = {
             let bldg = self
                 .grid

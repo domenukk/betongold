@@ -570,8 +570,9 @@
 .btn-slot .ico { width: 14px; height: 14px; flex-shrink: 0; }
 .goal-net-mobile { display: none; }
 .top-pivot-btn {
-  border: 0; border-radius: 999px; background: var(--gold); color: var(--ink);
+  border: 0; border-radius: 999px; background: var(--yellow); color: var(--ink);
   cursor: pointer; padding: 0 8px; font-weight: 800; animation: pulseGuide 1.8s ease-in-out infinite;
+  flex-shrink: 0;
 }
 .top-pivot-btn:hover { filter: brightness(0.95); }
 
@@ -599,9 +600,10 @@
   .top-bar:has(.has-depth) .top-metrics {
     grid-column: 1 / -1; grid-row: 1; height: 36px; min-height: 36px;
     flex-wrap: nowrap; justify-content: space-between; padding: 2px 5px; gap: 2px;
-    overflow: hidden;
+    overflow-x: auto; overflow-y: hidden; scrollbar-width: none;
   }
-  .top-metrics .metric-pill { height: 28px; padding: 0 3px; font-size: 11px; gap: 3px; }
+  .top-metrics::-webkit-scrollbar { display: none; }
+  .top-metrics .metric-pill { height: 28px; padding: 0 3px; font-size: 11px; gap: 3px; flex-shrink: 0; }
   .top-metrics .metric-cash-val { font-size: 12px; }
   .top-metrics .metric-delta-inline { font-size: 10px; }
   .top-metrics .metric-ico .ico { width: 13px; height: 13px; }

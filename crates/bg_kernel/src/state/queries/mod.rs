@@ -459,7 +459,12 @@ impl SimState {
                 |b| {
                     let (tier, flags) = crate::economy::compute_building_lage(&self.grid, b);
                     let spec = building_spec(b.kind);
-                    let est = preview_monthly_rent_eur(&self.grid, b, RentTier::Greedy, ctx);
+                    let preview_tier = if self.archetype == Archetype::HonestCoop {
+                        RentTier::Fair
+                    } else {
+                        RentTier::Greedy
+                    };
+                    let est = preview_monthly_rent_eur(&self.grid, b, preview_tier, ctx);
                     (
                         b.kind,
                         b.luxury,
