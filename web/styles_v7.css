@@ -182,9 +182,6 @@
     content: ""; display: block; width: 32px; height: 3px; border-radius: 999px;
     background: rgba(29, 31, 33, 0.20); margin: -2px auto 6px;
   }
-  .top-metrics.has-depth .metric-cash-btn::after {
-    content: "▾"; font-size: 9px; opacity: 0.55; margin-left: 1px;
-  }
 }
 
 /* Persisted Font Size preference (S / M / L) — scales UI surfaces cleanly while keeping 3D world-space pins 1:1 */

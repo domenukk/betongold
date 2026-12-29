@@ -183,7 +183,7 @@ function renderGoalChipContent(snap: HudSnapshot, locale: Locale): { readonly ht
     const lbl = locale === "de" ? "Förderung" : "Grant";
     return {
       title: `${lbl} · ${netShort}`,
-      html: `<span class="goal-seq">${svgSenate()}${svgArrowRight()}${svgCoin()}<span class="goal-plus" aria-hidden="true">+</span></span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span><span class="goal-label">${escapeHtml(lbl)}</span>`,
+      html: `<span class="goal-seq">${svgSenate()}${svgArrowRight()}${svgCoin()}</span><span class="goal-net-mobile tabular ${netTone}">${escapeHtml(netShort)}</span> <span class="goal-label">${escapeHtml(lbl)}</span>`,
     };
   }
 
@@ -793,7 +793,7 @@ export function renderInspectorHtml(
       ? `<button type="button" class="btn-secondary insp-btn insp-renovate-btn" data-action="renovate" data-id="${b.id}" title="${escapeHtml(renovateTip)}" ${b.condition !== "normal" || snap.cash_eur < b.renovate_cost_eur ? "disabled" : ""}>
           ${svgCrane()}
           <span>${escapeHtml(c.inspector.renovate)}</span>
-          <span class="insp-btn-tag tabular">+55% · −25%€</span>
+          <span class="insp-btn-tag tabular">${escapeHtml(de ? "+55\u00A0% Miete · −25\u00A0% Kosten" : "+55% rent · −25% upkeep")}</span>
           <span class="tabular btn-price">${escapeHtml(formatCompactEur(b.renovate_cost_eur, locale))}</span>
         </button>`
       : "";

@@ -219,7 +219,7 @@ export function renderCourtModalV2Html(
         <div class="court-hero">
           ${renderPortraitHtml("streng", locale, "md")}
           <div class="court-hero-text">
-            <div class="court-kicker">${escapeHtml(c.court.title)} · ${escapeHtml(sat.ui.round1)} · <span class="modal-cash-pill tabular">${svgCoin()}<strong>${escapeHtml(formatEur(cashEur, locale))}</strong></span></div>
+            <div class="court-kicker">${escapeHtml(c.court.title)} · ${escapeHtml(sat.ui.round1)} <span class="modal-cash-pill tabular">${svgCoin()}<strong>${escapeHtml(formatEur(cashEur, locale))}</strong></span></div>
             <h2 class="modal-title">${svgGavel(true)} ${escapeHtml(address)}</h2>
             <p class="court-stakes">${escapeHtml(sat.ui.courtStakes)}</p>
             ${quirkTagHtml}

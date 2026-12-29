@@ -130,29 +130,29 @@ const TITLE_PERSONAS: Readonly<Record<Archetype, TitlePersonaMeta>> = {
   rent_shark: {
     shortEn: "Rent Shark",
     shortDe: "Miethai",
-    perkEn: "+20% rent hikes · −20% renos · +20% unrest",
-    perkDe: "+20 % Mieterhöhung · −20 % Sanierung · +20 % Unruhe",
+    perkEn: "+20% rent hikes · −20% reno cost · +20% unrest",
+    perkDe: "+20\u00A0% Mieterhöhung · −20\u00A0% Sanierungskosten · +20\u00A0% Unruhe",
     icon: () => svgFaceUltra(),
   },
   subsidy_baron: {
     shortEn: "Grant Baron",
     shortDe: "Subv.-Baron",
-    perkEn: "+40% Senate grants · −25% decrees · €3.5k lobbying",
-    perkDe: "+40 % Zuschüsse · −25 % Dekrete · 3,5k € Lobby",
+    perkEn: "+40% grants · −25% decree cost · €3.5k lobby (vs €4.5k)",
+    perkDe: "+40\u00A0% Zuschüsse · −25\u00A0% Dekretkosten · 3,5k\u00A0€ Lobby (statt 4,5k)",
     icon: () => svgSenate(),
   },
   hipster_flipper: {
     shortEn: "Gentrifier",
     shortDe: "Gentrifizierer",
-    perkEn: "+35% Späti & Matcha hype · sells mold as patina",
-    perkDe: "+35 % Späti- & Matcha-Hype · Schimmel als Patina",
+    perkEn: "+35% Späti & Matcha hype · −40% repair cost",
+    perkDe: "+35\u00A0% Späti- & Matcha-Hype · −40\u00A0% Reparaturkosten",
     icon: () => ICONS.matcha_bistro(),
   },
   honest_coop: {
     shortEn: "Honest Co-op",
     shortDe: "Genosse",
-    perkEn: "−50% unrest · fair rents only · brutal co-op upkeep (Hard Mode)",
-    perkDe: "−50 % Unruhe · faire Mieten · harter Genossenschafts-Unterhalt (Schwer)",
+    perkEn: "−50% unrest · fair rents only · steep co-op upkeep (Hard)",
+    perkDe: "−50\u00A0% Unruhe · nur faire Mieten · hoher Genossenschafts-Unterhalt (Schwer)",
     icon: () => svgFaceFair(),
   },
 };
@@ -355,8 +355,8 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "baerbel",
     schemeEn: "Coffee PR",
     schemeDe: "Kaffeeklatsch",
-    tagHtmlEn: `${svgMegaphone(false)}−5% · ${ICONS.faction_investors()}−3%`,
-    tagHtmlDe: `${svgMegaphone(false)}−5% · ${ICONS.faction_investors()}−3%`,
+    tagHtmlEn: `+12% · ${svgMegaphone(false)}−5%`,
+    tagHtmlDe: `+12\u00A0% · ${svgMegaphone(false)}−5\u00A0%`,
     tipEn: "Kiez-Kaffeeklatsch: +12% Tenants, −5% Vote, +4% occupancy on weakest house, −3% Investors, +2% Scandal",
     tipDe: "Kiez-Kaffeeklatsch: +12 % Mieter, −5 % Votum, +4 % Belegung im schwächsten Haus, −3 % Investoren, +2 % Skandal",
     quipsEn: [
@@ -374,8 +374,8 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "faxmann",
     schemeEn: "Donate",
     schemeDe: "Spende",
-    tagHtmlEn: `−2m CD · ${ICONS.faction_creatives()}−2%`,
-    tagHtmlDe: `−2m Sperre · ${ICONS.faction_creatives()}−2%`,
+    tagHtmlEn: `+14% · −2 mo wait`,
+    tagHtmlDe: `+14\u00A0% · −2 Mo Sperre`,
     tipEn: "Backroom Donation: +14% Senate, trims 2 mo off longest grant cooldown, −2% Creatives, +6% Scandal",
     tipDe: "Hinterzimmer-Spende: +14 % Senat, verkürzt längste Förder-Sperre um 2 Mo, −2 % Kreative, +6 % Skandal",
     quipsEn: [
@@ -393,8 +393,8 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "hebel",
     schemeEn: "Pitch",
     schemeDe: "Pitch",
-    tagHtmlEn: `${svgCoin()}+Rebate · ${ICONS.faction_tenants()}−5%`,
-    tagHtmlDe: `${svgCoin()}+Bonus · ${ICONS.faction_tenants()}−5%`,
+    tagHtmlEn: `+12% · ${svgCoin()}+Rebate`,
+    tagHtmlDe: `+12\u00A0% · ${svgCoin()}+Bonus`,
     tipEn: "Champagne Pitch: +12% Investors, +4 Hype, refunds 1 mo interest (or +€1.5k rebate), −5% Tenants",
     tipDe: "Champagner-Pitch: +12 % Investoren, +4 Hype, erstattet 1 Mo Zinsen (oder +1,5k €), −5 % Mieter",
     quipsEn: [
@@ -412,8 +412,8 @@ const CABINET_FACTION_META: Readonly<Record<FactionId, CabinetFactionMeta>> = {
     portrait: "matti",
     schemeEn: "Rave",
     schemeDe: "Loft-Rave",
-    tagHtmlEn: `${svgSparkle()}+6 · ${ICONS.faction_senate()}−2%`,
-    tagHtmlDe: `${svgSparkle()}+6 · ${ICONS.faction_senate()}−2%`,
+    tagHtmlEn: `+14% · +6 Hype`,
+    tagHtmlDe: `+14\u00A0% · +6 Hype`,
     tipEn: "Secret Loft Rave: +14% Creatives, +6 Hype, +5% condition on a venue/block, +3% Vote, −2% Senate",
     tipDe: "Geheimer Loft-Rave: +14 % Kreative, +6 Hype, +5 % Zustand auf einem Haus, +3 % Votum, −2 % Senat",
     quipsEn: [
@@ -540,8 +540,8 @@ export function renderSenateModalHtml(
       0,
       Math.round(snap.monthly_debt_service_eur ?? snap.monthly_interest_eur),
     );
-    const fixedCosts = fixedDecrees + fixedDebt;
-    const varUpkeep = Math.max(0, snap.monthly_upkeep_eur - fixedCosts);
+    const operatingUpkeep = Math.max(0, snap.monthly_upkeep_eur - fixedDebt);
+    const varUpkeep = Math.max(0, operatingUpkeep - fixedDecrees);
     const baseVar = varUpkeep > 0 ? varUpkeep / Math.max(0.4, avg / 100) : 0;
     const stances = [
       {
@@ -574,15 +574,15 @@ export function renderSenateModalHtml(
       <div class="empire-card">
         <div class="empire-card-head">
           <strong>${escapeHtml(sat.ui.upkeepTitle)}</strong>
-          <strong class="tabular empire-cost">${escapeHtml(formatEur(snap.monthly_upkeep_eur, locale))}${escapeHtml(c.senate.monthly)}</strong>
+          <strong class="tabular empire-cost">${escapeHtml(formatEur(operatingUpkeep, locale))}${escapeHtml(c.senate.monthly)}</strong>
         </div>
         <div class="stance-seg" role="group" aria-label="${escapeHtml(sat.ui.upkeepTitle)}">
           ${stances
             .map((st) => {
               const selected = st.pct === activePct;
               const estCost = selected
-                ? snap.monthly_upkeep_eur
-                : fixedCosts + Math.round(baseVar * (st.pct / 100));
+                ? operatingUpkeep
+                : fixedDecrees + Math.round(baseVar * (st.pct / 100));
               const sub = `${formatEur(estCost, locale)}${c.senate.monthly}`;
               return `<button type="button" class="stance-btn ${st.tone}${selected ? " is-active" : ""}" data-action="set-all-upkeep" data-pct="${st.pct}" title="${escapeHtml(st.tip)}" aria-pressed="${selected}"><span class="stance-btn-top">${st.icon}<span>${escapeHtml(st.label)} ${st.pct}%</span></span><small class="tabular">${escapeHtml(sub)}</small><span class="stance-effect-tag">${escapeHtml(st.effect)}</span></button>`;
             })
@@ -779,7 +779,7 @@ export function renderMenuModalHtml(state: MenuRenderState): string {
         <button type="button" class="btn-primary btn-resume" data-action="close-modal">${escapeHtml(sat.ui.resume)}</button>
 
         <div class="menu-quick-row">
-          <button type="button" class="btn-secondary menu-quick-btn tabular" data-action="open-trophies">${svgTrophy()}<span>${escapeHtml(de ? "Erfolge" : "Trophies")} (${trophyCount}/16)</span></button>
+          <button type="button" class="btn-secondary menu-quick-btn tabular" data-action="open-trophies">${svgTrophy()}<span>${escapeHtml(de ? "Erfolge" : "Achievements")} (${trophyCount}/16)</span></button>
           <button type="button" class="btn-secondary menu-quick-btn" data-action="replay-intro">${svgBookGuide()}<span>${escapeHtml("Intro & Guide")}</span></button>
         </div>
 
@@ -794,7 +794,7 @@ export function renderMenuModalHtml(state: MenuRenderState): string {
         ${renderFontSizeRowHtml(state.fontSize ?? "md", state.locale)}
 
         <div class="settings-row">
-          <span class="settings-label">${svgSun()}<span>${escapeHtml(sat.ui.time)}</span></span>
+          <span class="settings-label">${svgSun()}<span>${escapeHtml(de ? "Wetter" : "Weather")}</span></span>
           <div class="seg-inline" role="group">
             ${MOOD_ORDER.map((m) => `<button type="button" class="seg-inline-btn${state.mood === m ? " is-active" : ""}" data-action="set-mood" data-mood="${m}" aria-pressed="${state.mood === m}">${escapeHtml(c.moods[m])}</button>`).join("")}
           </div>
