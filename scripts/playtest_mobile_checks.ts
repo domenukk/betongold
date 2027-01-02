@@ -306,6 +306,23 @@ export async function runExtendedMobileChecks(
   await cdp.evalValue(`(() => { const id = window.__BETONGOLD__?.lastOverlay?.owner_badges?.[0]?.id; if (typeof id === "number") window.__BETONGOLD__?.dispatch({ cmd: "select_building", id }); })()`);
   await sleep(250);
   await audit("crisis_and_inspector");
+  const crisisClip = (await cdp.evalValue(`(() => {
+    const banner = document.getElementById("crisis-banner");
+    const gala = document.querySelector('[data-action="protest-method"][data-method="police_gala"]');
+    if (!(banner instanceof HTMLElement) || !(gala instanceof HTMLElement)) return { ok: false, reason: "missing" };
+    const br = banner.getBoundingClientRect();
+    const gr = gala.getBoundingClientRect();
+    return {
+      ok: banner.scrollHeight <= banner.clientHeight + 2 && gr.bottom <= br.bottom + 1 && gr.top >= br.top - 1,
+      scrollH: banner.scrollHeight,
+      clientH: banner.clientHeight,
+      bannerBottom: Math.round(br.bottom),
+      galaBottom: Math.round(gr.bottom),
+    };
+  })()`)) as { readonly ok: boolean; readonly scrollH?: number; readonly clientH?: number };
+  if (!crisisClip.ok) {
+    overflowStates.push(`crisis_banner_clipped:${JSON.stringify(crisisClip)}`);
+  }
   const shotCrisis = join(outDir, "10f_mobile_crisis_inspector.png");
   await cdp.screenshot(shotCrisis);
   shots.push(shotCrisis);

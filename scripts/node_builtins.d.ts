@@ -169,6 +169,10 @@ declare module "node:url" {
   export function fileURLToPath(url: string): string;
 }
 
+declare module "node:zlib" {
+  export function gzipSync(data: Uint8Array, options?: { readonly level?: number }): Uint8Array;
+}
+
 interface NodeBuffer extends Uint8Array {
   toString(encoding?: "utf8" | "base64" | "hex"): string;
 }

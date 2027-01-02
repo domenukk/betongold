@@ -1130,6 +1130,14 @@ async function main(): Promise<void> {
         record("zero_text_close_buttons", foundTextClose.length === 0, JSON.stringify(foundTextClose));
         checks.push(await verifyPolizeiwacheProtestBanner(cdp));
       }
+
+      // Repeat-visit Service Worker + CacheStorage WASM caching check (on live desktop CDP before close)
+      const cacheRes = await runWasmCacheReloadCheck(
+        cdp,
+        `http://127.0.0.1:${server.port}/`,
+        opts.timeoutMs,
+      );
+      record("wasm_repeat_visit_cache", cacheRes.ok, cacheRes.detail);
     } finally {
       cdp.close();
       if (typeof targetRes.id === "string") {
@@ -1150,14 +1158,6 @@ async function main(): Promise<void> {
     );
     checks.push(mobileRes.check);
     for (const s of mobileRes.screenshots) screenshots.push(s);
-
-    // Repeat-visit Service Worker + CacheStorage WASM caching check
-    const cacheRes = await runWasmCacheReloadCheck(
-      cdp,
-      `http://127.0.0.1:${server.port}/`,
-      opts.timeoutMs,
-    );
-    record("wasm_repeat_visit_cache", cacheRes.ok, cacheRes.detail);
   } finally {
     if (chrome !== null) await terminateChild(chrome.proc);
     await terminateChild(server.proc);

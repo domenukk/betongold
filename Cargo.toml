@@ -28,15 +28,22 @@ bevy = { version = "0.20.1", default-features = false, features = [
   "bevy_asset",
   "bevy_log",
   "bevy_state",
-  "default_font",
-  "3d_bevy_render",
-  "2d_bevy_render",
-  "scene",
-  "png",
-  "jpeg",
-  "webp",
+  "bevy_camera",
+  "bevy_color",
+  "bevy_image",
+  "bevy_light",
+  "bevy_mesh",
+  "bevy_shader",
+  "bevy_material",
+  "bevy_window",
+  "bevy_render",
+  "bevy_core_pipeline",
+  "bevy_pbr",
+  "bevy_anti_alias",
+  "bevy_post_process",
   "smaa_luts",
   "tonemapping_luts",
+  "zstd_rust",
 ] }
 
 # Pure-Rust audio DSP & typed shader templating stack
@@ -174,15 +181,15 @@ strip = "symbols"
 
 [profile.wasm-release]
 inherits = "release"
-opt-level = 3
+opt-level = "z"
 lto = "thin"
 codegen-units = 1
 panic = "abort"
 strip = "none"
 
 [profile.wasm-release.package.bg_kernel]
-opt-level = 3
+opt-level = "s"
 [profile.wasm-release.package.bg_render]
-opt-level = 3
+opt-level = "s"
 [profile.wasm-release.package.bg_audio]
-opt-level = 3
+opt-level = "s"

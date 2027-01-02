@@ -748,13 +748,58 @@ html[data-font-size="lg"] .modal-sheet {
     z-index: 38;
   }
   .crisis-banner {
-    top: 88px;
+    top: 86px;
     left: 8px;
     right: 8px;
     width: auto;
-    max-height: 34dvh;
+    gap: 6px;
+    max-height: calc(38dvh);
     overflow-y: auto;
     z-index: 29;
+  }
+  .crisis-card {
+    padding: 8px 10px;
+  }
+  .crisis-title {
+    font-size: 12.5px;
+    gap: 4px;
+  }
+  .crisis-title .ico {
+    width: 14px;
+    height: 14px;
+  }
+  .crisis-months,
+  .crisis-jump {
+    font-size: 10px;
+    padding: 2px 6px;
+  }
+  .crisis-text {
+    margin: 2px 0 6px;
+    font-size: 11px;
+    line-height: 1.25;
+  }
+  .crisis-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 5px;
+  }
+  .crisis-card .btn-crisis-primary,
+  .crisis-card .btn-crisis-ghost {
+    padding: 5px 7px;
+    font-size: 11px;
+    line-height: 1.2;
+    min-height: 32px;
+  }
+  .crisis-card.is-protest .crisis-actions .btn-crisis-ghost:nth-child(3) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .protest-btn-sub {
+    font-size: 9.5px;
+    line-height: 1.15;
   }
   .banter-strip,
   .banter-strip.is-shifted {
@@ -820,7 +865,7 @@ html[data-font-size="lg"] .modal-sheet {
     display: none !important;
   }
   #hud-root:has(#crisis-banner:not(.is-hidden)) #inspector-panel {
-    max-height: calc(100dvh - 286px);
+    max-height: calc(100dvh - 332px);
   }
   #hud-root:has(#stage-banner:not(.is-hidden)) #banter-strip,
   #hud-root:has(#stage-banner:not(.is-hidden)) #toast-stack,

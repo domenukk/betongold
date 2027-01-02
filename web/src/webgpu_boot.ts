@@ -6,7 +6,7 @@ import type { BetongoldWasmExports, RendererBackend, WasmCacheSource } from "./t
 const REQUIRED_WEBGPU_BLOOM_FEATURE = "rg11b10ufloat-renderable";
 const ASYNC_WEBGPU_READY_TIMEOUT_MS = 12_000;
 const MOBILE_UA_RE = /Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i;
-const FALLBACK_WASM_ESTIMATE_BYTES = 35_000_000;
+const FALLBACK_WASM_ESTIMATE_BYTES = 19_500_000;
 const WASM_CACHE_NAME = "betongold-wasm-v1";
 
 export interface AssetVersionManifest {

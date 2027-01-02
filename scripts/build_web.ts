@@ -16,6 +16,7 @@ import {
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gzipSync } from "node:zlib";
 
 interface BuildOptions {
   readonly release: boolean;
@@ -230,6 +231,10 @@ function buildWasmBackend(
         wasmOpt,
         [
           "-Oz",
+          "--converge",
+          "--duplicate-function-elimination",
+          "--merge-similar-functions",
+          "--low-memory-unused",
           "--enable-bulk-memory",
           "--enable-bulk-memory-opt",
           "--enable-nontrapping-float-to-int",
@@ -239,6 +244,7 @@ function buildWasmBackend(
           "--enable-multivalue",
           "--enable-simd",
           "--strip-debug",
+          "--strip-producers",
           "-o",
           outWasm,
           outWasm,
@@ -247,9 +253,18 @@ function buildWasmBackend(
       );
     }
   }
-  if (!existsSync(outWasm) || !WebAssembly.validate(readFileSync(outWasm))) {
+  if (!existsSync(outWasm)) {
+    throw new Error(`Emitted WASM missing: ${outWasm}`);
+  }
+  const wasmBytes = readFileSync(outWasm);
+  if (!WebAssembly.validate(wasmBytes)) {
     throw new Error(`Emitted WASM failed standard WebAssembly.validate(): ${outWasm}`);
   }
+  const gzBytes = gzipSync(wasmBytes, { level: 9 }).byteLength;
+  const toMb = (n: number): string => (n / (1024 * 1024)).toFixed(2);
+  console.log(
+    `[build_web] ${feature}/${profile}: raw=${toMb(wasmBytes.byteLength)} MiB (${String(wasmBytes.byteLength)} B), gzip=${toMb(gzBytes)} MiB (${String(gzBytes)} B)`,
+  );
 }
 
 function atomicSwap(stagingDir: string, liveDir: string): void {
