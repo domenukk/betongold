@@ -3,6 +3,7 @@ import { existsSync, writeFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { runExtendedMobileChecks } from "./playtest_mobile_checks.js";
 
 export interface PlaytestOptions {
   readonly dir: string;
@@ -731,36 +732,10 @@ export async function runMobileViewportCheck(
     const touchDragPanned = Math.hypot(postDrag.tx - preDrag.tx, postDrag.tz - preDrag.tz) > 0.3;
     const touchDragNoBuild = postDrag.bldgCount === preDrag.bldgCount;
 
-    // 3. Short single-finger tap on an empty land lot builds a CityPark.
-    const beforeBuild = (await cdp.evalValue(`(() => {
-      const s = window.__BETONGOLD__?.pollForce() ?? window.__BETONGOLD__?.lastSnapshot;
-      return {
-        bldgCount: s?.building_count ?? 0,
-        parksOwned: s?.run_stats?.parks_owned ?? 0,
-      };
-    })()`)) as { readonly bldgCount: number; readonly parksOwned: number };
-
-    let touchBuilt = false;
-    for (const [tx, ty] of [
-      [110, 210],
-      [60, 420],
-      [195, 360],
-      [280, 440],
-      [140, 500],
-      [255, 520],
-      [110, 580],
-      [300, 340],
-      [195, 520],
-      [70, 300],
-    ] as const) {
-      await dispatchTouchTap(tx, ty);
-      touchBuilt = await waitForCondition(
-        cdp,
-        `(() => { const s = window.__BETONGOLD__?.pollForce() ?? window.__BETONGOLD__?.lastSnapshot; return (s?.building_count ?? 0) > ${String(beforeBuild.bldgCount)} && (s?.run_stats?.parks_owned ?? 0) > ${String(beforeBuild.parksOwned)}; })()`,
-        2_000,
-      );
-      if (touchBuilt) break;
-    }
+    // 3. Mobile placement preview (tap -> confirm/cancel), build-tray drag & drop,
+    //    touch backdrop/popover dismissal, pairwise overlap audit, and DPR=1.5 framebuffer cap.
+    const ext = await runExtendedMobileChecks(cdp, outDir);
+    for (const s of ext.screenshots) shots.push(s);
 
     const headerClearsBeacon =
       playMetrics.topBarBottom !== null &&
@@ -771,10 +746,22 @@ export async function runMobileViewportCheck(
       enteredPlay &&
       enteredStage4 &&
       speedCycled &&
-      touchBuilt &&
       touchDragPanned &&
       touchDragNoBuild &&
       touchSelectedNeutral &&
+      ext.touchPreviewOpened &&
+      ext.touchPreviewDidNotSpendEarly &&
+      ext.touchCancelCleared &&
+      ext.touchConfirmBuilt &&
+      ext.trayDragOpenedPreview &&
+      ext.trayDragBuiltOnConfirm &&
+      ext.postDragFirstTrayClickOk &&
+      ext.backdropClosedMenu &&
+      ext.outsideTapClosedLedger &&
+      ext.canvasCapOk &&
+      ext.dpr3BottomRightPickOk &&
+      ext.overlaps.length === 0 &&
+      ext.overflowStates.length === 0 &&
       !playMetrics.introOpen &&
       playMetrics.textCloseCount === 0 &&
       !playMetrics.goalLabelEllipsized &&
@@ -802,10 +789,10 @@ export async function runMobileViewportCheck(
         detail: JSON.stringify({
           titleOverflow,
           speedCycled,
-          touchBuilt,
           touchDragPanned,
           touchDragNoBuild,
           touchSelectedNeutral,
+          ext: { ...ext, screenshots: ext.screenshots.length },
           playMetrics,
           stage4Metrics,
           mobileInspectorOverflow,

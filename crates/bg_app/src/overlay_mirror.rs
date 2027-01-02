@@ -27,6 +27,7 @@ pub(crate) struct OverlayMirrorState {
     last_hover_tag: Option<HoverTagOverlay>,
     last_merge_hints: Vec<MergeHintOverlay>,
     last_synergy_links: Vec<SynergyLinkOverlay>,
+    last_preview_screen_pos: Option<[f32; 2]>,
 }
 
 impl OverlayMirrorState {
@@ -58,6 +59,11 @@ impl OverlayMirrorState {
             )
             || merge_hints_changed(&view.merge_hints, &self.last_merge_hints)
             || synergy_links_changed(&view.synergy_links, &self.last_synergy_links)
+            || option_changed(
+                view.preview_screen_pos.as_ref(),
+                self.last_preview_screen_pos.as_ref(),
+                |a, b| preview_pos_changed(*a, *b),
+            )
     }
 
     /// Captures the currently published simulation and view state for subsequent comparisons.
@@ -77,6 +83,7 @@ impl OverlayMirrorState {
         self.last_hover_tag.clone_from(&view.hover_tag);
         self.last_merge_hints.clone_from(&view.merge_hints);
         self.last_synergy_links.clone_from(&view.synergy_links);
+        self.last_preview_screen_pos = view.preview_screen_pos;
     }
 
     /// Builds a serializable [`OverlayFramePayload`] snapshot from the current frame state.
@@ -96,8 +103,13 @@ impl OverlayMirrorState {
             hover_tag: view.hover_tag.clone(),
             merge_hints: view.merge_hints.clone(),
             synergy_links: view.synergy_links.clone(),
+            preview_screen_pos: view.preview_screen_pos,
         }
     }
+}
+
+fn preview_pos_changed(a: [f32; 2], b: [f32; 2]) -> bool {
+    f32_changed(a[0], b[0]) || f32_changed(a[1], b[1])
 }
 
 #[inline]
@@ -344,6 +356,7 @@ mod tests {
             hover_tag: Some(sample_hover_tag()),
             merge_hints: vec![sample_merge_hint()],
             synergy_links: vec![sample_synergy_link()],
+            preview_screen_pos: None,
         };
 
         let json = serde_json::to_string(&payload).expect("v4 OverlayFramePayload serializes");

@@ -31,10 +31,10 @@ use crate::{
     },
     overlay::{HeatmapOverlayState, setup_heatmap_overlay_system, sync_heatmap_overlay},
     picking::{
-        BeaconOverlay, HoverTagOverlay, MergeHintOverlay, OverlayProjectCtx, OwnerBadgeOverlay,
-        PickingOverlayFilter, PickingOverlayItem, PickingStepCtx, PickingVisualState,
-        SynergyLinkOverlay, project_overlays, setup_picking_visuals_system,
-        step_picking_and_ghosts,
+        BeaconOverlay, GhostModelFilter, GhostModelRootItem, HoverTagOverlay, MergeHintOverlay,
+        OverlayProjectCtx, OwnerBadgeOverlay, PickingOverlayFilter, PickingOverlayItem,
+        PickingStepCtx, PickingVisualState, SynergyLinkOverlay, project_overlays,
+        setup_picking_visuals_system, step_picking_and_ghosts, sync_ghost_building_model,
     },
     shaders::{
         BerlinFacadeMaterial, BerlinGroundMaterial, BerlinWindowMaterial, ShaderQualityTier,
@@ -108,6 +108,14 @@ pub struct RenderViewState {
     pub pointer_over_ui: bool,
     /// Optional single-finger canvas tap position in logical pixels queued from touch input.
     pub pending_canvas_tap: Option<Vec2>,
+    /// Optional preview-only raycast coordinate (updates `locked_preview_tile` without clicking).
+    pub pending_canvas_preview: Option<Vec2>,
+    /// Set by `bg_app` when JS requests clearing the locked placement preview tile.
+    pub clear_preview_requested: bool,
+    /// Currently locked tile for mobile tap-to-preview or build-tray drag-and-drop.
+    pub locked_preview_tile: Option<TileCoord>,
+    /// Normalized `[0..1, 0..1]` projected screen position of [`Self::locked_preview_tile`].
+    pub preview_screen_pos: Option<[f32; 2]>,
     /// `true` once `frame_count >= 2` (signals the web loading curtain to lift).
     pub ready: bool,
     /// Total rendered/updated frames since startup.
@@ -162,6 +170,10 @@ impl RenderViewState {
             clean_hud: false,
             pointer_over_ui: false,
             pending_canvas_tap: None,
+            pending_canvas_preview: None,
+            clear_preview_requested: false,
+            locked_preview_tile: None,
+            preview_screen_pos: None,
             ready: false,
             frame_count: 0,
             renderer_backend: renderer_backend.to_owned(),
@@ -627,11 +639,13 @@ fn drive_camera_transform_system(
 
 #[derive(SystemParam)]
 struct PickingSystemParams<'w, 's> {
+    commands: Commands<'w, 's>,
     palette: Res<'w, BerlinMaterialPalette>,
     catalog: Res<'w, ForgeMeshCatalog>,
     windows: Query<'w, 's, &'static Window, With<PrimaryWindow>>,
     cameras: Query<'w, 's, (&'static Camera, &'static GlobalTransform), With<DioramaMainCamera>>,
     ghost_query: Query<'w, 's, PickingOverlayItem, PickingOverlayFilter>,
+    model_query: Query<'w, 's, GhostModelRootItem, GhostModelFilter>,
 }
 
 #[expect(
@@ -648,24 +662,40 @@ fn drive_picking_and_ghosts_system(
 ) {
     let window_opt = params.windows.single().ok();
     let camera_opt = params.cameras.single().ok();
+    if view.clear_preview_requested {
+        view.clear_preview_requested = false;
+        view.locked_preview_tile = None;
+    }
     let tap_pos = view.pending_canvas_tap.take();
+    let preview_pos = view.pending_canvas_preview.take();
     let ctx = PickingStepCtx {
         pointer_over_ui: view.pointer_over_ui,
         clean_hud: view.clean_hud,
         time_secs: time.elapsed_secs(),
         tap_pos,
+        preview_pos,
+        window_opt,
+        camera_opt,
         palette: &params.palette,
         catalog: &params.catalog,
     };
+    let mut locked = view.locked_preview_tile;
     let outcome = step_picking_and_ghosts(
         &ctx,
-        window_opt,
-        camera_opt,
         &rig,
+        &mut locked,
         &mut sim_res.sim,
         &mut pick_state,
         &mut params.ghost_query,
     );
+    sync_ghost_building_model(
+        &mut params.commands,
+        &ctx,
+        &sim_res.sim,
+        &mut pick_state,
+        &mut params.model_query,
+    );
+    view.locked_preview_tile = locked;
     view.hovered_tile = outcome.hovered_tile;
     view.hovered_building_id = outcome.hovered_building_id;
     view.hovering_interactive = outcome.hovering_interactive;
@@ -704,6 +734,26 @@ fn drive_project_overlays_system(
     view.hover_tag = overlays.hover_tag;
     view.merge_hints = overlays.merge_hints;
     view.synergy_links = overlays.synergy_links;
+    view.preview_screen_pos = if !view.clean_hud
+        && matches!(sim_res.sim.phase, GamePhase::Playing | GamePhase::Endless)
+        && sim_res.sim.active_tool != ToolMode::Inspect
+        && let Some(tile) = view.locked_preview_tile
+        && let Ok((camera, global_tf)) = cameras.single()
+    {
+        let prev = sim_res.sim.compute_hover_preview(tile);
+        let center = bg_kernel::tile_center_world(prev.x, prev.z, prev.w.max(1), prev.h.max(1));
+        let vp = camera.logical_viewport_size().unwrap_or(rig.viewport_px);
+        if vp.x > 1.0 && vp.y > 1.0 {
+            camera
+                .world_to_viewport(global_tf, Vec3::new(center.x, 2.2, center.z))
+                .ok()
+                .map(|pt| [pt.x / vp.x, pt.y / vp.y])
+        } else {
+            None
+        }
+    } else {
+        None
+    };
     if view.clean_hud || !matches!(sim_res.sim.phase, GamePhase::Playing | GamePhase::Endless) {
         view.hovering_interactive = false;
     }

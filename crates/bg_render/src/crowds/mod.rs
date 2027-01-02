@@ -84,6 +84,7 @@ fn spawn_agent_entity(
     catalog: &ForgeMeshCatalog,
     wake_mesh: Option<&Handle<Mesh>>,
     attach_beacon_light: bool,
+    no_shadows: bool,
 ) -> Option<Entity> {
     let mesh_id = asset_for_agent(sample.kind);
     let cached = catalog.get(mesh_id)?;
@@ -95,7 +96,6 @@ fn spawn_agent_entity(
     } else {
         None
     };
-    let no_shadows = false;
     let scale = match sample.kind {
         AgentKind::Commuter | AgentKind::Protester => Vec3::splat(1.04),
         AgentKind::PoliceVan | AgentKind::Tram | AgentKind::Barge | AgentKind::TrafficCar => {
@@ -253,6 +253,7 @@ pub fn sync_crowd_agents(
                 catalog,
                 wake_handle,
                 attach_beacon,
+                config.is_mobile(),
             ) else {
                 continue;
             };

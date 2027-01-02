@@ -243,10 +243,14 @@ pub struct BerlinMaterialPalette {
     pub light_pool_blue: Handle<StandardMaterial>,
     /// Subtle warm-gold selection plinth/frame halo beneath the selected building.
     pub selection_halo: Handle<StandardMaterial>,
-    /// Translucent emerald build ghost material (valid placement).
+    /// Translucent emerald build ghost material (valid placement ground quad).
     pub ghost_valid: Handle<StandardMaterial>,
-    /// Translucent coral-red build ghost material (invalid placement).
+    /// Translucent coral-red build ghost material (invalid placement ground quad).
     pub ghost_invalid: Handle<StandardMaterial>,
+    /// Shaded translucent emerald architectural hologram material for 3D building ghosts.
+    pub ghost_model_valid: Handle<StandardMaterial>,
+    /// Shaded translucent coral-red architectural hologram material for invalid 3D building ghosts.
+    pub ghost_model_invalid: Handle<StandardMaterial>,
     /// Translucent U-Bahn yellow pulsing merge ghost material.
     pub ghost_merge: Handle<StandardMaterial>,
     /// Warm cream dust puff material (build / demolish).
@@ -1031,6 +1035,22 @@ pub fn init_materials_and_meshes_system(
             unlit: true,
             alpha_mode: AlphaMode::Blend,
             depth_bias: 3.5,
+            ..StandardMaterial::default()
+        }),
+        ghost_model_valid: assets.standard.add(StandardMaterial {
+            base_color: Color::srgba(0.28, 0.82, 0.54, 0.62),
+            emissive: LinearRgba::rgb(0.08, 0.26, 0.16),
+            perceptual_roughness: 0.45,
+            metallic: 0.05,
+            alpha_mode: AlphaMode::Blend,
+            ..StandardMaterial::default()
+        }),
+        ghost_model_invalid: assets.standard.add(StandardMaterial {
+            base_color: Color::srgba(0.90, 0.30, 0.26, 0.62),
+            emissive: LinearRgba::rgb(0.30, 0.07, 0.06),
+            perceptual_roughness: 0.45,
+            metallic: 0.05,
+            alpha_mode: AlphaMode::Blend,
             ..StandardMaterial::default()
         }),
         ghost_merge: assets.standard.add(StandardMaterial {

@@ -64,6 +64,16 @@ impl RenderBackend {
     }
 }
 
+/// Device GPU tier controlling shadow-caster culling and local light budgets.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
+pub enum DeviceTier {
+    /// Desktop / laptop / native Vulkan budgets.
+    #[default]
+    Desktop,
+    /// Phone / tablet budgets (skips crowd shadow passes, caps local point lights).
+    Mobile,
+}
+
 /// Configuration resource for `BetongoldRenderPlugin`.
 #[derive(Resource, Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BetongoldRenderConfig {
@@ -81,6 +91,8 @@ pub struct BetongoldRenderConfig {
     pub shadow_map_size: usize,
     /// Whether restrained `Bloom::NATURAL` is attached on HDR-capable backends.
     pub enable_bloom: bool,
+    /// Target GPU performance tier (`Desktop` or `Mobile`).
+    pub device_tier: DeviceTier,
 }
 
 impl Default for BetongoldRenderConfig {
@@ -97,11 +109,28 @@ impl Default for BetongoldRenderConfig {
                 RenderBackend::WebGpu | RenderBackend::WebGl2 => 2048,
             },
             enable_bloom: backend.supports_hdr(),
+            device_tier: DeviceTier::Desktop,
         }
     }
 }
 
 impl BetongoldRenderConfig {
+    /// Returns `true` when configured for mobile GPU budgets.
+    #[must_use]
+    pub const fn is_mobile(self) -> bool {
+        matches!(self.device_tier, DeviceTier::Mobile)
+    }
+
+    /// Maximum dynamic local `PointLight` count allowed by this backend & device profile.
+    #[must_use]
+    pub const fn max_local_point_lights(self) -> usize {
+        if self.is_mobile() {
+            4
+        } else {
+            self.backend.max_local_point_lights()
+        }
+    }
+
     /// Builds a native headless Vulkan (`software_lavapipe`) capture configuration.
     #[must_use]
     pub const fn native_headless(width: u32, height: u32) -> Self {
@@ -113,6 +142,7 @@ impl BetongoldRenderConfig {
             enable_shadows: true,
             shadow_map_size: 4096,
             enable_bloom: true,
+            device_tier: DeviceTier::Desktop,
         }
     }
 
@@ -127,6 +157,7 @@ impl BetongoldRenderConfig {
             enable_shadows: true,
             shadow_map_size: 2048,
             enable_bloom: true,
+            device_tier: DeviceTier::Desktop,
         }
     }
 
@@ -141,14 +172,16 @@ impl BetongoldRenderConfig {
             enable_shadows: true,
             shadow_map_size: 2048,
             enable_bloom: false,
+            device_tier: DeviceTier::Desktop,
         }
     }
 
-    /// Builds a low-VRAM mobile `WebGL2` configuration (`1024` shadow map for phone GPUs).
+    /// Builds a low-VRAM mobile `WebGL2` configuration (`1024` shadow map & trimmed mobile budgets).
     #[must_use]
     pub const fn webgl2_mobile() -> Self {
         Self {
             shadow_map_size: 1024,
+            device_tier: DeviceTier::Mobile,
             ..Self::webgl2()
         }
     }

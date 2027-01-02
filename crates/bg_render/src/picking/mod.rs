@@ -9,10 +9,11 @@ pub mod overlays;
 pub mod raycast;
 
 use bevy::{camera::Camera, light::NotShadowCaster, prelude::*};
+use bg_forge::AssetMeshId;
 use bg_kernel::{
     Building, BuildingOwner, GROUND_Y_M, GamePhase, HEIZWERK_RADIUS, HoverPreviewSnapshot,
-    MergePlan, SimCommand, SimState, TILE_SIZE_M, TerrainKind, TileCoord, ToolMode,
-    tile_center_world, tile_index,
+    MergePlan, SIDEWALK_CURB_M, SimCommand, SimState, TILE_SIZE_M, TerrainKind, TileCoord,
+    ToolMode, building_facing_yaw, tile_center_world, tile_index,
 };
 
 pub use overlays::{
@@ -54,8 +55,23 @@ const STAGE2_HINT_TILE_Z: u8 = 5;
 #[derive(Component, Debug, Default, Clone, Copy)]
 pub struct PickingOverlayEntity;
 
+/// Marker component tagging the translucent 3D building ghost preview root entity.
+#[derive(Component, Debug, Default, Clone, Copy)]
+pub struct GhostModelRootEntity;
+
 /// Disjoint ECS query filter for 3D picking/ghost/aura overlay entities.
-pub type PickingOverlayFilter = (With<PickingOverlayEntity>, Without<DioramaMainCamera>);
+pub type PickingOverlayFilter = (
+    With<PickingOverlayEntity>,
+    Without<GhostModelRootEntity>,
+    Without<DioramaMainCamera>,
+);
+
+/// Disjoint ECS query filter for the translucent 3D building ghost preview root.
+pub type GhostModelFilter = (
+    With<GhostModelRootEntity>,
+    Without<PickingOverlayEntity>,
+    Without<DioramaMainCamera>,
+);
 
 /// Mutable visual components of a persistent 3D picking/ghost/aura overlay entity.
 pub type PickingOverlayItem = (
@@ -63,6 +79,9 @@ pub type PickingOverlayItem = (
     &'static mut Visibility,
     &'static mut MeshMaterial3d<StandardMaterial>,
 );
+
+/// Mutable visual components of the 3D building ghost root entity.
+pub type GhostModelRootItem = (&'static mut Transform, &'static mut Visibility);
 
 /// Floating ghost footprint, effect-radius aura ring, hover outline, merge hints, and Stage-2 hint.
 #[derive(Resource, Debug, Default)]
@@ -73,6 +92,10 @@ pub struct PickingVisualState {
     pub frame_entity: Option<Entity>,
     /// Soft glowing translucent circular effect-radius aura ring entity.
     pub aura_entity: Option<Entity>,
+    /// Translucent 3D preview building root entity (rebuilt only when mesh or validity changes).
+    pub ghost_model_root: Option<Entity>,
+    /// Cached `(AssetMeshId, valid)` signature for [`Self::ghost_model_root`].
+    pub ghost_model_key: Option<(AssetMeshId, bool)>,
     /// Flat emerald/gold/crimson plinth outline shown when hovering buildings in `Inspect` mode.
     pub hover_outline_entity: Option<Entity>,
     /// Gentle pulsing emerald dashed frame around `(6, 5)` when Stage 2 and still empty `Land`.
@@ -102,6 +125,24 @@ pub const fn effect_radius_tiles(tool: ToolMode) -> Option<u8> {
         ToolMode::BuildMatchaBistro => Some(4),
         ToolMode::BuildKlangwerkClub | ToolMode::BuildUbahn => Some(5),
         ToolMode::BuildHeizwerk => Some(HEIZWERK_RADIUS),
+        _ => None,
+    }
+}
+
+/// Returns the procedural `bg_forge` 3D mesh used for the translucent placement ghost of `tool`.
+#[must_use]
+pub const fn ghost_mesh_for_tool(tool: ToolMode) -> Option<AssetMeshId> {
+    match tool {
+        ToolMode::BuildNeubau => Some(AssetMeshId::PlattenbauLux),
+        ToolMode::BuildPlattenbau => Some(AssetMeshId::Plattenbau),
+        ToolMode::BuildSpaeti => Some(AssetMeshId::Spaeti),
+        ToolMode::BuildMatchaBistro => Some(AssetMeshId::MatchaBistro),
+        ToolMode::BuildKlangwerkClub => Some(AssetMeshId::KlangwerkClub),
+        ToolMode::BuildHeizwerk => Some(AssetMeshId::Heizwerk),
+        ToolMode::BuildPolizeiwache => Some(AssetMeshId::Polizeiwache),
+        ToolMode::BuildMegaTower => Some(AssetMeshId::MegaTower),
+        ToolMode::BuildCityPark => Some(AssetMeshId::CityPark),
+        ToolMode::BuildUbahn => Some(AssetMeshId::UbahnStation),
         _ => None,
     }
 }
@@ -211,11 +252,17 @@ pub struct PickingStepCtx<'a> {
     pub clean_hud: bool,
     /// Elapsed runtime seconds for pulsing animations.
     pub time_secs: f32,
-    /// Optional single-finger canvas tap position in logical pixels (from mobile touch or bridge).
+    /// Optional single-finger canvas tap position in normalized `[0.0, 1.0]` viewport fractions.
     pub tap_pos: Option<Vec2>,
+    /// Optional preview-only raycast in normalized `[0.0, 1.0]` viewport fractions.
+    pub preview_pos: Option<Vec2>,
+    /// Primary window handle (for desktop cursor logical coordinates).
+    pub window_opt: Option<&'a Window>,
+    /// Active 3D camera + global transform for viewport-to-world raycasts.
+    pub camera_opt: Option<(&'a Camera, &'a GlobalTransform)>,
     /// Material palette.
     pub palette: &'a BerlinMaterialPalette,
-    /// Uploaded `bg_forge` mesh catalog (for exact 3D building AABBs).
+    /// Uploaded `bg_forge` mesh catalog (for exact 3D building AABBs & translucent 3D ghosts).
     pub catalog: &'a ForgeMeshCatalog,
 }
 
@@ -225,14 +272,13 @@ pub struct PickingStepCtx<'a> {
 /// dispatches short left-click / short right-click actions to `sim`.
 pub fn step_picking_and_ghosts(
     ctx: &PickingStepCtx<'_>,
-    window_opt: Option<&Window>,
-    camera_opt: Option<(&Camera, &GlobalTransform)>,
     rig: &DioramaCamera,
+    locked_preview_tile: &mut Option<TileCoord>,
     sim: &mut SimState,
     state: &mut PickingVisualState,
     ghost_query: &mut Query<'_, '_, PickingOverlayItem, PickingOverlayFilter>,
 ) -> PickingStepOutcome {
-    let cursor_opt = window_opt.and_then(Window::cursor_position);
+    let cursor_opt = ctx.window_opt.and_then(Window::cursor_position);
     let interactive = matches!(sim.phase, GamePhase::Playing | GamePhase::Endless);
 
     // 1. Short right-click (<= 6 px) exits any active modal tool back to Inspect.
@@ -246,23 +292,61 @@ pub fn step_picking_and_ghosts(
         tracing::trace!(error = %err, "right-click tool cancel ignored");
     }
 
+    if !interactive || sim.active_tool == ToolMode::Inspect {
+        *locked_preview_tile = None;
+    }
+
     // 2. Exact 3D ray-AABB pick against non-road buildings first, then y = GROUND_Y_M fallback.
-    // Explicit single-finger touch tap coordinates override the mouse cursor when present.
-    let active_pointer = ctx.tap_pos.or(cursor_opt);
-    let pick_hit = if (!ctx.pointer_over_ui || ctx.tap_pos.is_some())
-        && !ctx.clean_hud
-        && interactive
-        && let Some(pointer_px) = active_pointer
-        && let Some((camera, global_tf)) = camera_opt
-        && let Ok(ray) = camera.viewport_to_world(global_tf, pointer_px)
-    {
+    // Normalized `[0..1]` touch tap/preview inputs scale against `camera.logical_viewport_size()`
+    // so picking stays invariant across any backing-store DPR or canvas scale factor.
+    let raycast_logical = |pointer_px: Vec2| -> Option<PickHit> {
+        let (camera, global_tf) = ctx.camera_opt?;
+        let ray = camera.viewport_to_world(global_tf, pointer_px).ok()?;
         ray_pick_building_or_tile(ray, sim, ctx.catalog)
-    } else {
-        None
+    };
+    let raycast_norm = |norm: Vec2| -> Option<PickHit> {
+        let (camera, _) = ctx.camera_opt?;
+        let vp = camera.logical_viewport_size().unwrap_or(rig.viewport_px);
+        if vp.x <= 1.0 || vp.y <= 1.0 {
+            return None;
+        }
+        raycast_logical(Vec2::new(norm.x * vp.x, norm.y * vp.y))
     };
 
-    let hovered_tile = pick_hit.map(|h| h.tile);
-    let hovered_building_id = pick_hit.and_then(|h| h.building_id.map(|id| id.0));
+    if interactive
+        && !ctx.clean_hud
+        && let Some(preview_norm) = ctx.preview_pos
+    {
+        *locked_preview_tile = raycast_norm(preview_norm).map(|h| h.tile);
+    }
+
+    let (pick_hit, hovered_tile, hovered_building_id) = if !interactive || ctx.clean_hud {
+        (None, None, None)
+    } else if let Some(tap_norm) = ctx.tap_pos {
+        let hit = raycast_norm(tap_norm);
+        (
+            hit,
+            hit.map(|h| h.tile),
+            hit.and_then(|h| h.building_id.map(|id| id.0)),
+        )
+    } else if let Some(locked) = *locked_preview_tile
+        && sim.active_tool != ToolMode::Inspect
+    {
+        let bid = sim.grid.building_at(locked.x, locked.z).map(|b| b.id.0);
+        (None, Some(locked), bid)
+    } else if !ctx.pointer_over_ui
+        && let Some(cursor_px) = cursor_opt
+    {
+        let hit = raycast_logical(cursor_px);
+        (
+            hit,
+            hit.map(|h| h.tile),
+            hit.and_then(|h| h.building_id.map(|id| id.0)),
+        )
+    } else {
+        (None, None, None)
+    };
+
     if sim.hover_tile != hovered_tile {
         sim.set_hover_tile(hovered_tile);
     }
@@ -311,6 +395,74 @@ pub fn step_picking_and_ghosts(
         hovered_building_id,
         hovering_interactive,
     }
+}
+
+/// Synchronizes the translucent 3D building ghost silhouette above the hovered or locked lot.
+pub fn sync_ghost_building_model(
+    commands: &mut Commands<'_, '_>,
+    ctx: &PickingStepCtx<'_>,
+    sim: &SimState,
+    state: &mut PickingVisualState,
+    model_query: &mut Query<'_, '_, GhostModelRootItem, GhostModelFilter>,
+) {
+    let preview = state.last_preview.as_ref();
+    let mesh_id_opt = if ctx.clean_hud {
+        None
+    } else {
+        ghost_mesh_for_tool(sim.active_tool)
+    };
+    let (Some(mesh_id), Some(prev)) = (mesh_id_opt, preview) else {
+        if let Some(root) = state.ghost_model_root
+            && let Ok((_, mut vis)) = model_query.get_mut(root)
+        {
+            *vis = Visibility::Hidden;
+        }
+        return;
+    };
+
+    let w = prev.w.max(1);
+    let h = prev.h.max(1);
+    let center = tile_center_world(prev.x, prev.z, w, h);
+    let yaw = building_facing_yaw(&sim.grid, prev.x, prev.z, w, h);
+    let bob = (ctx.time_secs * 3.2).sin().mul_add(0.06, 0.08);
+    let tf = Transform::from_xyz(center.x, SIDEWALK_CURB_M * 0.45 + bob, center.z)
+        .with_rotation(Quat::from_rotation_y(yaw));
+    let key = (mesh_id, prev.valid);
+
+    if state.ghost_model_key == Some(key)
+        && let Some(root) = state.ghost_model_root
+        && let Ok((mut cur_tf, mut vis)) = model_query.get_mut(root)
+    {
+        *cur_tf = tf;
+        *vis = Visibility::Visible;
+        return;
+    }
+
+    if let Some(old_root) = state.ghost_model_root.take() {
+        commands.entity(old_root).despawn();
+    }
+    state.ghost_model_key = None;
+
+    let Some(cached) = ctx.catalog.get(mesh_id) else {
+        return;
+    };
+    let mat = if prev.valid {
+        ctx.palette.ghost_model_valid.clone()
+    } else {
+        ctx.palette.ghost_model_invalid.clone()
+    };
+    let mut root = commands.spawn((GhostModelRootEntity, tf, Visibility::Visible));
+    root.with_children(|parent| {
+        for sub in &cached.submeshes {
+            parent.spawn((
+                Mesh3d(sub.mesh.clone()),
+                MeshMaterial3d(mat.clone()),
+                NotShadowCaster,
+            ));
+        }
+    });
+    state.ghost_model_root = Some(root.id());
+    state.ghost_model_key = Some(key);
 }
 
 fn dispatch_pick_click(sim: &mut SimState, hit: PickHit) {
@@ -544,6 +696,29 @@ mod tests {
     }
 
     #[test]
+    fn ghost_mesh_for_tool_maps_all_buildable_buildings() {
+        assert_eq!(
+            ghost_mesh_for_tool(ToolMode::BuildNeubau),
+            Some(AssetMeshId::PlattenbauLux)
+        );
+        assert_eq!(
+            ghost_mesh_for_tool(ToolMode::BuildSpaeti),
+            Some(AssetMeshId::Spaeti)
+        );
+        assert_eq!(
+            ghost_mesh_for_tool(ToolMode::BuildMatchaBistro),
+            Some(AssetMeshId::MatchaBistro)
+        );
+        assert_eq!(
+            ghost_mesh_for_tool(ToolMode::BuildCityPark),
+            Some(AssetMeshId::CityPark)
+        );
+        assert_eq!(ghost_mesh_for_tool(ToolMode::BuildRoad), None);
+        assert_eq!(ghost_mesh_for_tool(ToolMode::Inspect), None);
+        assert_eq!(ghost_mesh_for_tool(ToolMode::Demolish), None);
+    }
+
+    #[test]
     fn touch_tap_pick_selects_neutral_building_and_builds_on_empty_tile() {
         let mut projection = PerspectiveProjection::default();
         projection.update(390.0, 844.0);
@@ -597,5 +772,42 @@ mod tests {
         assert_eq!(e_hit.tile, TileCoord::new(6, 5));
         dispatch_pick_click(&mut sim, e_hit);
         assert_eq!(sim.grid.count_kind(BuildingKind::CityPark), prev_parks + 1);
+    }
+
+    #[test]
+    fn normalized_picking_is_invariant_across_dpr_scale_factors() {
+        let global_tf = GlobalTransform::from(
+            Transform::from_xyz(42.0, 34.0, 44.0).looking_at(Vec3::new(26.0, 0.0, 26.0), Vec3::Y),
+        );
+        let sim = SimState::new_game(Archetype::RentShark, 2027);
+        let mut meshes = Assets::<Mesh>::default();
+        let catalog = ForgeMeshCatalog::build_all(&mut meshes);
+
+        let pick_norm = |phys_w: u32, phys_h: u32, scale: f32, norm: Vec2| -> Option<TileCoord> {
+            let log_w = crate::config::u32_to_f32_clamped(phys_w) / scale;
+            let log_h = crate::config::u32_to_f32_clamped(phys_h) / scale;
+            let mut projection = PerspectiveProjection::default();
+            projection.update(log_w, log_h);
+            let mut camera = Camera::default();
+            camera.computed.clip_from_view = projection.get_clip_from_view();
+            camera.computed.target_info = Some(RenderTargetInfo {
+                physical_size: UVec2::new(phys_w, phys_h),
+                scale_factor: scale,
+            });
+            let vp = camera.logical_viewport_size().expect("logical viewport");
+            let ray = camera
+                .viewport_to_world(&global_tf, Vec2::new(norm.x * vp.x, norm.y * vp.y))
+                .expect("valid ray");
+            ray_pick_building_or_tile(ray, &sim, &catalog).map(|h| h.tile)
+        };
+
+        for norm in [Vec2::new(0.5, 0.5), Vec2::new(0.75, 0.72), Vec2::new(0.22, 0.80)] {
+            let dpr1 = pick_norm(390, 844, 1.0, norm);
+            let dpr3_capped = pick_norm(585, 1266, 3.0, norm);
+            let dpr3_full = pick_norm(1170, 2532, 3.0, norm);
+            assert!(dpr1.is_some(), "expected tile hit for norm {norm:?}");
+            assert_eq!(dpr1, dpr3_capped, "dpr3 capped mismatch for {norm:?}");
+            assert_eq!(dpr1, dpr3_full, "dpr3 full mismatch for {norm:?}");
+        }
     }
 }

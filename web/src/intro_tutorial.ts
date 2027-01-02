@@ -130,7 +130,7 @@ export function renderIntroOverlayHtml(
       ? `<button type="button" class="intro-back-btn" data-action="intro-prev" aria-label="${escapeHtml(backLbl)}" title="${escapeHtml(backLbl)}">${svgArrowLeft()}</button>`
       : "";
 
-  return `<div class="intro-backdrop" aria-hidden="true"></div>
+  return `<div class="intro-backdrop" data-action="intro-skip" aria-hidden="true"></div>
   <section class="intro-card ui-interactive" role="dialog" aria-modal="true" aria-label="${escapeHtml(dialogLbl)}" data-intro-step="${clamped}">
     <div class="intro-top">
       <span class="intro-tag tabular">${escapeHtml(slide.tag)}</span>

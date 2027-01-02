@@ -124,6 +124,9 @@ pub struct OverlayFramePayload {
     /// Projected synergy arc links from a hovered build tile to affected `Player` buildings.
     #[serde(default)]
     pub synergy_links: Vec<SynergyLinkOverlay>,
+    /// Normalized `[0..1, 0..1]` projected screen position of the locked placement preview tile.
+    #[serde(default)]
+    pub preview_screen_pos: Option<[f32; 2]>,
 }
 
 #[derive(Debug)]
@@ -186,12 +189,12 @@ pub struct CameraFocusTarget {
     pub world_z: f32,
 }
 
-/// Logical CSS-pixel canvas coordinate for a single-finger touch tap.
+/// Normalized `[0.0, 1.0]` canvas coordinate for a single-finger touch tap or preview raycast.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CanvasTapPoint {
-    /// Logical X offset from the canvas left edge (`px`).
+    /// Normalized horizontal fraction from the canvas left edge (`0.0..=1.0`).
     pub x: f32,
-    /// Logical Y offset from the canvas top edge (`px`).
+    /// Normalized vertical fraction from the canvas top edge (`0.0..=1.0`).
     pub y: f32,
 }
 
@@ -210,6 +213,10 @@ pub struct DrainedBridgeInput {
     pub pointer_over_ui: Option<bool>,
     /// Pending single-finger canvas tap coordinate.
     pub canvas_tap: Option<CanvasTapPoint>,
+    /// Pending preview-only canvas coordinate (locks preview ghost without placing/selecting).
+    pub canvas_preview: Option<CanvasTapPoint>,
+    /// When `true`, clears any locked placement preview tile.
+    pub clear_preview: bool,
     /// Pending camera focus coordinate.
     pub camera_focus: Option<CameraFocusTarget>,
     /// Pending camera manipulation actions in FIFO order.
@@ -228,6 +235,8 @@ impl DrainedBridgeInput {
             || self.clean_hud.is_some()
             || self.pointer_over_ui.is_some()
             || self.canvas_tap.is_some()
+            || self.canvas_preview.is_some()
+            || self.clear_preview
             || self.camera_focus.is_some()
             || !self.camera_actions.is_empty()
             || self.step_ticks > 0
@@ -254,6 +263,8 @@ impl BridgeState {
                 clean_hud: None,
                 pointer_over_ui: None,
                 canvas_tap: None,
+                canvas_preview: None,
+                clear_preview: false,
                 camera_focus: None,
                 camera_actions: Vec::new(),
                 step_ticks: 0,
@@ -360,9 +371,9 @@ pub fn set_pointer_over_ui(over: bool) {
     guard.inbound.pointer_over_ui = Some(over);
 }
 
-/// Queues a single-finger canvas tap in logical CSS pixels for 3D ray picking.
+/// Queues a single-finger canvas tap in normalized `[0.0, 1.0]` canvas coordinates for 3D ray picking.
 pub fn enqueue_canvas_tap(x: f32, y: f32) {
-    if !x.is_finite() || !y.is_finite() || x < 0.0 || y < 0.0 {
+    if !x.is_finite() || !y.is_finite() || !(0.0..=1.0).contains(&x) || !(0.0..=1.0).contains(&y) {
         return;
     }
     let Ok(mut guard) = BRIDGE.lock() else {
@@ -370,6 +381,29 @@ pub fn enqueue_canvas_tap(x: f32, y: f32) {
         return;
     };
     guard.inbound.canvas_tap = Some(CanvasTapPoint { x, y });
+}
+
+/// Queues a preview-only canvas raycast in normalized `[0.0, 1.0]` canvas coordinates (locks 3D ghost without placing).
+pub fn enqueue_canvas_preview(x: f32, y: f32) {
+    if !x.is_finite() || !y.is_finite() || !(0.0..=1.0).contains(&x) || !(0.0..=1.0).contains(&y) {
+        return;
+    }
+    let Ok(mut guard) = BRIDGE.lock() else {
+        tracing::error!("bridge mutex poisoned while queuing canvas_preview");
+        return;
+    };
+    guard.inbound.clear_preview = false;
+    guard.inbound.canvas_preview = Some(CanvasTapPoint { x, y });
+}
+
+/// Queues clearing any locked placement preview tile.
+pub fn enqueue_clear_preview() {
+    let Ok(mut guard) = BRIDGE.lock() else {
+        tracing::error!("bridge mutex poisoned while queuing clear_preview");
+        return;
+    };
+    guard.inbound.canvas_preview = None;
+    guard.inbound.clear_preview = true;
 }
 
 /// Queues a camera focus jump to `(world_x, world_z)` meters.
@@ -590,18 +624,35 @@ mod tests {
     fn canvas_tap_enqueues_valid_coords_and_ignores_invalid() {
         let _guard = TEST_BRIDGE_LOCK.lock().expect("lock bridge test");
         drop(drain_inbound());
-        enqueue_canvas_tap(f32::NAN, 12.0);
-        enqueue_canvas_tap(-5.0, 20.0);
+        enqueue_canvas_tap(f32::NAN, 0.2);
+        enqueue_canvas_tap(-0.05, 0.4);
+        enqueue_canvas_tap(1.2, 0.4);
         assert!(drain_inbound().canvas_tap.is_none());
-        enqueue_canvas_tap(195.5, 412.25);
+        enqueue_canvas_tap(0.5, 0.72);
         let drained = drain_inbound();
+        assert_eq!(drained.canvas_tap, Some(CanvasTapPoint { x: 0.5, y: 0.72 }));
+    }
+
+    #[test]
+    fn canvas_preview_and_clear_preview_round_trip() {
+        let _guard = TEST_BRIDGE_LOCK.lock().expect("lock bridge test");
+        drop(drain_inbound());
+        enqueue_canvas_preview(f32::INFINITY, 0.1);
+        enqueue_canvas_preview(0.4, 1.05);
+        assert!(drain_inbound().canvas_preview.is_none());
+        enqueue_canvas_preview(0.36, 0.75);
+        let previewed = drain_inbound();
         assert_eq!(
-            drained.canvas_tap,
-            Some(CanvasTapPoint {
-                x: 195.5,
-                y: 412.25
-            })
+            previewed.canvas_preview,
+            Some(CanvasTapPoint { x: 0.36, y: 0.75 })
         );
+        assert!(!previewed.clear_preview);
+
+        enqueue_canvas_preview(0.25, 0.5);
+        enqueue_clear_preview();
+        let cleared = drain_inbound();
+        assert!(cleared.canvas_preview.is_none());
+        assert!(cleared.clear_preview);
     }
 
     #[test]

@@ -122,6 +122,12 @@ struct SnapshotMirrorState {
     last_camera_target_z: f32,
     frames_since_publish: u32,
     last_save_revision: u64,
+    last_save_building_revision: u64,
+    last_save_cash_eur: i64,
+    last_save_months: u32,
+    last_save_phase: GamePhase,
+    last_save_stage: u8,
+    frames_since_save: u32,
 }
 
 /// Bevy plugin wiring the synchronized [`bridge`] queue and `60 Hz` fixed-timestep simulation loop.
@@ -214,6 +220,12 @@ fn drain_bridge_and_step_sim_system(
     }
     if let Some(tap) = inbound.canvas_tap {
         view.pending_canvas_tap = Some(Vec2::new(tap.x, tap.y));
+    }
+    if inbound.clear_preview {
+        view.clear_preview_requested = true;
+    }
+    if let Some(preview) = inbound.canvas_preview {
+        view.pending_canvas_preview = Some(Vec2::new(preview.x, preview.y));
     }
     if let Some(focus) = inbound.camera_focus {
         rig.focus_world(focus.world_x, focus.world_z);
@@ -330,11 +342,27 @@ fn publish_hud_snapshot_system(
     let progression_changed = sim_res.sim.phase != mirror.last_phase
         || sim_res.sim.unlock_stage != mirror.last_unlock_stage
         || sim_res.sim.beacon_building_id != mirror.last_beacon_building_id;
-    if (rev_changed || progression_changed || sim_res.sim.revision != mirror.last_save_revision)
+    let save_material_changed = !mirror.published_once
+        || sim_res.sim.building_revision != mirror.last_save_building_revision
+        || sim_res.sim.cash_eur != mirror.last_save_cash_eur
+        || sim_res.sim.elapsed_months != mirror.last_save_months
+        || sim_res.sim.phase != mirror.last_save_phase
+        || sim_res.sim.unlock_stage != mirror.last_save_stage;
+    let save_periodic_dirty =
+        sim_res.sim.revision != mirror.last_save_revision && mirror.frames_since_save >= 90;
+    if (save_material_changed || save_periodic_dirty)
         && let Ok(save_json) = sim_res.sim.export_save_json()
     {
         update_save_cache(save_json);
         mirror.last_save_revision = sim_res.sim.revision;
+        mirror.last_save_building_revision = sim_res.sim.building_revision;
+        mirror.last_save_cash_eur = sim_res.sim.cash_eur;
+        mirror.last_save_months = sim_res.sim.elapsed_months;
+        mirror.last_save_phase = sim_res.sim.phase;
+        mirror.last_save_stage = sim_res.sim.unlock_stage;
+        mirror.frames_since_save = 0;
+    } else {
+        mirror.frames_since_save = mirror.frames_since_save.saturating_add(1);
     }
 
     let meta_changed = view.ready != mirror.last_ready
@@ -437,6 +465,7 @@ mod wasm_exports {
             if mobile {
                 cfg.shadow_map_size = 1024;
                 cfg.enable_bloom = false;
+                cfg.device_tier = bg_render::DeviceTier::Mobile;
             }
             cfg
         }
@@ -488,6 +517,8 @@ mod wasm_exports {
             ..WgpuSettings::default()
         };
 
+        let resolution = WindowResolution::new(DEFAULT_RENDER_WIDTH_PX, DEFAULT_RENDER_HEIGHT_PX);
+
         let mut app = App::new();
         app.add_plugins(
             DefaultPlugins
@@ -498,12 +529,11 @@ mod wasm_exports {
                 .set(WindowPlugin {
                     primary_window: Some(Window {
                         title: String::from(WINDOW_TITLE),
-                        resolution: WindowResolution::new(
-                            DEFAULT_RENDER_WIDTH_PX,
-                            DEFAULT_RENDER_HEIGHT_PX,
-                        ),
+                        resolution,
                         canvas: Some(String::from(CANVAS_SELECTOR)),
-                        fit_canvas_to_parent: true,
+                        // Canvas sizing is driven by CSS (`--bg-canvas-w/h/scale`) so mobile DPR
+                        // capping shrinks the real DevicePixelContentBox backing store cleanly.
+                        fit_canvas_to_parent: false,
                         prevent_default_event_handling: true,
                         focused: true,
                         ..Window::default()
@@ -569,10 +599,22 @@ mod wasm_exports {
         bridge::enqueue_camera_action(action, a, b);
     }
 
-    /// Dispatches a single-finger canvas tap in logical CSS pixels for 3D picking/building.
+    /// Dispatches a single-finger canvas tap in normalized `[0.0, 1.0]` canvas coordinates.
     #[wasm_bindgen]
     pub fn bg_tap_canvas(x: f32, y: f32) {
         bridge::enqueue_canvas_tap(x, y);
+    }
+
+    /// Dispatches a preview-only raycast in normalized `[0.0, 1.0]` canvas coordinates.
+    #[wasm_bindgen]
+    pub fn bg_preview_canvas(x: f32, y: f32) {
+        bridge::enqueue_canvas_preview(x, y);
+    }
+
+    /// Clears any locked 3D placement preview tile.
+    #[wasm_bindgen]
+    pub fn bg_clear_preview() {
+        bridge::enqueue_clear_preview();
     }
 
     /// Loads a canonical `--gamestate` preset by slug.
@@ -688,7 +730,8 @@ pub use wasm_exports::{
     bg_audio_sample_rate, bg_camera_action, bg_camera_focus, bg_dispatch_cmd, bg_export_save_json,
     bg_import_save_json, bg_load_gamestate, bg_poll_overlays_json, bg_poll_snapshot_force_json,
     bg_poll_snapshot_json, bg_register_overlay_callback, bg_set_clean_hud, bg_set_pointer_over_ui,
-    bg_set_view_options, bg_step_ticks, bg_synth_audio_cue, bg_tap_canvas, boot_betongold,
+    bg_clear_preview, bg_preview_canvas, bg_set_view_options, bg_step_ticks, bg_synth_audio_cue,
+    bg_tap_canvas, boot_betongold,
 };
 
 #[cfg(test)]

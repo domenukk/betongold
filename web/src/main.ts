@@ -4,37 +4,14 @@ import { HudController } from "./hud.js";
 import { getCopy } from "./i18n.js";
 import { SafeStorage, type SaveSlotIndex } from "./storage.js";
 import { EdgeCornerScroller } from "./ui_prefs.js";
+import { bindTouchDismissGestures, PlacementUxController } from "./placement_ux.js";
+import { createAsyncWebGpuFallbackGuard, isMobileClient, isWinitControlFlowError, loadWasmBundle, probeWebGpu, readAssetVersions, registerAssetServiceWorker } from "./webgpu_boot.js";
 import {
-  createAsyncWebGpuFallbackGuard,
-  isMobileClient,
-  isWinitControlFlowError,
-  loadWasmBundle,
-  probeWebGpu,
-} from "./webgpu_boot.js";
-import {
-  CAMERA_ORDER,
-  HEATMAP_ORDER,
-  MOOD_ORDER,
-  parseHudSnapshot,
-  parseOverlayFramePayload,
-  TILE_SIZE_M,
-  type Archetype,
-  type BetongoldDebugApi,
-  type BetongoldWasmExports,
-  type CameraMode,
-  type Difficulty,
-  type HeatmapMode,
-  type HudSnapshot,
-  type LightingMood,
-  type Locale,
-  type OverlayFramePayload,
-  type PlayerPersona,
-  type RendererBackend,
-  type RunMutator,
-  type SaveSlotMeta,
-  type ScenarioId,
-  type SimCommand,
-  type SimSpeed,
+  CAMERA_ORDER, HEATMAP_ORDER, MOOD_ORDER, parseHudSnapshot, parseOverlayFramePayload, TILE_SIZE_M,
+  type Archetype, type BetongoldDebugApi, type BetongoldWasmExports, type CameraMode, type Difficulty,
+  type HeatmapMode, type HudSnapshot, type LightingMood, type Locale, type OverlayFramePayload,
+  type PlayerPersona, type RendererBackend, type RunMutator, type SaveSlotMeta, type ScenarioId,
+  type SimCommand, type SimSpeed, type WasmCacheSource,
 } from "./types.js";
 
 const SNAPSHOT_POLL_INTERVAL_MS = 66; // ~15 Hz steady poll
@@ -54,24 +31,11 @@ interface BootParams {
 function parseBootParams(): BootParams {
   const params = new URLSearchParams(window.location.search);
   const rawRenderer = params.get("renderer") ?? params.get("backend");
-  const requestedRenderer: RendererBackend | null =
-    rawRenderer === "webgpu" || rawRenderer === "webgl2" ? rawRenderer : null;
-  const webgpuFallback = params.get("webgpu_fallback") === "1";
-
+  const requestedRenderer: RendererBackend | null = rawRenderer === "webgpu" || rawRenderer === "webgl2" ? rawRenderer : null;
   const rawGamestate = params.get("gamestate");
-  const gamestate = rawGamestate !== null && rawGamestate.trim().length > 0
-    ? rawGamestate.trim()
-    : null;
-
   const rawMood = params.get("mood");
-  const mood: LightingMood | null =
-    rawMood === "midday" || rawMood === "golden" || rawMood === "night" || rawMood === "rain"
-      ? rawMood
-      : null;
-
+  const mood: LightingMood | null = rawMood === "midday" || rawMood === "golden" || rawMood === "night" || rawMood === "rain" ? rawMood : null;
   const cleanParam = params.get("clean_hud");
-  const cleanHud = cleanParam === "1" || cleanParam === "true";
-
   const rawSeed = params.get("seed")?.trim().toLowerCase() ?? "";
   let seedOverride: number | null = null;
   if (rawSeed === "daily") {
@@ -80,42 +44,29 @@ function parseBootParams(): BootParams {
     const n = Number(rawSeed);
     if (Number.isFinite(n) && n > 0) seedOverride = Math.floor(n) >>> 0;
   }
-
-  return { requestedRenderer, webgpuFallback, gamestate, mood, cleanHud, seedOverride };
-}
-
-function getBuildVersion(): string {
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="bg-build-version"]');
-  const val = meta?.content?.trim();
-  return val !== undefined && val.length > 0 ? val : "dev";
+  return {
+    requestedRenderer,
+    webgpuFallback: params.get("webgpu_fallback") === "1",
+    gamestate: rawGamestate !== null && rawGamestate.trim().length > 0 ? rawGamestate.trim() : null,
+    mood,
+    cleanHud: cleanParam === "1" || cleanParam === "true",
+    seedOverride,
+  };
 }
 
 function nextInCycle<T>(list: readonly T[], current: T): T {
   const idx = list.indexOf(current);
-  const nextIdx = idx < 0 ? 0 : (idx + 1) % list.length;
-  return list[nextIdx] ?? list[0]!;
+  return list[idx < 0 ? 0 : (idx + 1) % list.length] ?? list[0]!;
 }
 
 function startWasmApp(exportsObj: BetongoldWasmExports): void {
-  if (typeof exportsObj.boot_betongold !== "function") {
-    return;
-  }
-  try {
-    exportsObj.boot_betongold();
-  } catch (err: unknown) {
-    if (!isWinitControlFlowError(err)) {
-      throw err;
-    }
-  }
+  if (typeof exportsObj.boot_betongold !== "function") return;
+  try { exportsObj.boot_betongold(); } catch (err: unknown) { if (!isWinitControlFlowError(err)) throw err; }
 }
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
-    return true;
-  }
-  return target.isContentEditable;
+  return target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.tagName === "SELECT" || target.isContentEditable;
 }
 
 async function boot(): Promise<void> {
@@ -125,7 +76,8 @@ async function boot(): Promise<void> {
   }
 
   const params = parseBootParams();
-  const buildVersion = getBuildVersion();
+  const versions = readAssetVersions();
+  registerAssetServiceWorker();
   const storage = new SafeStorage();
   const savedLocale = storage.loadLocale();
   const savedAudio = storage.loadAudioPrefs();
@@ -136,6 +88,7 @@ async function boot(): Promise<void> {
 
   let wasm: BetongoldWasmExports | null = null;
   let activeBackend: RendererBackend = "webgl2";
+  let wasmCacheSource: WasmCacheSource = "network";
   let lastSnapshot: HudSnapshot | null = null;
   let lastOverlay: OverlayFramePayload | null = null;
   let hoveringInteractive = false;
@@ -373,6 +326,8 @@ async function boot(): Promise<void> {
     }
 
     hud.applySnapshot(snap);
+    placementUx.syncConfirmBar(snap);
+    placementUx.syncDragGhostPill();
 
     // Autosave every single completed month during active gameplay (#88).
     if (snap.phase === "playing" || snap.phase === "endless") {
@@ -567,25 +522,19 @@ async function boot(): Promise<void> {
       },
       onToggleFullscreen: () => {
         if (document.fullscreenElement === null) {
-          void document.documentElement.requestFullscreen?.().catch((err: unknown) => {
-            console.warn("BETONGOLD: fullscreen request failed:", err);
-          });
+          void document.documentElement.requestFullscreen?.().catch((err: unknown) => console.warn("BETONGOLD: fullscreen failed:", err));
         } else {
-          void document.exitFullscreen?.().catch((err: unknown) => {
-            console.warn("BETONGOLD: exitFullscreen failed:", err);
-          });
+          void document.exitFullscreen?.().catch((err: unknown) => console.warn("BETONGOLD: exitFullscreen failed:", err));
         }
       },
       onSetEdgeScroll: (enabled: boolean) => {
-        edgeScrollEnabled = enabled;
-        storage.saveEdgeScroll(enabled);
-        hud.setEdgeScrollDisplay(edgeScrollEnabled, isTouchDevice);
-        syncEdgeScroll();
+        edgeScrollEnabled = enabled; storage.saveEdgeScroll(enabled);
+        hud.setEdgeScrollDisplay(edgeScrollEnabled, isTouchDevice); syncEdgeScroll();
       },
-      onUiClick: () => {
-        audio.playCue("ui_click");
-      },
-      onModalChanged: () => syncOverlayPause(),
+      onUiClick: () => { audio.playCue("ui_click"); },
+      onConfirmPlacement: () => placementUx.confirmPlacement(),
+      onCancelPlacement: () => placementUx.cancelPlacement(),
+      onModalChanged: () => { syncOverlayPause(); placementUx.syncConfirmBar(lastSnapshot); },
       onPersistAchievementsMask: (mask) => storage.saveAchievementsMask(mask),
       onMarkIntroSeen: () => storage.markIntroSeen(),
       onPersistTutorialDismissed: (dismissed) => storage.setTutorialDismissed(dismissed),
@@ -611,8 +560,66 @@ async function boot(): Promise<void> {
     },
   );
 
+  const mobileRenderCapDpr = 1.5;
+  let dprMediaQuery: MediaQueryList | null = null;
+  const applyMobileCanvasDprCap = (): void => {
+    const dpr = window.devicePixelRatio || 1;
+    const isMobileViewport = isMobileClient() || isTouchDevice || window.innerWidth <= 900;
+    if (isMobileViewport && dpr > mobileRenderCapDpr) {
+      const scale = dpr / mobileRenderCapDpr;
+      const pct = 100 / scale;
+      canvasEl.style.setProperty("--bg-canvas-w", `${pct.toFixed(4)}%`);
+      canvasEl.style.setProperty("--bg-canvas-h", `${pct.toFixed(4)}%`);
+      canvasEl.style.setProperty("--bg-canvas-scale", scale.toFixed(6));
+    } else {
+      canvasEl.style.removeProperty("--bg-canvas-w");
+      canvasEl.style.removeProperty("--bg-canvas-h");
+      canvasEl.style.removeProperty("--bg-canvas-scale");
+    }
+    dprMediaQuery?.removeEventListener("change", applyMobileCanvasDprCap);
+    dprMediaQuery = typeof window.matchMedia === "function" ? window.matchMedia(`(resolution: ${dpr}dppx)`) : null;
+    dprMediaQuery?.addEventListener("change", applyMobileCanvasDprCap, { once: true });
+  };
+  applyMobileCanvasDprCap();
+  window.addEventListener("resize", applyMobileCanvasDprCap, { passive: true });
+  const toNormCanvas = (nx: number, ny: number): readonly [number, number] | null => {
+    if (!Number.isFinite(nx) || !Number.isFinite(ny) || nx < 0 || ny < 0 || nx > 1 || ny > 1) return null;
+    return [nx, ny];
+  };
+
+  const placementUx = new PlacementUxController(
+    canvasEl,
+    document.getElementById("build-tray")!,
+    document.getElementById("placement-confirm-bar")!,
+    document.getElementById("drag-ghost-pill")!,
+    {
+      getSnapshot: () => lastSnapshot, getOverlay: () => lastOverlay, getLocale: () => hud.getLocale(),
+      isTouchDevice: () => isTouchDevice, isModalOpen: () => hud.getActiveModal() !== null,
+      isCurtainActive: () => hud.isCurtainActive(), isBuildTrayOpen: () => hud.isBuildTrayOpen(),
+      closeBuildTray: () => hud.closeBuildTray(), closeModal: () => hud.openModal(null),
+      dispatch: (cmd) => dispatchCommand(cmd),
+      previewCanvas: (nx, ny) => {
+        const pt = toNormCanvas(nx, ny);
+        if (pt !== null && wasm !== null && typeof wasm.bg_preview_canvas === "function") {
+          wasm.bg_preview_canvas(pt[0], pt[1]);
+          forcePollNext = true;
+        }
+      },
+      clearPreview: () => { if (wasm !== null && typeof wasm.bg_clear_preview === "function") { wasm.bg_clear_preview(); forcePollNext = true; } },
+      onUiClick: () => audio.playCue("ui_click"),
+      refreshDock: () => { if (lastSnapshot !== null) hud.applySnapshot(lastSnapshot); },
+    },
+  );
+  bindTouchDismissGestures({
+    inspectorEl: document.getElementById("inspector-panel")!,
+    modalHostEl: document.getElementById("modal-host")!,
+    onCloseInspector: () => { dispatchCommand({ cmd: "clear_selection" }); },
+    onCloseModal: () => { hud.openModal(null); },
+  });
+
   const debugApi: BetongoldDebugApi = {
     get backend(): RendererBackend { return activeBackend; },
+    get wasmCacheSource(): WasmCacheSource { return wasmCacheSource; },
     get ready(): boolean { return bootDone && (lastSnapshot?.ready ?? false); },
     get curtainActive(): boolean { return hud.isCurtainActive(); },
     get cleanHud(): boolean { return hud.isCleanHud(); },
@@ -626,55 +633,33 @@ async function boot(): Promise<void> {
     get lastOverlay(): OverlayFramePayload | null { return lastOverlay; },
     get lastError(): string | null { return lastError; },
     dispatch: (cmd) => dispatchCommand(cmd),
-    setLocale: (loc) => {
-      storage.saveLocale(loc);
-      hud.setLocale(loc);
-    },
-    setCleanHud: (enabled) => {
-      hud.setCleanHud(enabled);
-      if (wasm !== null) {
-        try {
-          wasm.bg_set_clean_hud(enabled);
-        } catch (err: unknown) {
-          console.warn("BETONGOLD: bg_set_clean_hud failed:", err);
-        }
-      }
-    },
+    setLocale: (loc) => { storage.saveLocale(loc); hud.setLocale(loc); },
+    setCleanHud: (enabled) => { hud.setCleanHud(enabled); if (wasm !== null) { try { wasm.bg_set_clean_hud(enabled); } catch (err: unknown) { console.warn("BETONGOLD: bg_set_clean_hud failed:", err); } } },
     openModal: (modal) => hud.openModal(modal),
-    loadGamestate: (slug) => {
-      if (wasm === null) return false;
-      try {
-        pausedByModal = false;
-        const ok = wasm.bg_load_gamestate(slug);
-        forcePollNext = true;
-        return ok;
-      } catch (err: unknown) {
-        console.warn("BETONGOLD: bg_load_gamestate failed:", err);
-        return false;
-      }
-    },
+    loadGamestate: (slug) => { if (wasm === null) return false; try { pausedByModal = false; const ok = wasm.bg_load_gamestate(slug); forcePollNext = true; return ok; } catch (err: unknown) { console.warn("BETONGOLD: bg_load_gamestate failed:", err); return false; } },
     setViewOptions: (c, m, h) => applyViewOptions(c, m, h),
-    stepTicks: (count) => {
-      if (wasm === null) return;
-      try {
-        wasm.bg_step_ticks(count);
-        forcePollNext = true;
-      } catch (err: unknown) {
-        console.warn("BETONGOLD: bg_step_ticks failed:", err);
-      }
-    },
+    stepTicks: (count) => { if (wasm === null) return; try { wasm.bg_step_ticks(count); forcePollNext = true; } catch (err: unknown) { console.warn("BETONGOLD: bg_step_ticks failed:", err); } },
     pollForce: () => pollSnapshot(true),
     getUiSummary: () => hud.getUiSummary(),
     skipIntro: () => hud.skipIntro(),
     isIntroOpen: () => hud.isIntroOpen(),
     getAchievementsMask: () => hud.getAchievementsMask(),
     getTutorialStep: () => hud.getTutorialStep(),
-    tapCanvas: (x, y) => {
-      if (wasm !== null && typeof wasm.bg_tap_canvas === "function") {
-        wasm.bg_tap_canvas(x, y);
+    tapCanvas: (nx, ny) => {
+      const pt = toNormCanvas(nx, ny);
+      if (pt !== null && wasm !== null && typeof wasm.bg_tap_canvas === "function") {
+        wasm.bg_tap_canvas(pt[0], pt[1]);
         forcePollNext = true;
       }
     },
+    previewCanvas: (nx, ny) => {
+      const pt = toNormCanvas(nx, ny);
+      if (pt !== null && wasm !== null && typeof wasm.bg_preview_canvas === "function") {
+        wasm.bg_preview_canvas(pt[0], pt[1]);
+        forcePollNext = true;
+      }
+    },
+    clearPreview: () => { placementUx.clearLockedPreview(); },
   };
 
   const applyOverlayPayload = (payload: OverlayFramePayload): void => {
@@ -738,6 +723,7 @@ async function boot(): Promise<void> {
     "pointermove",
     (ev: PointerEvent) => {
       if (ev.pointerType === "touch") {
+        if (placementUx.handleGhostNudgeMove(ev)) return;
         const pt = activeTouches.get(ev.pointerId);
         if (pt === undefined) return;
         const dx = ev.clientX - pt.x;
@@ -805,6 +791,11 @@ async function boot(): Promise<void> {
         hud.setEdgeScrollDisplay(false, true);
         syncEdgeScroll();
       }
+      if (hud.isBuildTrayOpen()) hud.closeBuildTray();
+      if (placementUx.tryStartGhostNudge(ev, lastSnapshot, lastOverlay)) {
+        pushPointerOverUi(false);
+        return;
+      }
       activeTouches.set(ev.pointerId, {
         startX: ev.clientX,
         startY: ev.clientY,
@@ -834,6 +825,7 @@ async function boot(): Promise<void> {
 
   const endTouchPointer = (ev: PointerEvent, allowTap: boolean): void => {
     if (ev.pointerType !== "touch") return;
+    if (placementUx.handleGhostNudgeEnd(ev)) return;
     const pt = activeTouches.get(ev.pointerId);
     const wasSingleShortTap =
       allowTap &&
@@ -849,7 +841,6 @@ async function boot(): Promise<void> {
     if (
       wasSingleShortTap &&
       wasm !== null &&
-      typeof wasm.bg_tap_canvas === "function" &&
       !hud.isCurtainActive() &&
       hud.getActiveModal() === null &&
       !hud.isTitleVisible() &&
@@ -857,11 +848,19 @@ async function boot(): Promise<void> {
       !hud.isIntroOpen()
     ) {
       const rect = canvasEl.getBoundingClientRect();
-      const lx = ev.clientX - rect.left;
-      const ly = ev.clientY - rect.top;
-      if (lx >= 0 && ly >= 0 && lx <= rect.width && ly <= rect.height) {
-        wasm.bg_tap_canvas(lx, ly);
-        forcePollNext = true;
+      if (rect.width > 1 && rect.height > 1) {
+        const lx = ev.clientX - rect.left;
+        const ly = ev.clientY - rect.top;
+        if (lx >= 0 && ly >= 0 && lx <= rect.width && ly <= rect.height) {
+          const nx = lx / rect.width;
+          const ny = ly / rect.height;
+          if (placementUx.shouldInterceptTap(lastSnapshot)) {
+            placementUx.handleCanvasPreviewTap(nx, ny);
+          } else if (typeof wasm.bg_tap_canvas === "function") {
+            wasm.bg_tap_canvas(nx, ny);
+            forcePollNext = true;
+          }
+        }
       }
     }
   };
@@ -1092,12 +1091,13 @@ async function boot(): Promise<void> {
   if (tryWebGpu) {
     try {
       hud.setCurtainProgress(18, copy.loading.downloading);
-      const candidate = await loadWasmBundle("webgpu", buildVersion, onDownloadProgress);
+      const res = await loadWasmBundle("webgpu", versions.webgpu, onDownloadProgress);
       hud.setCurtainProgress(80, copy.loading.booting);
       webGpuFallbackGuard.arm();
-      startWasmApp(candidate);
+      startWasmApp(res.exports);
       activeBackend = "webgpu";
-      loaded = candidate;
+      wasmCacheSource = res.cacheSource;
+      loaded = res.exports;
     } catch (err: unknown) {
       webGpuFallbackGuard.disarm();
       console.warn("BETONGOLD: primary boot failed; retrying fallback:", err);
@@ -1107,11 +1107,12 @@ async function boot(): Promise<void> {
   if (loaded === null) {
     try {
       hud.setCurtainProgress(18, copy.loading.downloading);
-      const candidate = await loadWasmBundle("webgl2", buildVersion, onDownloadProgress);
+      const res = await loadWasmBundle("webgl2", versions.webgl2, onDownloadProgress);
       hud.setCurtainProgress(82, copy.loading.booting);
-      startWasmApp(candidate);
+      startWasmApp(res.exports);
       activeBackend = "webgl2";
-      loaded = candidate;
+      wasmCacheSource = res.cacheSource;
+      loaded = res.exports;
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : String(err);
       lastError = msg;
@@ -1143,19 +1144,12 @@ async function boot(): Promise<void> {
   forcePollNext = true;
   publishDebug();
 
-  // Safety fallback: if backend renders slowly, dismiss curtain once ready (or after generous poll).
+  // Check whether any active pointer gesture should pause edge-pan.
   const frameLoop = (nowMs: number): void => {
     const canEdgePan =
-      wasm !== null &&
-      edgeScrollEnabled &&
-      !isTouchDevice &&
-      !hud.isCurtainActive() &&
-      hud.getActiveModal() === null &&
-      !hud.isTitleVisible() &&
-      !hud.isEndgameVisible() &&
-      !hud.isIntroOpen() &&
-      !hud.isPopoverOpen() &&
-      !paintingActive &&
+      wasm !== null && edgeScrollEnabled && !isTouchDevice && !hud.isCurtainActive() &&
+      hud.getActiveModal() === null && !hud.isTitleVisible() && !hud.isEndgameVisible() &&
+      !hud.isIntroOpen() && !hud.isPopoverOpen() && !paintingActive && !placementUx.isDraggingOrNudging() &&
       activeTouches.size === 0;
     const edgePan = edgeScroller.step(nowMs, canEdgePan, pointerOverUi, lastOverlay?.camera_distance ?? 28);
     if (edgePan !== null && wasm !== null) {

@@ -122,9 +122,10 @@ function handleRequest(
   const totalSize = stat.size;
   const ext = extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] ?? "application/octet-stream";
-  const isVersioned = parsedUrl.searchParams.has("v") && ext !== ".html";
+  const isSw = parsedUrl.pathname.endsWith("/sw.js");
+  const isVersioned = parsedUrl.searchParams.has("v") && ext !== ".html" && !isSw;
   const cacheControl =
-    ext === ".html"
+    ext === ".html" || isSw
       ? "no-cache"
       : isVersioned
         ? "public, max-age=31536000, immutable"
@@ -137,6 +138,9 @@ function handleRequest(
     "X-Content-Type-Options": "nosniff",
     "Access-Control-Allow-Origin": "*",
   };
+  if (isSw) {
+    headers["Service-Worker-Allowed"] = "/";
+  }
   if (opts.sandboxCsp) {
     headers["Content-Security-Policy"] = "sandbox allow-scripts";
   }

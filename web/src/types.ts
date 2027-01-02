@@ -749,10 +749,20 @@ export interface OverlayFramePayload {
   readonly hover_tag?: HoverTagOverlay | null;
   readonly merge_hints?: readonly MergeHintOverlay[];
   readonly synergy_links?: readonly SynergyLinkOverlay[];
+  readonly preview_screen_pos?: readonly [number, number] | null;
 }
 
+export type WasmCacheSource = "sw-cache" | "cache-storage" | "network";
+
 export interface BetongoldWasmExports {
-  default(input?: { readonly module_or_path?: string | URL | BufferSource } | string | URL | BufferSource): Promise<unknown>;
+  default(
+    input?:
+      | { readonly module_or_path?: string | URL | Response | BufferSource }
+      | string
+      | URL
+      | Response
+      | BufferSource,
+  ): Promise<unknown>;
   boot_betongold(): void;
   bg_dispatch_cmd(json: string): boolean;
   bg_set_view_options(cameraMode: string, mood: string, heatmap: string): void;
@@ -761,6 +771,8 @@ export interface BetongoldWasmExports {
   bg_camera_focus(worldX: number, worldZ: number): void;
   bg_camera_action(action: string, a: number, b: number): void;
   bg_tap_canvas?(x: number, y: number): void;
+  bg_preview_canvas?(x: number, y: number): void;
+  bg_clear_preview?(): void;
   bg_load_gamestate(slug: string): boolean;
   bg_poll_snapshot_json(): string;
   bg_poll_snapshot_force_json(): string;
@@ -1011,6 +1023,7 @@ export interface UiSummary {
 
 export interface BetongoldDebugApi {
   readonly backend: RendererBackend;
+  readonly wasmCacheSource: WasmCacheSource;
   readonly ready: boolean;
   readonly curtainActive: boolean;
   readonly cleanHud: boolean;
@@ -1037,4 +1050,6 @@ export interface BetongoldDebugApi {
   getAchievementsMask(): number;
   getTutorialStep(): string | null;
   tapCanvas?(x: number, y: number): void;
+  previewCanvas?(x: number, y: number): void;
+  clearPreview?(): void;
 }

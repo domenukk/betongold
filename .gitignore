@@ -1,6 +1,7 @@
 /target
 /dist
 /web/dist
+/web/dist_sw
 /web/pkg
 /pkg
 /assets/models/*.glb

@@ -19,6 +19,7 @@ import {
   waitForCondition,
   type CheckResult,
 } from "./playtest_helpers.js";
+import { runWasmCacheReloadCheck } from "./playtest_mobile_checks.js";
 
 async function main(): Promise<void> {
   const opts = parseArgs(process.argv.slice(2));
@@ -1149,6 +1150,14 @@ async function main(): Promise<void> {
     );
     checks.push(mobileRes.check);
     for (const s of mobileRes.screenshots) screenshots.push(s);
+
+    // Repeat-visit Service Worker + CacheStorage WASM caching check
+    const cacheRes = await runWasmCacheReloadCheck(
+      cdp,
+      `http://127.0.0.1:${server.port}/`,
+      opts.timeoutMs,
+    );
+    record("wasm_repeat_visit_cache", cacheRes.ok, cacheRes.detail);
   } finally {
     if (chrome !== null) await terminateChild(chrome.proc);
     await terminateChild(server.proc);

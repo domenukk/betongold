@@ -4,7 +4,6 @@ import { isFontSizePref, type FontSizePref } from "./ui_prefs.js";
 import { isMetricInfoTopic, type MetricInfoTopic } from "./metric_info.js";
 import type { IntroStep, TutorialStepId } from "./intro_tutorial.js";
 import {
-  isBuildTool,
   TILE_SIZE_M,
   type Archetype,
   type CameraMode,
@@ -62,6 +61,8 @@ export interface HudActionContext {
   onToggleFullscreen(): void;
   onSetEdgeScroll(enabled: boolean): void;
   onUiClick(): void;
+  confirmPlacement(): void;
+  cancelPlacement(): void;
   toggleLedger(topic?: MetricInfoTopic): void;
   closeLedger(): void;
   toggleRoadmap(): void;
@@ -363,6 +364,12 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       ctx.onCommand({ cmd: "set_tool", tool: "inspect" });
       ctx.refreshDock();
       break;
+    case "confirm-placement":
+      ctx.confirmPlacement();
+      break;
+    case "cancel-placement":
+      ctx.cancelPlacement();
+      break;
     case "auction-bid":
       ctx.onCommand({ cmd: "auction_bid" });
       break;
@@ -393,7 +400,7 @@ export function dispatchHudAction(btn: HTMLElement, ctx: HudActionContext): void
       if (tool === undefined) break;
       const current = ctx.snapshot?.active_tool ?? "inspect";
       const next: ToolMode = current === tool && tool !== "inspect" ? "inspect" : tool;
-      if (!isBuildTool(next)) ctx.setBuildTrayOpen(false);
+      ctx.setBuildTrayOpen(false);
       if (next === "inspect") ctx.clearHoverPreview();
       if (next === "merge_block" && ctx.snapshot?.selected !== null) {
         ctx.onCommand({ cmd: "clear_selection" });
@@ -759,7 +766,11 @@ export function bindHudDomEvents(t: HudDomEventTargets): void {
   t.hudRoot.addEventListener("click", (ev: MouseEvent) => {
     const target = ev.target;
     if (!(target instanceof Element)) return;
-    if (target === t.modalBackdropEl) {
+    if (
+      target === t.modalBackdropEl ||
+      target === t.modalHostEl ||
+      (target.closest("#modal-backdrop") !== null && target.closest(".modal-sheet") === null)
+    ) {
       t.onUiClick();
       t.onCloseModal();
       return;
@@ -812,6 +823,7 @@ export function bindHudDomEvents(t: HudDomEventTargets): void {
   window.addEventListener("pointerup", () => t.onSetDraggingSlider(false));
 
   const onTipOver = (ev: Event): void => {
+    if (ev instanceof PointerEvent && ev.pointerType === "touch") return;
     const target = ev.target;
     if (!(target instanceof Element)) return;
     const tip = target.closest<HTMLElement>("[data-tip]")?.dataset["tip"];

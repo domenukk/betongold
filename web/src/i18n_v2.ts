@@ -22,13 +22,18 @@ export function getIdentityLabel(id: KiezIdentity, locale: Locale): string {
   return getSatire(locale).identities[id].label;
 }
 
-export function getBuildVersionTag(): string {
+export function getArtVersionTag(): string {
+  const artMeta = document.querySelector<HTMLMetaElement>('meta[name="bg-art-version"]');
+  const artVal = artMeta?.content?.trim();
+  if (artVal !== undefined && artVal.length > 0 && artVal !== "dev") {
+    return artVal;
+  }
   const meta = document.querySelector<HTMLMetaElement>('meta[name="bg-build-version"]');
   return meta?.content?.trim() || "dev";
 }
 
 export function portraitUrl(id: AdvisorId): string {
-  return `./art/portrait_${id}.webp?v=${encodeURIComponent(getBuildVersionTag())}`;
+  return `./art/portrait_${id}.webp?v=${encodeURIComponent(getArtVersionTag())}`;
 }
 
 export function renderPortraitHtml(

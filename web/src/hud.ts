@@ -96,6 +96,8 @@ export interface HudCallbacks {
   onToggleFullscreen(): void;
   onSetEdgeScroll(enabled: boolean): void;
   onUiClick(): void;
+  onConfirmPlacement(): void;
+  onCancelPlacement(): void;
   onModalChanged(modal: ModalId | null): void;
   onPersistAchievementsMask(mask: number): void;
   onMarkIntroSeen(): void;
@@ -686,38 +688,20 @@ export class HudController {
 
   private toggleLedger(topic: MetricInfoTopic = "cash"): void {
     if (this.ledgerTopic === topic) { this.closeLedger(); return; }
-    this.roadmapOpen = false;
-    this.roadmapEl.classList.add("is-hidden");
-    this.onboarding.closeLegend();
-    this.ledgerTopic = topic;
-    this.lastLedgerKey = "";
-    this.lastTopKey = "";
-    if (this.lastSnapshot !== null) {
-      this.renderTopBar(this.lastSnapshot);
-      this.renderLedger(this.lastSnapshot);
-    }
+    this.closeBuildTray(); this.roadmapOpen = false; this.roadmapEl.classList.add("is-hidden");
+    this.onboarding.closeLegend(); this.ledgerTopic = topic; this.lastLedgerKey = ""; this.lastTopKey = "";
+    if (this.lastSnapshot !== null) { this.renderTopBar(this.lastSnapshot); this.renderLedger(this.lastSnapshot); }
   }
-
   private closeLedger(): void {
     if (this.ledgerTopic === null) return;
-    this.ledgerTopic = null;
-    this.ledgerEl.classList.add("is-hidden");
-    this.lastTopKey = "";
+    this.ledgerTopic = null; this.ledgerEl.classList.add("is-hidden"); this.lastTopKey = "";
     if (this.lastSnapshot !== null) this.renderTopBar(this.lastSnapshot);
   }
-
   private toggleRoadmap(): void {
     if (this.roadmapOpen) { this.closeRoadmap(); return; }
-    this.ledgerTopic = null;
-    this.ledgerEl.classList.add("is-hidden");
-    this.onboarding.closeLegend();
-    this.roadmapOpen = true;
-    this.lastRoadmapKey = "";
-    this.lastTopKey = "";
-    if (this.lastSnapshot !== null) {
-      this.renderTopBar(this.lastSnapshot);
-      this.renderRoadmap(this.lastSnapshot);
-    }
+    this.closeBuildTray(); this.ledgerTopic = null; this.ledgerEl.classList.add("is-hidden");
+    this.onboarding.closeLegend(); this.roadmapOpen = true; this.lastRoadmapKey = ""; this.lastTopKey = "";
+    if (this.lastSnapshot !== null) { this.renderTopBar(this.lastSnapshot); this.renderRoadmap(this.lastSnapshot); }
   }
 
   private closeRoadmap(): void {
@@ -1149,8 +1133,10 @@ export class HudController {
       closeLedger: () => this.closeLedger(),
       toggleRoadmap: () => this.toggleRoadmap(),
       closeRoadmap: () => this.closeRoadmap(),
-      toggleLegend: () => { this.closeLedger(); this.closeRoadmap(); this.onboarding.toggleLegend(); },
+      toggleLegend: () => { this.closeBuildTray(); this.closeLedger(); this.closeRoadmap(); this.onboarding.toggleLegend(); },
       closeLegend: () => this.onboarding.closeLegend(),
+      confirmPlacement: () => this.cb.onConfirmPlacement(),
+      cancelPlacement: () => this.cb.onCancelPlacement(),
       introNext: () => this.onboarding.nextIntro(),
       introPrev: () => this.onboarding.prevIntro(),
       introSkip: () => this.onboarding.skipIntro(),

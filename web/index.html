@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
     <meta name="description" content="BETONGOLD — A satirical Berlin city-builder and rent-empire tycoon." />
     <meta name="bg-build-version" content="dev" />
+    <meta name="bg-wasm-webgpu-version" content="dev" />
+    <meta name="bg-wasm-webgl2-version" content="dev" />
+    <meta name="bg-art-version" content="dev" />
     <title>BETONGOLD — Berlin</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='4' fill='%23EAB91C'/%3E%3Ctext x='16' y='23' font-family='sans-serif' font-size='20' font-weight='700' text-anchor='middle' fill='%231D1F21'%3EB%3C/text%3E%3C/svg%3E" />
     <link rel="stylesheet" href="./styles.css?v=dev" />
@@ -37,6 +40,9 @@
 
         <!-- Floating tile hover preview badge -->
         <div id="hover-preview" class="hover-preview is-hidden" role="status" aria-hidden="true"></div>
+
+        <!-- Floating build-tray drag-and-drop ghost pill -->
+        <div id="drag-ghost-pill" class="drag-ghost-pill is-hidden" aria-hidden="true"></div>
 
         <!-- Top editorial bar -->
         <header id="top-bar" class="top-bar is-hidden" role="banner"></header>
@@ -80,6 +86,9 @@
 
         <!-- Right context building inspector -->
         <aside id="inspector-panel" class="inspector-panel is-hidden" aria-label="Building inspector"></aside>
+
+        <!-- Mobile placement preview confirm / cancel action bar -->
+        <div id="placement-confirm-bar" class="placement-confirm-bar is-hidden ui-interactive" role="region" aria-label="Placement confirmation"></div>
 
         <!-- Bottom layout-stable dock + floating build tray -->
         <nav id="bottom-dock-wrap" class="bottom-dock-wrap is-hidden" aria-label="City tools">

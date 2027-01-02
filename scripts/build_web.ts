@@ -31,6 +31,7 @@ const REPO_ROOT = existsSync(join(resolve(SCRIPT_DIR, ".."), "Cargo.toml"))
 const WEB_DIR = join(REPO_ROOT, "web");
 const WEB_ART_DIR = join(WEB_DIR, "art");
 const WEB_DIST_DIR = join(WEB_DIR, "dist");
+const WEB_SW_DIST_DIR = join(WEB_DIR, "dist_sw");
 const ASSETS_DIR = join(REPO_ROOT, "assets");
 const DIST_ROOT = join(REPO_ROOT, "dist");
 const DIST_WEB = join(DIST_ROOT, "web");
@@ -139,31 +140,43 @@ function rewriteRelativeJsImports(source: string, versionHash: string): string {
   );
 }
 
-function computeContentHash(stagingDir: string): string {
+interface AssetVersionHashes {
+  readonly web: string;
+  readonly art: string;
+  readonly webgpu: string;
+  readonly webgl2: string;
+}
+
+function hashFileList(files: readonly string[]): string {
   const hash = createHash("sha256");
+  for (const file of files) {
+    if (existsSync(file)) {
+      hash.update(file);
+      hash.update(readFileSync(file));
+    }
+  }
+  return hash.digest("hex").slice(0, 10);
+}
+
+function computeAssetHashes(stagingDir: string): AssetVersionHashes {
   const webFiles = [
     ...collectFilesSorted(WEB_DIST_DIR),
-    ...collectFilesSorted(WEB_ART_DIR),
+    ...collectFilesSorted(WEB_SW_DIST_DIR),
     join(WEB_DIR, "index.html"),
     ...readdirSync(WEB_DIR)
       .filter((name) => name.endsWith(".css"))
       .sort()
       .map((name) => join(WEB_DIR, name)),
   ];
-  for (const file of webFiles) {
-    if (existsSync(file)) {
-      hash.update(file);
-      hash.update(readFileSync(file));
-    }
-  }
-  for (const pkg of ["pkg_webgpu", "pkg_webgl2"]) {
-    const pkgDir = join(stagingDir, pkg);
-    for (const file of collectFilesSorted(pkgDir)) {
-      hash.update(file);
-      hash.update(readFileSync(file));
-    }
-  }
-  return hash.digest("hex").slice(0, 10);
+  const artFiles = collectFilesSorted(WEB_ART_DIR);
+  const webgpuFiles = collectFilesSorted(join(stagingDir, "pkg_webgpu"));
+  const webgl2Files = collectFilesSorted(join(stagingDir, "pkg_webgl2"));
+  return {
+    web: hashFileList(webFiles),
+    art: artFiles.length > 0 ? hashFileList(artFiles) : hashFileList(webFiles),
+    webgpu: webgpuFiles.length > 0 ? hashFileList(webgpuFiles) : "dev",
+    webgl2: webgl2Files.length > 0 ? hashFileList(webgl2Files) : "dev",
+  };
 }
 
 function buildWasmBackend(
@@ -270,8 +283,11 @@ function main(): void {
   const opts = parseArgs(process.argv.slice(2));
   const env = buildEnv(opts.targetDir);
 
-  // 1. Compile strict TypeScript HUD -> web/dist/
+  // 1. Compile strict TypeScript HUD -> web/dist/ and Service Worker -> web/dist_sw/
   runChecked("tsc", ["-p", join(WEB_DIR, "tsconfig.json")], env);
+  if (existsSync(join(WEB_DIR, "tsconfig.sw.json"))) {
+    runChecked("tsc", ["-p", join(WEB_DIR, "tsconfig.sw.json")], env);
+  }
 
   // 2. Prepare staging directory
   mkdirSync(DIST_ROOT, { recursive: true });
@@ -293,15 +309,22 @@ function main(): void {
       buildWasmBackend("webgl2", profile, opts, env, join(DIST_STAGING, "pkg_webgl2"));
     }
 
-    // 3. Compute version hash for cache-busting `?v=<hash>`
-    const versionHash = computeContentHash(DIST_STAGING);
+    // 3. Compute independent per-surface content hashes so UI/CSS edits never bust cached WASM
+    const hashes = computeAssetHashes(DIST_STAGING);
 
-    // 4. Copy compiled JS files with clean relative `.js?v=<hash>` imports
+    // 4. Copy compiled JS files with clean relative `.js?v=<webHash>` imports
     const jsFiles = readdirSync(WEB_DIST_DIR).filter((name) => name.endsWith(".js"));
     for (const file of jsFiles) {
       const raw = readFileSync(join(WEB_DIST_DIR, file), "utf8");
-      const rewritten = rewriteRelativeJsImports(raw, versionHash);
+      const rewritten = rewriteRelativeJsImports(raw, hashes.web);
       writeFileSync(join(DIST_STAGING, file), rewritten);
+    }
+
+    // 4b. Copy compiled Service Worker (`sw.js`) stamped with `webHash`
+    const swSrc = join(WEB_SW_DIST_DIR, "sw.js");
+    if (existsSync(swSrc)) {
+      const swCode = readFileSync(swSrc, "utf8").replaceAll("__BG_SW_VERSION__", hashes.web);
+      writeFileSync(join(DIST_STAGING, "sw.js"), swCode);
     }
 
     // 5. Copy CSS files and version-stamped index.html
@@ -310,11 +333,14 @@ function main(): void {
       copyFileSync(join(WEB_DIR, cssFile), join(DIST_STAGING, cssFile));
     }
     let indexStamped = readFileSync(join(WEB_DIR, "index.html"), "utf8")
-      .replaceAll('data-build-version="dev"', `data-build-version="${versionHash}"`)
-      .replaceAll('name="bg-build-version" content="dev"', `name="bg-build-version" content="${versionHash}"`)
-      .replaceAll("./main.js?v=dev", `./main.js?v=${versionHash}`);
+      .replaceAll('data-build-version="dev"', `data-build-version="${hashes.web}"`)
+      .replaceAll('name="bg-build-version" content="dev"', `name="bg-build-version" content="${hashes.web}"`)
+      .replaceAll('name="bg-wasm-webgpu-version" content="dev"', `name="bg-wasm-webgpu-version" content="${hashes.webgpu}"`)
+      .replaceAll('name="bg-wasm-webgl2-version" content="dev"', `name="bg-wasm-webgl2-version" content="${hashes.webgl2}"`)
+      .replaceAll('name="bg-art-version" content="dev"', `name="bg-art-version" content="${hashes.art}"`)
+      .replaceAll("./main.js?v=dev", `./main.js?v=${hashes.web}`);
     for (const cssFile of cssFiles) {
-      indexStamped = indexStamped.replaceAll(`./${cssFile}?v=dev`, `./${cssFile}?v=${versionHash}`);
+      indexStamped = indexStamped.replaceAll(`./${cssFile}?v=dev`, `./${cssFile}?v=${hashes.web}`);
     }
     writeFileSync(join(DIST_STAGING, "index.html"), indexStamped);
 
@@ -342,7 +368,7 @@ function main(): void {
     // 7. Atomically swap staging -> dist/web
     atomicSwap(DIST_STAGING, DIST_WEB);
     console.log(
-      `[build_web] Ready: ${DIST_WEB} (v=${versionHash}, mode=${opts.tsOnly ? "ts-only" : opts.release ? "wasm-release" : "wasm-fast"})`,
+      `[build_web] Ready: ${DIST_WEB} (web=${hashes.web}, webgpu=${hashes.webgpu}, webgl2=${hashes.webgl2}, art=${hashes.art}, mode=${opts.tsOnly ? "ts-only" : opts.release ? "wasm-release" : "wasm-fast"})`,
     );
   } catch (err: unknown) {
     rmSync(DIST_STAGING, { recursive: true, force: true });

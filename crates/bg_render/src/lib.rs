@@ -27,7 +27,7 @@ pub use camera::{
     EDGE_SCROLL_MARGIN_PX, ExactCameraPose, preset_for_camera_mode,
 };
 pub use config::{
-    BetongoldRenderConfig, DEFAULT_RENDER_HEIGHT_PX, DEFAULT_RENDER_WIDTH_PX,
+    BetongoldRenderConfig, DEFAULT_RENDER_HEIGHT_PX, DEFAULT_RENDER_WIDTH_PX, DeviceTier,
     OffscreenRenderTarget, RenderBackend, RenderError,
 };
 pub use crowds::{CrowdAgentEntity, CrowdVisualRegistry};

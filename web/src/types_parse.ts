@@ -529,5 +529,12 @@ export function parseOverlayFramePayload(raw: string): OverlayFramePayload | nul
     hover_tag: parseHoverTagOverlay(parsed["hover_tag"]),
     merge_hints: mergeHints,
     synergy_links: synergyLinks,
+    preview_screen_pos:
+      Array.isArray(parsed["preview_screen_pos"]) &&
+      parsed["preview_screen_pos"].length === 2 &&
+      isFiniteNumber(parsed["preview_screen_pos"][0]) &&
+      isFiniteNumber(parsed["preview_screen_pos"][1])
+        ? ([parsed["preview_screen_pos"][0], parsed["preview_screen_pos"][1]] as const)
+        : null,
   };
 }

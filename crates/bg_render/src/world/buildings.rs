@@ -641,7 +641,7 @@ pub fn spawn_street_props_and_lamps(
     palette: &BerlinMaterialPalette,
     catalog: &ForgeMeshCatalog,
 ) {
-    let max_lights = config.backend.max_local_point_lights().saturating_sub(6);
+    let max_lights = config.max_local_point_lights().saturating_sub(4);
     let mut lights_used = spawn_hero_plaza_and_bridge_lights(commands, palette, max_lights);
     spawn_park_linden_trees(commands, grid, palette, catalog);
     spawn_road_streetlamps(
